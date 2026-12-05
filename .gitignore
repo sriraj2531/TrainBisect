@@ -1,0 +1,26 @@
+# Python environment
+.venv/
+venv/
+
+# Python generated files
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Dataset and generated runs
+data/
+runs/
+
+# Model checkpoints
+*.pt
+*.pth
+
+# Frontend dependencies
+node_modules/
+dist/
+
+# Local environment configuration
+.env
+
+# IDE files
+.vscode/

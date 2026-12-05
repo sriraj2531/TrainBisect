@@ -77,3 +77,14 @@ def test_checkpoint_interface(tmp_path):
     )
 
     assert engine.checkpoint_manager is manager
+    
+def test_replay_result_without_anomaly():
+
+    result = ReplayResult(
+        requested_step=100,
+        last_completed_step=100,
+        first_anomaly=None,
+        replayed_steps=100
+    )
+
+    assert result.failed is False

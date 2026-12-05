@@ -96,21 +96,21 @@ python3.13 -m venv .venv
 
 | Type | Contents |
 | --- | --- |
-| `TrainingMetrics` | Global `step`, `epoch`, scalar `loss`, derived `loss_is_finite`, and mappings of parameter names and module names to their metrics. |
+| `TrainingMetrics` | `run_id`, global `step`, `epoch`, scalar `loss`, derived `loss_is_finite`, and mappings of parameter names and module names to their metrics. |
 | `ParameterMetrics` | Weight norm, optional gradient norm, and separate NaN and infinity flags for the weight and gradient. |
 | `ActivationStats` | Optional mean, standard deviation, minimum, and maximum with NaN and infinity flags. |
-| `AnomalyReport` | `step`, an `affected_target` layer or parameter name, `anomaly_type`, `severity`, `observed_value`, and optional nested JSON diagnostics in `details`. A run-wide anomaly may use `None` for `affected_target`. |
+| `AnomalyReport` | `run_id`, `step`, an `affected_target` layer or parameter name, `anomaly_type`, `severity`, `observed_value`, and optional nested JSON diagnostics in `details`. A run-wide anomaly may use `None` for `affected_target`. |
 | `DetectorState` | Existing detector `state_dict()` and `load_state_dict()` protocol used by checkpoints. |
 | `ReplayAdapter` | Existing `batch_at(step)` and `before_step(step, optimizer)` hooks for supplying batches and reproducing scheduled changes. |
 | `ReplayResult` | Existing replay result with `requested_step`, `last_completed_step`, `first_anomaly`, and `replayed_steps`. Its `failed` property checks whether `first_anomaly` is set. |
 
-Monitor and detector inputs use Python floats in memory. To write reports, call `to_dict()` and serialize the result with `json.dumps(payload, allow_nan=False)`. Non-finite numbers become the strings `"NaN"`, `"Infinity"`, or `"-Infinity"`, including in nested diagnostics. Missing values such as a gradient that was never computed become JSON `null`. Severity values are proposed as `warning`, `error`, and `critical`.
+Use the same run ID in the metrics and reports for one training run. Monitor and detector inputs use Python floats in memory. To write reports, call `to_dict()` and serialize the result with `json.dumps(payload, allow_nan=False)`. Missing and non-finite values become JSON `null`. The `non_finite_values` map identifies the non-finite fields by JSON Pointer, for example `{"/loss": "nan"}`. Its values are `nan`, `inf`, and `-inf`, and it also covers nested diagnostics. Severity values are proposed as `warning`, `error`, and `critical`. [Proposed replay and storage contracts](https://github.com/sriraj2531/TrainBisect/blob/e4a513cf286fd4f6487a3abac4eef52f70e1df46/docs/contracts.md)
 
 ### Proposed training lifecycle
 
 1. Attach monitoring once before training and remove its hooks when the run ends. Reserve step `0` for the initial checkpoint. Start training steps and epochs at `1`, and keep the step counter global across epochs.
 2. Use one step index per optimizer update attempt. Collect activation summaries during the forward passes for that attempt. With gradient accumulation, group the microbatches under the same step index.
-3. Read the loss, pre-update weights, and available gradients after backward and before `optimizer.step()` or gradient clearing. If an invalid loss stops the attempt before backward, report it under that step and leave uncomputed gradients missing.
+3. Read the loss, pre-update weights, and available gradients after backward and before `optimizer.step()` or gradient clearing. The proposed guard stops the update on a non-finite loss or gradient. If an invalid loss stops the attempt before backward, report it under that step and leave uncomputed gradients missing.
 4. Record a step as completed after its optimizer update finishes. A report may therefore refer to step `n` while the last completed step is `n - 1`. A checkpoint at completed step `k` should resume with attempt `k + 1`.
 
 ## Branches and integration
@@ -127,4 +127,5 @@ Both members will contribute to the full-stack work. Create pull requests with `
 
 - Confirm the optimizer attempt and checkpoint boundary conventions, including failed attempts, gradient accumulation, and checkpoints at step `0`.
 - Confirm which report types and severity levels qualify as replay failures, and whether a failure remains recorded as replay advances.
-- Agree on the meaning and ordering of the tensors returned by `ReplayAdapter.batch_at()` and which detector state is required for reproducible results.
+- Confirm that `ReplayAdapter.batch_at()` supplies inputs, targets, and sample IDs in that order, and agree on which detector state is required for reproducible results.
+- Agree on the `non_finite_values` map, how stored replay results carry the run ID, and the detector module name. The detection branch uses `anomaly_detector.py`.

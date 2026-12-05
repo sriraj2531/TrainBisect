@@ -37,6 +37,7 @@ class ActivationStats:
 class TrainingMetrics:
     """A snapshot of the loss, parameters, and activations for one step."""
 
+    run_id: str
     step: int
     epoch: int
     loss: float
@@ -49,7 +50,7 @@ class TrainingMetrics:
 
     def to_dict(self) -> dict[str, JSONValue]:
         """Return a payload that can be serialized with strict JSON encoding."""
-        payload = _json_object(asdict(self))
+        payload = _json_payload(asdict(self))
         payload["loss_is_finite"] = self.loss_is_finite
         return payload
 
@@ -58,6 +59,7 @@ class TrainingMetrics:
 class AnomalyReport:
     """One anomaly detected during a training step."""
 
+    run_id: str
     step: int
     affected_target: str | None
     anomaly_type: str
@@ -67,21 +69,38 @@ class AnomalyReport:
 
     def to_dict(self) -> dict[str, JSONValue]:
         """Return a payload that can be serialized with strict JSON encoding."""
-        return _json_object(asdict(self))
+        return _json_payload(asdict(self))
 
 
-def _json_object(values: dict[str, JSONValue]) -> dict[str, JSONValue]:
-    return {key: _json_value(value) for key, value in values.items()}
+def _json_payload(values: dict[str, JSONValue]) -> dict[str, JSONValue]:
+    non_finite_values: dict[str, JSONValue] = {}
+    payload = _json_object(values, "", non_finite_values)
+    payload["non_finite_values"] = non_finite_values
+    return payload
 
 
-def _json_value(value: JSONValue) -> JSONValue:
-    if isinstance(value, float):
-        if math.isnan(value):
-            return "NaN"
-        if math.isinf(value):
-            return "Infinity" if value > 0 else "-Infinity"
+def _json_object(
+    values: dict[str, JSONValue], path: str, non_finite_values: dict[str, JSONValue]
+) -> dict[str, JSONValue]:
+    return {
+        key: _json_value(value, f"{path}/{_pointer_segment(key)}", non_finite_values)
+        for key, value in values.items()
+    }
+
+
+def _json_value(value: JSONValue, path: str, non_finite_values: dict[str, JSONValue]) -> JSONValue:
+    if isinstance(value, float) and not math.isfinite(value):
+        non_finite_values[path] = str(value)
+        return None
     if isinstance(value, dict):
-        return _json_object(value)
+        return _json_object(value, path, non_finite_values)
     if isinstance(value, list):
-        return [_json_value(item) for item in value]
+        return [
+            _json_value(item, f"{path}/{index}", non_finite_values)
+            for index, item in enumerate(value)
+        ]
     return value
+
+
+def _pointer_segment(key: str) -> str:
+    return key.replace("~", "~0").replace("/", "~1")

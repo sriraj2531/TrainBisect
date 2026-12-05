@@ -20,6 +20,11 @@ class ParameterMetrics:
     gradient_has_nan: bool = False
     gradient_has_inf: bool = False
 
+    @property
+    def gradient_available(self) -> bool:
+        """Whether the parameter had a gradient, including non-finite gradients."""
+        return self.gradient_norm is not None
+
 
 @dataclass
 class ActivationStats:
@@ -43,6 +48,8 @@ class TrainingMetrics:
     loss: float
     parameters: dict[str, ParameterMetrics] = field(default_factory=dict)
     activations: dict[str, ActivationStats] = field(default_factory=dict)
+    batch_id: int | str | None = None
+    sample_ids: list[int] | None = None
 
     @property
     def loss_is_finite(self) -> bool:
@@ -50,7 +57,12 @@ class TrainingMetrics:
 
     def to_dict(self) -> dict[str, JSONValue]:
         """Return a payload that can be serialized with strict JSON encoding."""
-        payload = _json_payload(asdict(self))
+        values = asdict(self)
+        # Keep the original payload shape when no batch metadata was supplied.
+        for name in ("batch_id", "sample_ids"):
+            if values[name] is None:
+                del values[name]
+        payload = _json_payload(values)
         payload["loss_is_finite"] = self.loss_is_finite
         return payload
 

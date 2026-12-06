@@ -118,14 +118,16 @@ class TrainingMonitor:
 
         Pass ``gradients_computed=False`` when an attempt stops before backward
         so that values left in ``.grad`` cannot be attributed to this attempt.
-        For normal steps, ``.grad is None`` identifies an unavailable gradient.
+        Missing gradients and gradients left on frozen parameters are unavailable.
         """
         active_step = self._active_step
         if active_step is None:
             raise RuntimeError("Start a step before collecting metrics")
         loss_value = _scalar_loss(loss)
         parameters = {
-            name: _parameter_metrics(parameter, parameter.grad if gradients_computed else None)
+            name: _parameter_metrics(
+                parameter, parameter.grad if gradients_computed and parameter.requires_grad else None
+            )
             for name, parameter in self._model.named_parameters()
         }
         metrics = TrainingMetrics(

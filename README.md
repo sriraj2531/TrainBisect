@@ -20,7 +20,7 @@ flowchart LR
     Search --> API
 ```
 
-The diagram shows the planned system. Day 1 adds metrics and anomaly report schemas with strict JSON serialization and creates the monitor and detector modules. The existing `CheckpointManager`, `ReplayEngine`, `DetectorState`, `ReplayAdapter`, and `ReplayResult` define the replay boundaries. Checkpoint persistence, deterministic replay, binary search, metric collection, anomaly rules, and the web interface are planned. The smoke tests cover CPU training, RNG restoration in PyTorch, and the replay interfaces.
+Day 1 introduced the shared metrics and report schemas. The Day 2 monitor collects metrics from a PyTorch training step, and the Day 3 detector reads those snapshots and returns structured anomaly reports. Checkpoint persistence is available through `CheckpointManager`, and the detector implements the shared `DetectorState` protocol. Deterministic replay, binary search, and the web interface are planned.
 
 The core uses Python, PyTorch, Torchvision, and NumPy. Pytest runs the tests. FastAPI and Uvicorn are installed for the planned API. The frontend stack is open for discussion.
 
@@ -31,20 +31,26 @@ TrainBisect/
 ├── trainbisect/
 │   ├── __init__.py
 │   ├── contracts.py          # checkpoint and replay interfaces
-│   ├── checkpoint.py         # checkpoint manager scaffold
+│   ├── checkpoint.py         # checkpoint persistence
 │   ├── replay.py             # replay engine scaffold
 │   ├── schemas.py            # training metrics and anomaly reports
-│   ├── monitor.py            # monitor scaffold
-│   └── anomaly_detector.py   # detector scaffold
+│   ├── monitor.py            # training metric collection
+│   └── anomaly_detector.py   # incremental anomaly detection
+├── experiments/
+│   ├── smoke_test.py
+│   └── train_monitor_demo.py
 ├── tests/
-│   ├── test_smoke.py
-│   └── test_schemas.py
+│   ├── test_checkpoint.py
+│   ├── test_detector.py
+│   ├── test_monitor.py
+│   ├── test_schemas.py
+│   └── test_smoke.py
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-The planned layout adds `trainbisect/bisect.py`, detector and monitor tests, `experiments/` for reproducible training scenarios, `models/` for model definitions, and `backend/` and `frontend/` for the web application. `data/` and `runs/` are local locations for datasets and generated run output. Both are ignored by Git.
+The planned layout adds `trainbisect/bisect.py`, `models/` for model definitions, and `backend/` and `frontend/` for the web application. `data/` and `runs/` are local locations for datasets and generated run output. Both are ignored by Git.
 
 ## Local setup
 
@@ -91,6 +97,86 @@ python3.13 -m venv .venv
 .venv/bin/python -m pip check
 .venv/bin/python -m pytest -q
 ```
+
+## Anomaly detection
+
+`AnomalyDetector.detect(metrics)` reads one `TrainingMetrics` snapshot at a time. It returns every detected anomaly for that step, or an empty list when no rule triggers. Reuse the detector across a run so it can establish historical baselines. Feed it increasing step numbers and call `reset()` before reusing it for a different run.
+
+| Report type | Severity | What triggers it |
+| --- | --- | --- |
+| `non_finite_loss`, `non_finite_gradient`, `non_finite_weight`, `non_finite_activation` | Critical | A scalar is NaN or infinite, or a monitor flag indicates that a tensor contained a non-finite value. |
+| `loss_spike` | Warning | The loss exceeds the upper limit calculated from earlier finite losses. |
+| `exploding_gradient` | Warning | A parameter's gradient L2 norm exceeds its absolute limit or its historical upper limit. The historical rule applies after warmup and when the median norm is above the vanishing cutoff. |
+| `vanishing_gradient` | Warning | A gradient L2 norm is at or below its cutoff for consecutive steps. The detector reports once per streak. Missing or invalid gradients and skipped steps break the streak. |
+| `suspicious_layer` | Warning | A parameter's weight norm or a layer's activation mean, standard deviation, minimum, or maximum moves outside its own historical range. Gradient and non-finite reports also identify their layer when available. |
+
+### Rolling median and MAD
+
+The median is the middle of the recent observations. The median absolute deviation (MAD) is the median of their distances from that middle. Compared with the mean and standard deviation, these statistics are less affected by a few extremes.
+
+Each metric has its own window of previous valid observations. The detector calculates its limits before adding the current observation. It skips non-finite values and activation summaries whose tensors have non-finite flags. For statistical checks, it multiplies the configured sensitivity by the largest of `1.4826 × MAD`, `5% × abs(median)`, and `epsilon`. It adds that margin to the median for upper limits and subtracts it for lower limits. The two floors make constant histories and zero MAD safe while allowing small variations. During warmup, the detector can still report non-finite values and apply the absolute gradient checks.
+
+### Configuration
+
+Pass a `DetectorConfig` to `AnomalyDetector` to override these defaults. Gradient norms depend on model architecture, loss scaling, and optimization settings. Tune thresholds using representative healthy runs.
+
+| Parameter | Default | Meaning |
+| --- | ---: | --- |
+| `window_size` | 25 | Maximum number of prior valid observations kept per metric and target. |
+| `min_history` | 5 | Observations needed before a statistical check runs. |
+| `loss_spike_sensitivity` | 6.0 | Margin multiplier for loss spikes. Larger values tolerate larger increases. |
+| `gradient_explosion_threshold` | 1000.0 | Absolute upper bound for gradient L2 norms. |
+| `gradient_explosion_sensitivity` | 8.0 | Margin multiplier for the historical gradient limit. |
+| `vanishing_gradient_threshold` | `1e-8` | Inclusive lower cutoff for gradient L2 norms. |
+| `vanishing_gradient_persistence` | 3 | Consecutive steps with a small gradient before a report is emitted. |
+| `epsilon` | `1e-12` | Minimum scale used in the statistical margin. |
+| `suspicious_layer_sensitivity` | 8.0 | Margin multiplier for weight norms and activation summaries. |
+
+### Use with the training monitor
+
+Collect the snapshot before the optimizer update. Keep the monitor attached around the training loop, and reuse the same detector throughout the run.
+
+```python
+import json
+
+from trainbisect.anomaly_detector import AnomalyDetector, DetectorConfig
+from trainbisect.monitor import TrainingMonitor
+
+detector = AnomalyDetector(DetectorConfig(window_size=20))
+
+with TrainingMonitor(model, "my-run") as monitor:
+    for step, (inputs, targets) in enumerate(batches, start=1):
+        optimizer.zero_grad(set_to_none=True)
+        monitor.start_step(step, epoch=1)
+        loss = loss_fn(model(inputs), targets)
+        gradients_computed = loss.isfinite().item()
+        if gradients_computed:
+            loss.backward()
+        reports = detector.detect(monitor.collect(loss, gradients_computed=gradients_computed))
+        for report in reports:
+            print(json.dumps(report.to_dict(), allow_nan=False))
+        if any(report.severity == "critical" for report in reports):
+            break
+        optimizer.step()
+```
+
+Each report uses the shared `AnomalyReport` schema. The available metric name, layer name, baseline, threshold, and explanation are in `details`. A non-finite scalar becomes JSON `null`, with its kind stored in `non_finite_values`. Tensor flags without an available scalar are described in `details.non_finite_kinds`.
+
+### Tests and CPU demonstration
+
+From the repository root with the project virtual environment activated, run these commands. The demonstration uses synthetic metrics and a small CPU model with built-in data.
+
+```sh
+python -m pytest -q
+python -m experiments.smoke_test
+```
+
+### Current limitations
+
+- Suspicious-layer reports point to where a statistic changed. Confirming a root cause requires further investigation.
+- An abrupt schedule or input change can look anomalous. A series of finite observations, including a sustained shift, eventually becomes part of the rolling baseline.
+- Gradient rules operate on per-parameter L2 norms. Frozen parameters and missing gradients are treated as unavailable. A deliberately zero gradient on a trainable parameter can trigger a warning if it persists.
+- Activation checks cover the summaries exposed by the monitor. It records the last supported tensor output of a leaf module per step. Raw infinity signs may be unavailable when the monitor only exposes an infinity flag, and the sign of a norm does not reveal the sign of the individual tensor element.
 
 ## Shared interfaces
 

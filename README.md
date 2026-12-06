@@ -215,3 +215,54 @@ Both members will contribute to the full-stack work. Create pull requests with `
 - Confirm which report types and severity levels qualify as replay failures, and whether a failure remains recorded as replay advances.
 - Confirm that `ReplayAdapter.batch_at()` supplies inputs, targets, and sample IDs in that order, and agree on which detector state is required for reproducible results.
 - Agree on the `non_finite_values` map, how stored replay results carry the run ID, and the detector module name. The detection branch uses `anomaly_detector.py`.
+
+
+## End-to-End Failure Localization
+
+TrainBisect integrates deterministic CPU training replay, checkpoint restoration, numerical anomaly detection and binary search-based failure localization.
+
+### Supported capabilities
+
+- Model and optimizer checkpoint restoration.
+- Anomaly detector state restoration.
+- Python, NumPy and PyTorch CPU RNG restoration.
+- Deterministic batch reconstruction.
+- Early termination when a critical training anomaly occurs.
+- Historical anomaly tracking.
+- Replay result validation.
+- Binary search-based failure localization.
+- Replay workload statistics.
+
+### Run the demonstration
+
+```bash
+python -m examples.bisection_demo
+```
+
+The demonstration trains a small PyTorch neural network and introduces a controlled non-finite loss at training step 73.
+
+### Expected demonstration results
+
+| Metric | Expected value |
+|---|---|
+| Requested training steps | 100 |
+| Checkpoint interval | 10 |
+| First failing step | 73 |
+| Last healthy step | 72 |
+| Binary search iterations | 7 |
+| Replay invocations | 9 |
+| Replayed training steps | 22 |
+
+### Testing
+
+```bash
+python -m pytest -v
+```
+
+### Complexity
+
+Failure localization requires logarithmic midpoint probes and two boundary checks. Total execution time depends on checkpoint frequency, restoration overhead and actual replay workload.
+
+### Current scope
+
+The demonstration supports CPU-based PyTorch training with deterministic batch reconstruction and a shared error/critical anomaly policy. GPU determinism, distributed training, arbitrary learning-rate schedulers and general-purpose training integrations require additional support.

@@ -62,7 +62,7 @@ class TrainingMetrics:
         for name in ("batch_id", "sample_ids"):
             if values[name] is None:
                 del values[name]
-        payload = _json_payload(values)
+        payload = json_payload(values)
         payload["loss_is_finite"] = self.loss_is_finite
         return payload
 
@@ -81,10 +81,11 @@ class AnomalyReport:
 
     def to_dict(self) -> dict[str, JSONValue]:
         """Return a payload that can be serialized with strict JSON encoding."""
-        return _json_payload(asdict(self))
+        return json_payload(asdict(self))
 
 
-def _json_payload(values: dict[str, JSONValue]) -> dict[str, JSONValue]:
+def json_payload(values: dict[str, JSONValue]) -> dict[str, JSONValue]:
+    """Encode non-finite floats as null and record their kind by JSON Pointer."""
     non_finite_values: dict[str, JSONValue] = {}
     payload = _json_object(values, "", non_finite_values)
     payload["non_finite_values"] = non_finite_values

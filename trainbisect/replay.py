@@ -1,16 +1,42 @@
+"""Restore and replay training attempts in isolated CPU contexts."""
 
 import random
-from dataclasses import dataclass
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
+from copy import deepcopy
+from dataclasses import dataclass, field
 
 import numpy as np
 import torch
 
+from .anomaly_detector import AnomalyDetector
 from .checkpoint import CheckpointManager
 from .contracts import ReplayAdapter, ReplayResult
-from .anomaly_detector import AnomalyDetector
 from .monitor import TrainingMonitor
-from .schemas import AnomalyReport
+from .schemas import AnomalyReport, TrainingMetrics
+
+
+def _capture_cpu_rng() -> Callable[[], None]:
+    python_state = random.getstate()
+    numpy_state = np.random.get_state()
+    torch_state = torch.get_rng_state()
+
+    def restore() -> None:
+        random.setstate(python_state)
+        np.random.set_state(numpy_state)
+        torch.set_rng_state(torch_state)
+
+    return restore
+
+
+@contextmanager
+def preserve_cpu_rng() -> Iterator[None]:
+    """Restore caller RNG states after an isolated CPU experiment."""
+    restore = _capture_cpu_rng()
+    try:
+        yield
+    finally:
+        restore()
 
 
 def is_failure(report: AnomalyReport) -> bool:
@@ -30,6 +56,73 @@ class ReplayContext:
     run_id: str
 
 
+@dataclass(frozen=True)
+class ReplayBatch:
+    inputs: torch.Tensor
+    targets: torch.Tensor
+    sample_ids: torch.Tensor | Sequence[int]
+
+    def without(self, index: int) -> "ReplayBatch":
+        """Remove one row even when multiple rows share the same sample ID."""
+        if not 0 <= index < len(self.inputs):
+            raise IndexError("Sample index is outside the replay batch")
+        ids = tuple(int(value) for value in self.sample_ids)
+        return ReplayBatch(
+            torch.cat((self.inputs[:index], self.inputs[index + 1:])),
+            torch.cat((self.targets[:index], self.targets[index + 1:])),
+            ids[:index] + ids[index + 1:],
+        )
+
+
+@dataclass
+class StepObservation:
+    metrics: TrainingMetrics
+    anomalies: list[AnomalyReport]
+
+
+def observe_batch(
+    batch: ReplayBatch, step: int, model: torch.nn.Module, loss_fn: Callable,
+    detector: AnomalyDetector, monitor: TrainingMonitor,
+) -> StepObservation:
+    """Measure an optimizer attempt after gradients are cleared and before any update."""
+    monitor.start_step(step, epoch=1, batch_id=step, sample_ids=batch.sample_ids)
+    loss = loss_fn(model(batch.inputs), batch.targets)
+    gradients_computed = bool(torch.isfinite(loss).item())
+    if gradients_computed:
+        loss.backward()
+    metrics = monitor.collect(loss, gradients_computed=gradients_computed)
+    return StepObservation(metrics, detector.detect(metrics))
+
+
+@dataclass
+class PreparedStep:
+    """Isolated state just before the failing batch's forward pass."""
+
+    context: ReplayContext
+    step: int
+    batch: ReplayBatch
+    _restore_rng: Callable[[], None] = field(default_factory=_capture_cpu_rng, init=False, repr=False)
+
+    def evaluate(self, batch: ReplayBatch | None = None) -> StepObservation:
+        """Apply the training detector to an attempt without an optimizer update."""
+        batch = self.batch if batch is None else batch
+        with preserve_cpu_rng(), torch.enable_grad():
+            self._restore_rng()
+            model = deepcopy(self.context.model)
+            loss_fn = deepcopy(self.context.loss_fn)
+            detector = deepcopy(self.context.detector)
+            # Custom modules or losses may write to their input tensors.
+            isolated_batch = ReplayBatch(
+                batch.inputs.detach().clone(), batch.targets.detach().clone(), batch.sample_ids,
+            )
+            with TrainingMonitor(model, self.context.run_id) as monitor:
+                return observe_batch(isolated_batch, self.step, model, loss_fn, detector, monitor)
+
+
+class ReplayBoundaryError(RuntimeError):
+    """The requested attempt cannot be reached from its preceding checkpoint."""
+
+
 class ReplayEngine:
     """Restore checkpoints and reproduce training steps."""
 
@@ -41,144 +134,64 @@ class ReplayEngine:
         self.checkpoint_manager = checkpoint_manager
         self.context_factory = context_factory
 
-    def replay_to(
-        self,
-        target_step: int,
-    ) -> ReplayResult:
-
+    def replay_to(self, target_step: int, *, from_initial: bool = False) -> ReplayResult:
         if type(target_step) is not int:
             raise TypeError("Target step must be an integer")
-
         if target_step < 0:
             raise ValueError("Target step cannot be negative")
 
-        # Preserve the caller's random state.
-        python_state = random.getstate()
-        numpy_state = np.random.get_state()
-        torch_state = torch.get_rng_state()
+        with preserve_cpu_rng(), torch.enable_grad():
+            checkpoint_step = 0 if from_initial else target_step
+            context, start_step, first_anomaly = self._restore(checkpoint_step)
+            return self._advance(context, start_step, first_anomaly, target_step)
 
-        try:
-            return self._execute_replay(target_step)
-
-        finally:
-            random.setstate(python_state)
-            np.random.set_state(numpy_state)
-            torch.set_rng_state(torch_state)
-
-    def _execute_replay(
-        self,
-        target_step: int,
-    ) -> ReplayResult:
-
-        checkpoint_path = (
-            self.checkpoint_manager.nearest_checkpoint(
-                target_step
-            )
-        )
-
+    def _restore(self, checkpoint_step: int) -> tuple[ReplayContext, int, int | None]:
+        checkpoint_path = self.checkpoint_manager.nearest_checkpoint(checkpoint_step)
         context = self.context_factory()
-
-        start_step, first_anomaly = (
-            self.checkpoint_manager.restore(
-                checkpoint_path,
-                context.model,
-                context.optimizer,
-                context.detector,
-            )
+        start_step, first_anomaly = self.checkpoint_manager.restore(
+            checkpoint_path, context.model, context.optimizer, context.detector,
         )
+        if start_step > checkpoint_step:
+            raise ValueError("Checkpoint step exceeds replay target")
+        return context, start_step, first_anomaly
 
-        if start_step > target_step:
-            raise ValueError(
-                "Checkpoint step exceeds replay target"
-            )
+    @contextmanager
+    def prepare_step(self, step: int) -> Iterator[PreparedStep]:
+        """Replay the healthy prefix and prepare the requested batch once."""
+        if type(step) is not int or step < 1:
+            raise ValueError("Prepared step must be a positive integer")
+        with preserve_cpu_rng(), torch.enable_grad():
+            context, start_step, first_anomaly = self._restore(step - 1)
+            prefix = self._advance(context, start_step, first_anomaly, step - 1)
+            if prefix.failed:
+                raise ReplayBoundaryError(f"Replay stopped at step {prefix.first_anomaly} before step {step}")
+            context.adapter.before_step(step, context.optimizer)
+            batch = ReplayBatch(*context.adapter.batch_at(step))
+            context.optimizer.zero_grad(set_to_none=True)
+            yield PreparedStep(context, step, batch)
 
-        # The checkpoint already records a failure.
-        if first_anomaly is not None:
-            return ReplayResult(
-                requested_step=target_step,
-                last_completed_step=start_step,
-                first_anomaly=first_anomaly,
-                replayed_steps=0,
-            )
-
+    def _advance(
+        self, context: ReplayContext, start_step: int, first_anomaly: int | None, target_step: int,
+    ) -> ReplayResult:
         last_completed_step = start_step
         replayed_steps = 0
-
-        with TrainingMonitor(
-            context.model,
-            context.run_id,
-        ) as monitor:
-
-            for step in range(
-                start_step + 1,
-                target_step + 1,
-            ):
-
-                context.adapter.before_step(
-                    step,
-                    context.optimizer,
-                )
-
-                inputs, targets, sample_ids = (
-                    context.adapter.batch_at(step)
-                )
-
-                context.optimizer.zero_grad(
-                    set_to_none=True
-                )
-
-                monitor.start_step(
-                    step=step,
-                    epoch=1,
-                    batch_id=step,
-                    sample_ids=sample_ids,
-                )
-
-                predictions = context.model(inputs)
-
-                loss = context.loss_fn(
-                    predictions,
-                    targets,
-                )
-
-                gradients_computed = bool(
-                    torch.isfinite(loss).item()
-                )
-
-                if gradients_computed:
-                    loss.backward()
-
-                metrics = monitor.collect(
-                    loss,
-                    gradients_computed=gradients_computed,
-                )
-
-                reports = context.detector.detect(metrics)
-
-                replayed_steps += 1
-
-                if any(is_failure(r) for r in reports):
-                    return ReplayResult(
-                        requested_step=target_step,
-                        last_completed_step=last_completed_step,
-                        first_anomaly=step,
-                        replayed_steps=replayed_steps,
+        if first_anomaly is None:
+            with TrainingMonitor(context.model, context.run_id) as monitor:
+                for step in range(start_step + 1, target_step + 1):
+                    context.adapter.before_step(step, context.optimizer)
+                    batch = ReplayBatch(*context.adapter.batch_at(step))
+                    context.optimizer.zero_grad(set_to_none=True)
+                    observation = observe_batch(
+                        batch, step, context.model, context.loss_fn, context.detector, monitor,
                     )
+                    replayed_steps += 1
+                    if any(is_failure(report) for report in observation.anomalies):
+                        first_anomaly = step
+                        break
+                    context.optimizer.step()
+                    last_completed_step = step
 
-                context.optimizer.step()
+        return ReplayResult(target_step, last_completed_step, first_anomaly, replayed_steps)
 
-                last_completed_step = step
-
-        return ReplayResult(
-            requested_step=target_step,
-            last_completed_step=last_completed_step,
-            first_anomaly=None,
-            replayed_steps=replayed_steps,
-        )
-
-    def failure_predicate(
-        self,
-        target_step: int,
-    ) -> bool:
-
+    def failure_predicate(self, target_step: int) -> bool:
         return self.replay_to(target_step).failed

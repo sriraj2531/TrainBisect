@@ -80,9 +80,11 @@ Run the complete project test suite using:
 
 `python -m pytest -v`
 
-## Next Steps
+## Restore a failing attempt for investigation
 
-Integrate checkpoint restoration with the deterministic ReplayEngine and the training monitor and anomaly detector.
+`ReplayEngine.prepare_step(step)` is a context manager for inspecting the attempt at `step`. It restores the latest checkpoint at or before `step - 1`, replays the healthy prefix, applies the adapter's scheduled changes, and loads the recorded batch. It keeps the pre-forward model, optimizer, detector, and random state isolated from the training context.
+
+`PreparedStep.evaluate()` measures the original batch with the same forward, backward, monitor, and detector logic that runs during training. Pass a smaller `ReplayBatch` to evaluate a sample removal from the same pre-forward state. These observations end before an optimizer update.
 
 ## Day 2 Validation Results
 

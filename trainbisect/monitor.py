@@ -208,18 +208,19 @@ def _scalar_loss(loss: float | Tensor) -> float:
 
 
 def _parameter_metrics(parameter: Tensor, gradient: Tensor | None) -> ParameterMetrics:
-    weight_norm, weight_has_nan, weight_has_inf = _norm_and_flags(parameter)
+    weight_norm, weight_has_nan, weight_has_inf = tensor_norm_and_flags(parameter)
     metrics = ParameterMetrics(
         weight_norm=weight_norm, weight_has_nan=weight_has_nan, weight_has_inf=weight_has_inf
     )
     if gradient is not None:
         metrics.gradient_norm, metrics.gradient_has_nan, metrics.gradient_has_inf = (
-            _norm_and_flags(gradient)
+            tensor_norm_and_flags(gradient)
         )
     return metrics
 
 
-def _norm_and_flags(tensor: Tensor) -> tuple[float, bool, bool]:
+def tensor_norm_and_flags(tensor: Tensor) -> tuple[float, bool, bool]:
+    """Return a tensor's L2 norm and the presence of NaN or infinity."""
     values = tensor.detach()
     if values.layout == torch.sparse_coo:
         # Repeated indices contribute their sum to the effective gradient.

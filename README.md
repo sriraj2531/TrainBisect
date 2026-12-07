@@ -12,15 +12,17 @@ A training run may end with a non-finite loss long after a weight, gradient, or 
 flowchart LR
     Training[PyTorch training loop] --> Monitor[Training monitor]
     Monitor -->|TrainingMetrics| Detector[Anomaly detector]
-    Detector -->|AnomalyReport| Reports[Run reports]
+    Detector -->|Stopping anomaly| Search[Fault localization]
     Training -->|Completed step| Checkpoints[Checkpoint manager]
     Checkpoints --> Replay[Deterministic replay]
-    Replay -->|ReplayResult| Search[Fault localization]
-    Reports --> API[FastAPI backend and web UI]
-    Search --> API
+    Replay -->|ReplayResult| Search
+    Search -->|Verified batch| Samples[Sample and layer analysis]
+    Samples --> Removal[Counterfactual replay]
+    Samples --> Reports[Diagnostic report]
+    Removal --> Reports
 ```
 
-Day 1 introduced the shared metrics and report schemas. The Day 2 monitor collects metrics from a PyTorch training step, and the Day 3 detector reads those snapshots and returns structured anomaly reports. Checkpoint persistence is available through `CheckpointManager`, and the detector implements the shared `DetectorState` protocol. Deterministic replay, binary search, and the web interface are planned.
+Day 1 introduced the shared metrics and report schemas. The Day 2 monitor collects metrics from a PyTorch training step, and the Day 3 detector reads those snapshots and returns structured anomaly reports. Day 4 combines checkpoint restoration, deterministic replay, and bisection with an investigation of the failing batch. The web interface is planned.
 
 The core uses Python, PyTorch, Torchvision, and NumPy. Pytest runs the tests. FastAPI and Uvicorn are installed for the planned API. The frontend stack is open for discussion.
 
@@ -32,13 +34,22 @@ TrainBisect/
 │   ├── __init__.py
 │   ├── contracts.py          # checkpoint and replay interfaces
 │   ├── checkpoint.py         # checkpoint persistence
-│   ├── replay.py             # replay engine scaffold
+│   ├── replay.py             # deterministic checkpoint replay
+│   ├── bisect.py             # failure localization
+│   ├── trainer.py            # monitored training
+│   ├── debugger.py           # investigation orchestration
+│   ├── root_cause.py         # per-sample and layer evidence
+│   ├── counterfactual.py     # sample-removal experiments
+│   ├── report.py             # diagnostic report schema
 │   ├── schemas.py            # training metrics and anomaly reports
 │   ├── monitor.py            # training metric collection
 │   └── anomaly_detector.py   # incremental anomaly detection
 ├── experiments/
 │   ├── smoke_test.py
 │   └── train_monitor_demo.py
+├── examples/
+│   ├── bisection_demo.py
+│   └── root_cause_demo.py
 ├── tests/
 │   ├── test_checkpoint.py
 │   ├── test_detector.py
@@ -50,7 +61,7 @@ TrainBisect/
 └── README.md
 ```
 
-The planned layout adds `trainbisect/bisect.py`, `models/` for model definitions, and `backend/` and `frontend/` for the web application. `data/` and `runs/` are local locations for datasets and generated run output. Both are ignored by Git.
+The planned layout adds `models/` for model definitions and `backend/` and `frontend/` for the web application. `data/` and `runs/` are local locations for datasets and generated run output. Both are ignored by Git.
 
 ## Local setup
 
@@ -266,3 +277,57 @@ Failure localization requires logarithmic midpoint probes and two boundary check
 ### Current scope
 
 The demonstration supports CPU-based PyTorch training with deterministic batch reconstruction and a shared error/critical anomaly policy. GPU determinism, distributed training, arbitrary learning-rate schedulers and general-purpose training integrations require additional support.
+
+## Day 4 root cause investigation
+
+Call `trainbisect.trainer.train()` with a factory that creates fresh CPU training contexts and a deterministic batch adapter. Training pauses before a failed optimizer update. The debugger uses the existing replay probe and bisection engine to find where the **has a stopping anomaly occurred by this step?** predicate first becomes true. It checks the boundary by replaying once from checkpoint zero, then restores the closest checkpoint before the failing step and verifies that the original batch produces the recorded metrics and anomalies. Conflicting or non-reproducible replay is identified in `localization_status`, and the report omits an unverified boundary or sample attribution.
+
+### Sample and layer evidence
+
+- The analyzer runs one forward pass on a copy of the pre-failure model with the full original batch. It evaluates the loss for each prediction and target row and uses `torch.autograd.grad` to measure each row's gradient without accumulating into the training model. The original sample ID and batch row are retained.
+- With at least three finite observations, the ranking compares each loss and gradient norm with its batch median. It uses the largest of scaled median absolute deviation, 10% of the absolute median, and a small epsilon. A deviation above 3.5 scales contributes to the score. Non-finite readings receive priority, the triggering anomaly increases the weight of its metric, and ties sort by sample ID and batch row. Small gradients contribute only when the batch has a meaningful reference signal.
+- Layer evidence combines Day 3 gradient reports with per-sample non-finite readings and the detector's absolute gradient limit. A one-off zero does not trigger the layer vanishing rule. For a failed loss where training skipped backward, the report can include per-sample layer gradients while the batch gradient remains unavailable.
+
+### Counterfactual replay
+
+The analyzer tests up to three ranked suspicious rows by default. For each row it removes that occurrence from the batch, restores the same model, detector, and CPU random state, and observes the modified attempt before an optimizer update. It reports raw loss and gradient norms together with comparison values. When the loss uses sum reduction, comparison values divide by batch size. A trial can report `disappeared`, `improved`, `persisted`, `skipped`, or `unavailable`. Removing the only row is skipped.
+
+Pass `root_cause_config=RootCauseConfig(...)` to tune the sample count, sensitivity, epsilon, or small-gradient ratio. Pass `counterfactual_config=CounterfactualConfig(...)` to tune the removal limit, set the improvement fraction (5% by default), or declare the reduction of a custom loss callable. A removal limit of zero disables counterfactual trials.
+
+### Run the CPU demo and tests
+
+```powershell
+python -m examples.root_cause_demo
+python -m pytest -v
+```
+
+The demo injects a NaN target for sample 604 at step 7. It writes `diagnostic.json`, `metrics.jsonl`, and checkpoints under a new ignored directory in `runs/`. This excerpt shows selected fields from the diagnostic report.
+
+```json
+{
+  "run_id": "root-cause-demo",
+  "detected_step": 7,
+  "localization_status": "verified",
+  "root_cause": {
+    "anomaly_type": "non_finite_loss",
+    "batch_id": 7,
+    "suspicious_sample_ids": [604],
+    "ranked_samples": [
+      {"sample_id": 604, "rank": 1, "loss": null, "gradient_norm": null, "suspicion_score": 150.0}
+    ],
+    "counterfactual_results": [
+      {"removed_sample_id": 604, "outcome": "disappeared"}
+    ],
+    "non_finite_values": {
+      "/ranked_samples/0/loss": "nan",
+      "/ranked_samples/0/gradient_norm": "nan"
+    }
+  }
+}
+```
+
+### Investigation limits
+
+- Scores and sample removals are evidence for follow-up. A counterfactual also changes batch size and can change batch normalization, dropout draws, loss denominators, and the influence of other samples.
+- The analyzer expects tensor inputs, targets, and predictions with a leading sample dimension and a loss that can evaluate a prediction and target row. Cross-example losses do not generally decompose into standalone row losses. A corrupted row can contaminate other rows' gradients through the shared forward graph.
+- Verification includes one replay from checkpoint zero. Per-sample gradients require one differentiation per row, so runtime grows with the failing batch size. Exact replay depends on recorded batches and captured CPU RNG state. Custom state or independent random generators need explicit handling.

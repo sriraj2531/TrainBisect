@@ -1,0 +1,329 @@
+"""Rank samples and surface layer evidence for a recorded training batch."""
+
+from collections.abc import Callable, Iterable
+from copy import deepcopy
+from dataclasses import dataclass, field
+import math
+from operator import index
+from statistics import median
+
+import torch
+from torch import Tensor, nn
+
+from .anomaly_detector import DetectorConfig
+from .monitor import tensor_norm_and_flags
+from .replay import ReplayBatch, is_failure, preserve_cpu_rng
+from .report import LayerEvidence, RootCauseReport, SampleEvidence
+from .schemas import AnomalyReport, JSONValue, TrainingMetrics
+
+
+class AnalysisUnavailable(ValueError):
+    """The batch cannot be investigated with the supported loss interface."""
+
+
+@dataclass(frozen=True)
+class RootCauseConfig:
+    min_samples: int = 3
+    sensitivity: float = 3.5
+    epsilon: float = 1e-12
+    small_gradient_ratio: float = 0.1
+
+    def __post_init__(self) -> None:
+        if type(self.min_samples) is not int or self.min_samples < 2:
+            raise ValueError("min_samples must be an integer of at least 2")
+        if not all(math.isfinite(value) and value > 0 for value in (self.sensitivity, self.epsilon)):
+            raise ValueError("sensitivity and epsilon must be positive and finite")
+        if not 0 < self.small_gradient_ratio < 1:
+            raise ValueError("small_gradient_ratio must be between zero and one")
+
+
+def combine_gradient_norms(norms: Iterable[float | None]) -> float | None:
+    """Combine per-parameter Euclidean norms and preserve non-finite readings."""
+    available = [norm for norm in norms if norm is not None]
+    if not available:
+        return None
+    if any(math.isnan(norm) for norm in available):
+        return math.nan
+    return math.hypot(*available)
+
+
+@dataclass(frozen=True)
+class _Distribution:
+    center: float
+    mad: float
+    scale: float
+    unit: float
+
+    def deviation(self, value: float) -> float:
+        return (value / self.unit - self.center) / self.scale
+
+    def to_dict(self) -> dict[str, JSONValue]:
+        return {"median": self.center * self.unit, "mad": self.mad * self.unit}
+
+
+@dataclass
+class _LayerFindings:
+    batch_norms: list[float | None] = field(default_factory=list)
+    has_nan: bool = False
+    has_inf: bool = False
+    exploding: bool = False
+    vanishing: bool = False
+    batch_non_finite: bool = False
+    sample_evidence: list[dict[str, JSONValue]] = field(default_factory=list)
+    reasons: list[str] = field(default_factory=list)
+
+
+_GradientReading = tuple[float, bool, bool]
+
+
+class RootCauseAnalyzer:
+    """Investigate CPU snapshots without changing the training model or its gradients."""
+
+    def __init__(self, config: RootCauseConfig | None = None) -> None:
+        self.config = config if config is not None else RootCauseConfig()
+
+    def analyze(
+        self,
+        model: nn.Module,
+        loss_fn: Callable[[Tensor, Tensor], Tensor],
+        batch: ReplayBatch,
+        *,
+        metrics: TrainingMetrics | None = None,
+        anomalies: Iterable[AnomalyReport] = (),
+        detector_config: DetectorConfig | None = None,
+    ) -> RootCauseReport:
+        """Use the original batch forward pass and differentiate each row's loss."""
+        detector_config = detector_config if detector_config is not None else DetectorConfig()
+        anomalies = list(anomalies)
+        primary = next((anomaly for anomaly in anomalies if is_failure(anomaly)), None)
+        if primary is None and anomalies:
+            primary = anomalies[0]
+        loss_focus = primary is not None and "loss" in primary.anomaly_type
+        gradient_focus = primary is not None and "gradient" in primary.anomaly_type
+
+        if batch.inputs.ndim == 0 or batch.targets.ndim == 0:
+            raise AnalysisUnavailable("Inputs and targets must have a leading batch dimension")
+        if len(batch.inputs) != len(batch.targets) or len(batch.inputs) != len(batch.sample_ids):
+            raise AnalysisUnavailable("Inputs, targets, and sample IDs must have the same length")
+        try:
+            sample_ids = tuple(index(value) for value in batch.sample_ids)
+        except TypeError as error:
+            raise AnalysisUnavailable("Sample IDs must be integers") from error
+        losses, gradients = self._sample_readings(model, loss_fn, batch) if sample_ids else ([], [])
+        norms = [combine_gradient_norms(value[0] for value in readings.values()) for readings in gradients]
+        loss_distribution = self._distribution(losses)
+        gradient_distribution = self._distribution(norms)
+        ranked = []
+        for row, sample_id in enumerate(sample_ids):
+            loss, norm = losses[row], norms[row]
+            loss_score, loss_reason = self._score(loss, loss_distribution, "Loss")
+            gradient_score, gradient_reason = self._score(
+                norm, gradient_distribution, "Gradient norm", small_limit=detector_config.vanishing_gradient_threshold,
+            )
+            if norm is not None and math.isfinite(norm) and any(
+                reading[0] > detector_config.gradient_explosion_threshold
+                for reading in gradients[row].values()
+            ):
+                gradient_score = max(gradient_score, 5.0)
+                gradient_reason += " A parameter gradient exceeds the detector's absolute limit."
+            score = loss_score * (2 if loss_focus else 1) + gradient_score * (2 if gradient_focus else 1)
+            reasons = [reason for reason in (loss_reason, gradient_reason) if reason]
+            ranked.append(SampleEvidence(
+                sample_id, row, loss, norm, score, 0,
+                " ".join(reasons).strip() if reasons else "No unusual per-sample loss or gradient norm was observed.",
+            ))
+
+        ranked.sort(key=lambda item: (-item.suspicion_score, item.sample_id, item.batch_index))
+        for rank, item in enumerate(ranked, start=1):
+            item.rank = rank
+        suspicious = [item for item in ranked if item.suspicion_score > 0]
+        layers = _problematic_layers(metrics, anomalies, ranked, gradients, detector_config)
+        evidence = [f"Sample {item.sample_id} (batch row {item.batch_index}). {item.explanation}" for item in suspicious]
+        evidence.extend(f"Layer {layer.layer_name}. {' '.join(layer.evidence)}" for layer in layers)
+        if suspicious:
+            suspected = f"Sample {suspicious[0].sample_id} is the highest-ranked candidate for investigation."
+        elif layers:
+            suspected = f"Abnormal gradients point to layer {layers[0].layer_name} for investigation."
+        else:
+            suspected = "The batch evidence did not isolate a suspicious sample or layer."
+
+        actions = []
+        if suspicious:
+            actions.append("Inspect the ranked samples, their targets, and their preprocessing.")
+        if layers:
+            actions.append("Inspect the listed layers and compare their gradients with healthy steps.")
+        if not actions:
+            actions.append("Compare the replayed batch and training settings with nearby healthy steps.")
+        batch_norm = combine_gradient_norms(
+            parameter.gradient_norm for parameter in metrics.parameters.values()
+        ) if metrics is not None else None
+        run_id = metrics.run_id if metrics is not None else None
+        step = metrics.step if metrics is not None else None
+        severity = None
+        if primary is not None:
+            run_id, step, severity = primary.run_id, primary.step, primary.severity
+        elif any(layer.severity == "critical" for layer in layers) or any(
+            not math.isfinite(value) for value in losses
+        ):
+            severity = "critical"
+        elif evidence:
+            severity = "warning"
+
+        return RootCauseReport(
+            run_id=run_id,
+            anomaly_type=primary.anomaly_type if primary is not None else None,
+            detected_step=step,
+            batch_id=metrics.batch_id if metrics is not None else None,
+            suspicious_sample_ids=list(dict.fromkeys(item.sample_id for item in suspicious)),
+            ranked_samples=ranked,
+            problematic_layers=layers,
+            gradient_statistics={
+                "batch_gradient_norm": batch_norm,
+                "sample_gradient_norms": gradient_distribution.to_dict() if gradient_distribution else None,
+                "sample_losses": loss_distribution.to_dict() if loss_distribution else None,
+            },
+            severity=severity,
+            suspected_root_cause=suspected,
+            supporting_evidence=evidence,
+            recommended_actions=actions,
+        )
+
+    @staticmethod
+    def _sample_readings(
+        model: nn.Module, loss_fn: Callable, batch: ReplayBatch,
+    ) -> tuple[list[float], list[dict[str, _GradientReading]]]:
+        with preserve_cpu_rng(), torch.enable_grad():
+            isolated_model = deepcopy(model)
+            isolated_loss = deepcopy(loss_fn)
+            parameters = {
+                name: param for name, param in isolated_model.named_parameters() if param.requires_grad
+            }
+            size = len(batch.inputs)
+            predictions = isolated_model(batch.inputs.detach().clone())
+            targets = batch.targets.detach().clone()
+            if not isinstance(predictions, Tensor) or not predictions.ndim or len(predictions) != size:
+                raise AnalysisUnavailable("Sample analysis requires tensor predictions with a leading batch dimension")
+
+            losses = []
+            sample_gradients = []
+            for row in range(size):
+                # Keep the sample axis for classification and multidimensional targets.
+                loss = isolated_loss(predictions[row:row + 1], targets[row:row + 1])
+                if not isinstance(loss, Tensor) or loss.is_complex():
+                    raise AnalysisUnavailable("Sample analysis requires a real tensor loss")
+                loss = loss.mean() if loss.numel() != 1 else loss.reshape(())
+                losses.append(loss.detach().item())
+                readings = {}
+                if parameters and loss.requires_grad:
+                    gradients = torch.autograd.grad(
+                        loss, tuple(parameters.values()), allow_unused=True, retain_graph=row + 1 < size,
+                    )
+                    readings = {
+                        name: tensor_norm_and_flags(gradient)
+                        for name, gradient in zip(parameters, gradients, strict=True) if gradient is not None
+                    }
+                sample_gradients.append(readings)
+        return losses, sample_gradients
+
+    def _distribution(self, values: Iterable[float | None]) -> _Distribution | None:
+        finite = [value for value in values if value is not None and math.isfinite(value)]
+        if len(finite) < self.config.min_samples:
+            return None
+        unit = max(1.0, max(map(abs, finite)))
+        scaled = [value / unit for value in finite]
+        center = median(scaled)
+        mad = median(abs(value - center) for value in scaled)
+        scale = max(1.4826 * mad, 0.1 * abs(center), self.config.epsilon / unit)
+        return _Distribution(center, mad, scale, unit)
+
+    def _score(
+        self, value: float | None, distribution: _Distribution | None, metric: str,
+        *, small_limit: float | None = None,
+    ) -> tuple[float, str]:
+        if value is None:
+            return 0.0, ""
+        if not math.isfinite(value):
+            return 50.0, f"{metric} is non-finite ({value})."
+        if distribution is None:
+            return 0.0, ""
+        deviation = distribution.deviation(value)
+        if deviation > self.config.sensitivity:
+            return min(10.0, 1 + deviation - self.config.sensitivity), f"{metric} is high relative to the batch."
+        # A near-zero gradient is only evidence when the batch normally has a signal.
+        typical = distribution.center * distribution.unit
+        if (
+            small_limit is not None and typical > small_limit
+            and value <= typical * self.config.small_gradient_ratio
+            and -deviation > self.config.sensitivity
+        ):
+            return min(10.0, 1 - deviation - self.config.sensitivity), f"{metric} is small relative to the batch."
+        return 0.0, ""
+
+
+def _layer_name(parameter_name: str) -> str:
+    return parameter_name.rpartition(".")[0] or "<root>"
+
+
+def _problematic_layers(
+    metrics: TrainingMetrics | None, anomalies: list[AnomalyReport], ranked: list[SampleEvidence],
+    gradients: list[dict[str, _GradientReading]], config: DetectorConfig,
+) -> list[LayerEvidence]:
+    findings: dict[str, _LayerFindings] = {}
+    if metrics is not None:
+        for name, parameter in metrics.parameters.items():
+            layer = findings.setdefault(_layer_name(name), _LayerFindings())
+            norm = parameter.gradient_norm
+            layer.batch_norms.append(norm)
+            layer.has_nan |= parameter.gradient_has_nan or (norm is not None and math.isnan(norm))
+            layer.has_inf |= parameter.gradient_has_inf or (norm is not None and math.isinf(norm))
+            layer.batch_non_finite = layer.has_nan or layer.has_inf
+
+    for anomaly in anomalies:
+        if anomaly.affected_target is None or anomaly.anomaly_type not in {
+            "non_finite_gradient", "exploding_gradient", "vanishing_gradient",
+        }:
+            continue
+        layer = findings.setdefault(_layer_name(anomaly.affected_target), _LayerFindings())
+        layer.batch_non_finite |= anomaly.anomaly_type == "non_finite_gradient"
+        layer.exploding |= anomaly.anomaly_type == "exploding_gradient"
+        layer.vanishing |= anomaly.anomaly_type == "vanishing_gradient"
+        layer.reasons.append(f"Training detector reported {anomaly.anomaly_type} for {anomaly.affected_target}.")
+
+    for item in ranked:
+        by_layer: dict[str, list[_GradientReading]] = {}
+        for name, reading in gradients[item.batch_index].items():
+            by_layer.setdefault(_layer_name(name), []).append(reading)
+        for name, values in by_layer.items():
+            has_nan = any(value[1] or math.isnan(value[0]) for value in values)
+            has_inf = any(value[2] or math.isinf(value[0]) for value in values)
+            exploding = any(
+                math.isfinite(value[0]) and value[0] > config.gradient_explosion_threshold for value in values
+            )
+            if has_nan or has_inf or exploding:
+                layer = findings.setdefault(name, _LayerFindings())
+                layer.has_nan |= has_nan
+                layer.has_inf |= has_inf
+                layer.exploding |= exploding
+                layer.sample_evidence.append({
+                    "sample_id": item.sample_id,
+                    "batch_index": item.batch_index,
+                    "gradient_norm": combine_gradient_norms(value[0] for value in values),
+                    "has_nan": has_nan,
+                    "has_inf": has_inf,
+                    "exceeds_absolute_threshold": exploding,
+                })
+
+    reports = []
+    for name, layer in sorted(findings.items()):
+        if layer.batch_non_finite or layer.has_nan or layer.has_inf:
+            layer.reasons.append("Batch or per-sample gradients contain non-finite values.")
+        if layer.sample_evidence:
+            layer.reasons.append("Per-sample evidence identifies the rows with abnormal gradient readings.")
+        if layer.reasons:
+            reports.append(LayerEvidence(
+                name, combine_gradient_norms(layer.batch_norms), layer.has_nan, layer.has_inf,
+                layer.exploding, layer.vanishing,
+                "critical" if layer.batch_non_finite or layer.has_nan or layer.has_inf else "warning",
+                layer.sample_evidence, layer.reasons,
+            ))
+    return reports

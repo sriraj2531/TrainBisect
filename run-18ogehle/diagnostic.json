@@ -1,0 +1,78 @@
+{
+  "run_id": "fault-demo",
+  "detected_step": 7,
+  "metrics": {
+    "run_id": "fault-demo",
+    "step": 7,
+    "epoch": 1,
+    "loss": null,
+    "parameters": {
+      "weight": {
+        "weight_norm": 0.952110767364502,
+        "gradient_norm": null,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "bias": {
+        "weight_norm": 0.9320347905158997,
+        "gradient_norm": null,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      }
+    },
+    "activations": {
+      "<root>": {
+        "mean": 2.360200881958008,
+        "std": 0.476055383682251,
+        "minimum": 1.8841454982757568,
+        "maximum": 2.836256265640259,
+        "has_nan": false,
+        "has_inf": false
+      }
+    },
+    "batch_id": 7,
+    "sample_ids": [
+      0,
+      1
+    ],
+    "non_finite_values": {
+      "/loss": "nan"
+    },
+    "loss_is_finite": false
+  },
+  "anomalies": [
+    {
+      "run_id": "fault-demo",
+      "step": 7,
+      "affected_target": null,
+      "anomaly_type": "non_finite_loss",
+      "severity": "critical",
+      "observed_value": null,
+      "details": {
+        "metric_name": "loss",
+        "layer_name": null,
+        "expected_baseline": null,
+        "detection_threshold": null,
+        "explanation": "Detected NaN in loss.",
+        "non_finite_kinds": [
+          "nan"
+        ]
+      },
+      "non_finite_values": {
+        "/observed_value": "nan"
+      }
+    }
+  ],
+  "localization": {
+    "failure_found": true,
+    "first_failing_step": 7,
+    "last_healthy_step": 6,
+    "iterations": 3,
+    "replay_count": 5,
+    "replayed_steps": 3
+  }
+}

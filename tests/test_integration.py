@@ -125,3 +125,5 @@ def test_reject_stale_checkpoints(tmp_path):
             total_steps=2,
             output_dir=tmp_path
         )
+        
+    

@@ -10,6 +10,7 @@ __pycache__/
 # Dataset and generated runs
 data/
 runs/
+run-*/
 
 # Model checkpoints
 *.pt
@@ -24,3 +25,5 @@ dist/
 
 # IDE files
 .vscode/
+
+

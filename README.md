@@ -331,3 +331,35 @@ The demo injects a NaN target for sample 604 at step 7. It writes `diagnostic.js
 - Scores and sample removals are evidence for follow-up. A counterfactual also changes batch size and can change batch normalization, dropout draws, loss denominators, and the influence of other samples.
 - The analyzer expects tensor inputs, targets, and predictions with a leading sample dimension and a loss that can evaluate a prediction and target row. Cross-example losses do not generally decompose into standalone row losses. A corrupted row can contaminate other rows' gradients through the shared forward graph.
 - Verification includes one replay from checkpoint zero. Per-sample gradients require one differentiation per row, so runtime grows with the failing batch size. Exact replay depends on recorded batches and captured CPU RNG state. Custom state or independent random generators need explicit handling.
+
+
+## Replay Performance Benchmark
+
+TrainBisect supports checkpoint-based failure localization to reduce the number of training attempts required to reproduce and locate numerical anomalies.
+
+Run the benchmark from the project root:
+
+```bash
+python -m examples.benchmark_replay
+```
+
+The benchmark compares checkpoint intervals using a deterministic CPU training experiment with an injected numerical anomaly at step 73.
+
+| Checkpoint interval | Checkpoints | Bisection replay steps | Sequential replay steps | Reduction |
+|---:|---:|---:|---:|---:|
+| 5 | 15 | 17 | 73 | 76.71% |
+| 10 | 8 | 22 | 73 | 69.86% |
+| 25 | 3 | 142 | 73 | -94.52% |
+| 50 | 2 | 142 | 73 | -94.52% |
+| 100 | 1 | 542 | 73 | -642.47% |
+
+### Performance trade-offs
+
+- Frequent checkpoints reduce replay computation but increase storage requirements.
+- Infrequent checkpoints reduce storage requirements but may increase replay computation.
+- Binary search reduces the number of probes, but does not necessarily reduce the total number of replayed training steps.
+- Benchmark results include checkpoint storage, replay counts, training attempts and execution time.
+
+The benchmark exports structured results to `runs/benchmark.json`.
+
+These measurements cover the bisection localization component, excluding initial training, independent failure verification and root cause analysis. Execution times depend on the hardware and software environment.

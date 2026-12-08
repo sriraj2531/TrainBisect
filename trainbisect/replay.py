@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import dataclass, field
+# from .bisect import ProbeResult
 
 import numpy as np
 import torch
@@ -195,3 +196,15 @@ class ReplayEngine:
 
     def failure_predicate(self, target_step: int) -> bool:
         return self.replay_to(target_step).failed
+    
+    
+    # def probe(self, target_step: int) -> ProbeResult:
+    # #"""Probe a training prefix and report replay statistics."""
+
+    #     result = self.replay_to(target_step)
+
+    #     return ProbeResult(
+    #         failure_found=result.failed,
+    #         replayed_steps=result.replayed_steps,
+    #     )
+        

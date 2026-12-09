@@ -9,8 +9,8 @@ from torch import Tensor
 from trainbisect.contracts import ReplayAdapter
 
 
-FAULT_KINDS = ("label", "gaussian", "blank", "abnormal", "nan")
-DEFAULT_SEVERITY = {"label": 1.0, "gaussian": 0.75, "blank": 1.0, "abnormal": 8.0, "nan": 1.0}
+FAULT_KINDS = ("label", "gaussian", "blank", "abnormal", "nan", "inf")
+DEFAULT_SEVERITY = {**dict.fromkeys(FAULT_KINDS, 1.0), "gaussian": 0.75, "abnormal": 8.0}
 
 
 @dataclass(frozen=True)
@@ -32,8 +32,8 @@ class DataFault:
             raise ValueError("Fault fraction must be in (0, 1]")
         if self.count is not None and self.fraction is not None:
             raise ValueError("Specify either fault count or fault fraction")
-        if self.severity is not None and self.kind in {"label", "nan"}:
-            raise ValueError("Use count or fraction to control the size of label and NaN injections")
+        if self.severity is not None and self.kind in {"label", "nan", "inf"}:
+            raise ValueError("Use count or fraction for label and non-finite injections")
         severity = self.effective_severity
         if not math.isfinite(severity) or severity <= 0:
             raise ValueError("Fault severity must be positive and finite")
@@ -115,8 +115,8 @@ class FaultAdapter:
                 images[rows] = images[rows] * (1 - severity)
             elif fault.kind == "abnormal":
                 images[rows] = images[rows] + 1 + severity
-            elif fault.kind == "nan":
-                # Adapt NaN injection to cross-entropy, whose targets are integer class indices.
-                images.flatten(1)[rows, 0] = float("nan")
+            elif fault.kind in {"nan", "inf"}:
+                # Cross-entropy targets are integer class indices.
+                images.flatten(1)[rows, 0] = float(fault.kind)
             records.append(event)
         return (images, labels, sample_ids), records

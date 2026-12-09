@@ -3,15 +3,17 @@
 import argparse
 from dataclasses import asdict
 from pathlib import Path
+from time import perf_counter
 
 import torch
 
-from examples.mnist_mlp import MLPBatchPlan, MLPConfig, new_run_dir, read_jsonl, run_mlp, write_json
+from examples.mnist_mlp import MLPBatchPlan, MLPConfig, digit_detector, new_run_dir, read_jsonl, run_mlp, write_json
 from experiments.data_faults import DataFault, FaultAdapter
 from experiments.fault_evaluation import evaluate, summarize
 
 
 SCENARIOS = ("clean", "label", "gaussian", "blank", "abnormal", "multiple", "nan")
+EXTENDED_SCENARIOS = (*SCENARIOS, "inf")
 STOP_ON = ("loss_spike", "exploding_gradient")
 
 
@@ -19,14 +21,14 @@ def scenario_faults(
     scenario: str, step: int, *,
     count: int | None = None, fraction: float | None = None, severity: float | None = None,
 ) -> tuple[DataFault, ...]:
-    if scenario not in SCENARIOS:
+    if scenario not in EXTENDED_SCENARIOS:
         raise ValueError(f"Unknown scenario {scenario}")
     kinds = {
         "clean": (), "multiple": ("label", "gaussian"),
     }.get(scenario, (scenario,))
     return tuple(
         DataFault(
-            kind, step, count if count is not None or fraction is not None else 1 if kind == "nan" else 4,
+            kind, step, count if count is not None or fraction is not None else 1 if kind in {"nan", "inf"} else 4,
             fraction, severity if kind in {"gaussian", "blank", "abnormal"} else None,
         )
         for kind in kinds
@@ -36,6 +38,7 @@ def scenario_faults(
 def run_experiment(
     config: MLPConfig, output: Path, scenario: str, faults: tuple[DataFault, ...],
     *, fault_seed: int, max_delay: int = 2, top_k: int = 3, data_dir: str | Path = "data",
+    batch_plan: MLPBatchPlan | None = None,
 ) -> dict:
     total_steps = ((config.samples + config.batch_size - 1) // config.batch_size) * config.epochs
     if any(fault.step > total_steps for fault in faults):
@@ -49,7 +52,13 @@ def run_experiment(
             ground_truth_adapter = adapter
         return adapter
 
-    result = run_mlp(config, output, data_dir=data_dir, adapt=adapt, stop_on=STOP_ON)
+    started = perf_counter()
+    result = run_mlp(
+        config, output, data_dir=data_dir, adapt=adapt,
+        stop_on=STOP_ON if config.detector.mode == "v1" else (),
+        batch_plan=batch_plan,
+    )
+    runtime = perf_counter() - started
     metrics = read_jsonl(output / "metrics.jsonl")
     events = read_jsonl(output / "anomalies.jsonl")
     attempted = {row["step"] for row in metrics}
@@ -80,6 +89,10 @@ def run_experiment(
         "injected_faults": [asdict(event) for event in truth],
         "scheduled_steps": sorted({fault.step for fault in faults}),
         "last_completed_step": result.last_completed_step,
+        "run_seconds": runtime,
+        "seed": config.seed,
+        "event_total": len(events),
+        "warning_total": sum(event["severity"] == "warning" and not event["stopping"] for event in events),
         "first_loss": metrics[0]["loss"], "last_loss": metrics[-1]["loss"],
         **measurements,
         "status": "pass" if passed else "fail",
@@ -118,7 +131,8 @@ def write_summary(output: Path, payload: dict) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--scenario", choices=(*SCENARIOS, "all"), default="all")
+    parser.add_argument("--scenario", choices=(*EXTENDED_SCENARIOS, "all", "extended"), default="all")
+    parser.add_argument("--detector-mode", choices=("v1", "v2", "v3"), default="v1")
     parser.add_argument("--step", type=int, default=30)
     size = parser.add_mutually_exclusive_group()
     size.add_argument("--count", type=int)
@@ -142,12 +156,13 @@ def main() -> None:
     config = MLPConfig(
         dataset=args.dataset, samples=args.samples, batch_size=args.batch_size, epochs=args.epochs,
         learning_rate=args.learning_rate, seed=args.seed, checkpoint_interval=args.checkpoint_interval,
+        detector=digit_detector(args.detector_mode),
     )
     output = args.output if args.output is not None else new_run_dir("fault-suite-")
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
         raise ValueError("Use a fresh output directory for each fault suite")
-    scenarios = SCENARIOS if args.scenario == "all" else (args.scenario,)
+    scenarios = {"all": SCENARIOS, "extended": EXTENDED_SCENARIOS}.get(args.scenario, (args.scenario,))
     results = []
     for name in scenarios:
         faults = scenario_faults(name, args.step, count=args.count, fraction=args.fraction, severity=args.severity)
@@ -161,7 +176,7 @@ def main() -> None:
         "config": asdict(config), "device": "cpu", "torch_version": torch.__version__,
         "cpu_threads": args.threads, "fault_seed": args.fault_seed,
         "max_delay": args.max_delay, "top_k": args.top_k,
-        "additional_stopping_types": list(STOP_ON),
+        "additional_stopping_types": list(STOP_ON) if args.detector_mode == "v1" else [],
         "summary": summarize(results), "experiments": results,
     }
     write_summary(output, payload)

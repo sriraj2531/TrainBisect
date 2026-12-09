@@ -101,6 +101,13 @@ class RootCauseAnalyzer:
             primary = anomalies[0]
         loss_focus = primary is not None and "loss" in primary.anomaly_type
         gradient_focus = primary is not None and "gradient" in primary.anomaly_type
+        detector_evidence = [
+            anomaly.details for anomaly in anomalies if failure_policy(anomaly)
+            and anomaly.details is not None and "potential_fault_category" in anomaly.details
+        ]
+        evidence_ids = {
+            sample_id for details in detector_evidence for sample_id in details.get("sample_ids", [])
+        }
 
         if batch.inputs.ndim == 0 or batch.targets.ndim == 0:
             raise AnalysisUnavailable("Inputs and targets must have a leading batch dimension")
@@ -136,6 +143,9 @@ class RootCauseAnalyzer:
                 gradient_reason += " A parameter gradient exceeds the detector's absolute limit."
             score = loss_score * (2 if loss_focus else 1) + gradient_score * (2 if gradient_focus else 1)
             reasons = [reason for reason in (loss_reason, gradient_reason) if reason]
+            if sample_id in evidence_ids:
+                score += 40
+                reasons.append("This row also matched the stopping detector evidence.")
             ranked.append(SampleEvidence(
                 sample_id, row, loss, norm, score, 0,
                 " ".join(reasons).strip() if reasons else "No unusual per-sample loss or gradient norm was observed.",
@@ -167,6 +177,11 @@ class RootCauseAnalyzer:
             suspected = f"Abnormal gradients point to layer {layers[0].layer_name} for investigation."
         else:
             suspected = "The batch evidence did not isolate a suspicious sample or layer."
+        if detector_evidence:
+            category = str(detector_evidence[0]["potential_fault_category"])
+            evidence.extend(str(details["explanation"]) for details in detector_evidence)
+            if category == "label_or_difficult_sample":
+                suspected = "Confident disagreement and high loss point to reviewing targets and difficult examples."
 
         actions = []
         if suspicious:
@@ -301,6 +316,11 @@ def _problematic_layers(
             layer.batch_non_finite = layer.has_nan or layer.has_inf
 
     for anomaly in anomalies:
+        if anomaly.anomaly_type == "adaptive_gradient_shift":
+            norms = (anomaly.details or {}).get("layer_gradient_norms") or {}
+            for name in norms:
+                layer = findings.setdefault(_layer_name(name), _LayerFindings())
+                layer.reasons.append(f"{name} contributed to the elevated global gradient norm.")
         if anomaly.affected_target is None or anomaly.anomaly_type not in {
             "non_finite_gradient", "exploding_gradient", "vanishing_gradient",
         }:

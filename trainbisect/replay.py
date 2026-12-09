@@ -15,6 +15,7 @@ from .checkpoint import CheckpointManager
 from .contracts import ReplayAdapter, ReplayResult
 from .monitor import TrainingMonitor
 from .schemas import AnomalyReport, TrainingMetrics
+from .signals import summarize_inputs, summarize_sample_losses
 
 
 def _capture_cpu_rng() -> Callable[[], None]:
@@ -94,14 +95,26 @@ class StepObservation:
 def observe_batch(
     batch: ReplayBatch, step: int, model: torch.nn.Module, loss_fn: Callable,
     detector: AnomalyDetector, monitor: TrainingMonitor,
+    *, optimizer: torch.optim.Optimizer | None = None,
 ) -> StepObservation:
     """Measure an optimizer attempt after gradients are cleared and before any update."""
     monitor.start_step(step, epoch=batch.epoch, batch_id=step, sample_ids=batch.sample_ids)
-    loss = loss_fn(model(batch.inputs), batch.targets)
+    config = detector.config
+    input_rows = (
+        summarize_inputs(batch.inputs, len(batch.sample_ids))
+        if config.mode == "v3" and config.adaptive.input_monitoring else None
+    )
+    predictions = model(batch.inputs)
+    loss = loss_fn(predictions, batch.targets)
     gradients_computed = bool(torch.isfinite(loss).item())
     if gradients_computed:
         loss.backward()
     metrics = monitor.collect(loss, gradients_computed=gradients_computed)
+    metrics.input_rows = input_rows
+    if config.mode == "v3" and config.adaptive.sample_loss_monitoring:
+        metrics.sample_losses = summarize_sample_losses(predictions, batch.targets, loss_fn, metrics.sample_ids or [])
+    if config.mode != "v1" and optimizer is not None:
+        metrics.learning_rates = [float(group["lr"]) for group in optimizer.param_groups]
     return StepObservation(metrics, detector.detect(metrics))
 
 
@@ -127,8 +140,10 @@ class PreparedStep:
             isolated_batch = ReplayBatch(
                 batch.inputs.detach().clone(), batch.targets.detach().clone(), batch.sample_ids, batch.epoch,
             )
-            with TrainingMonitor(model, self.context.run_id) as monitor:
-                return observe_batch(isolated_batch, self.step, model, loss_fn, detector, monitor)
+            with TrainingMonitor(model, self.context.run_id, retain_history=False) as monitor:
+                return observe_batch(
+                    isolated_batch, self.step, model, loss_fn, detector, monitor, optimizer=self.context.optimizer,
+                )
 
 
 class ReplayBoundaryError(RuntimeError):
@@ -191,13 +206,13 @@ class ReplayEngine:
         last_completed_step = start_step
         replayed_steps = 0
         if first_anomaly is None:
-            with TrainingMonitor(context.model, context.run_id) as monitor:
+            with TrainingMonitor(context.model, context.run_id, retain_history=False) as monitor:
                 for step in range(start_step + 1, target_step + 1):
                     context.adapter.before_step(step, context.optimizer)
                     batch = context.batch_at(step)
                     context.optimizer.zero_grad(set_to_none=True)
                     observation = observe_batch(
-                        batch, step, context.model, context.loss_fn, context.detector, monitor,
+                        batch, step, context.model, context.loss_fn, context.detector, monitor, optimizer=context.optimizer,
                     )
                     replayed_steps += 1
                     if any(self.failure_policy(report) for report in observation.anomalies):

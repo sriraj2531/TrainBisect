@@ -13,6 +13,7 @@ import numpy as np
 import torch
 from torch import Tensor, nn
 
+from trainbisect.adaptive import AdaptiveConfig
 from trainbisect.anomaly_detector import AnomalyDetector, DetectorConfig
 from trainbisect.checkpoint import CheckpointManager
 from trainbisect.contracts import ReplayAdapter
@@ -49,6 +50,11 @@ def build_mlp() -> nn.Module:
         nn.Flatten(), nn.Linear(784, 128), nn.ReLU(),
         nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, 10),
     )
+
+
+def digit_detector(mode: str) -> DetectorConfig:
+    """Use the explicit [0, 1] contract of the digit preprocessing pipeline."""
+    return DetectorConfig(mode=mode, adaptive=AdaptiveConfig(input_range=(0, 1), blank_rms=1e-5))
 
 
 def load_digits(
@@ -128,12 +134,13 @@ def run_mlp(
     download: bool = False,
     adapt: Callable[[MLPBatchPlan], ReplayAdapter] | None = None,
     stop_on: tuple[str, ...] = (),
+    batch_plan: MLPBatchPlan | None = None,
 ) -> TrainingResult:
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
         raise ValueError("Use a fresh output directory for each run")
-    plan = MLPBatchPlan(config, *load_digits(config, data_dir, download=download))
+    plan = batch_plan if batch_plan is not None else MLPBatchPlan(config, *load_digits(config, data_dir, download=download))
     write_json(output / "config.json", {
         **asdict(config), "architecture": [784, 128, 64, 10],
         "optimizer": "Adam", "loss": "CrossEntropyLoss", "device": "cpu",
@@ -180,6 +187,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--checkpoint-interval", type=int, default=8)
     parser.add_argument("--stagnation-window", type=int)
+    parser.add_argument("--detector-mode", choices=("v1", "v2", "v3"), default="v1")
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
@@ -187,7 +195,10 @@ def main() -> None:
     config = MLPConfig(
         dataset=args.dataset, samples=args.samples, batch_size=args.batch_size, epochs=args.epochs,
         learning_rate=args.learning_rate, seed=args.seed, checkpoint_interval=args.checkpoint_interval,
-        detector=DetectorConfig(stagnation_window=args.stagnation_window),
+        detector=DetectorConfig(
+            mode=args.detector_mode, adaptive=digit_detector(args.detector_mode).adaptive,
+            stagnation_window=args.stagnation_window,
+        ),
     )
     output = args.output if args.output is not None else new_run_dir("mlp-")
     result = run_mlp(config, output, data_dir=args.data_dir, download=args.download)

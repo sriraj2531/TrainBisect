@@ -40,11 +40,12 @@ class TrainingMonitor:
     complex, sparse, and quantized activation outputs are skipped.
     """
 
-    def __init__(self, model: nn.Module, run_id: str) -> None:
+    def __init__(self, model: nn.Module, run_id: str, *, retain_history: bool = True) -> None:
         if not run_id:
             raise ValueError("run_id must be non-empty")
         self._model = model
         self._run_id = run_id
+        self._retain_history = retain_history
         self._handles: list[RemovableHandle] = []
         self._active_step: _ActiveStep | None = None
         self._history: list[TrainingMetrics] = []
@@ -140,7 +141,8 @@ class TrainingMonitor:
             batch_id=active_step.batch_id,
             sample_ids=active_step.sample_ids,
         )
-        self._history.append(metrics)
+        if self._retain_history:
+            self._history.append(metrics)
         self.cancel_step()
         return metrics
 

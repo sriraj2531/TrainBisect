@@ -75,7 +75,7 @@ def investigate_failure(
                 root_cause = RootCauseAnalyzer(root_cause_config).analyze(
                     prepared.context.model, prepared.context.loss_fn, prepared.batch,
                     metrics=baseline.metrics, anomalies=baseline.anomalies,
-                    detector_config=prepared.context.detector.config,
+                    detector_config=prepared.context.detector.config, failure_policy=prepared.failure_policy,
                 )
             except AnalysisUnavailable as error:
                 report.localization_note = f"Per-sample analysis was unavailable. {error}"

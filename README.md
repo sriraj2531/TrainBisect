@@ -49,6 +49,7 @@ TrainBisect/
 │   └── train_monitor_demo.py
 ├── examples/
 │   ├── bisection_demo.py
+│   ├── mnist_mlp.py
 │   └── root_cause_demo.py
 ├── tests/
 │   ├── test_checkpoint.py
@@ -363,3 +364,46 @@ The benchmark compares checkpoint intervals using a deterministic CPU training e
 The benchmark exports structured results to `runs/benchmark.json`.
 
 These measurements cover the bisection localization component, excluding initial training, independent failure verification and root cause analysis. Execution times depend on the hardware and software environment.
+
+## Day 5 CPU digit MLP
+
+The digit example flattens each 28 × 28 image and feeds it through a 784 → 128 → 64 → 10 MLP with ReLU hidden layers. It uses cross-entropy loss and Adam on CPU. The default synthetic dataset is a deterministic digit-shaped fixture for checking the training pipeline. Select MNIST for real handwritten digits.
+
+```powershell
+python -m examples.mnist_mlp --dataset synthetic --samples 192 --batch-size 16 --epochs 3 --seed 42
+python -m examples.mnist_mlp --dataset mnist --download --samples 128 --batch-size 16 --epochs 2
+python -m pytest -q
+```
+
+Omit `--download` when the MNIST files already exist under `data/`. Use `--learning-rate`, `--checkpoint-interval`, or `--threads` to adjust the run. Each run writes its config, recorded batch plan, metrics, anomaly events, status, and checkpoints under `runs/`. A reproduced stopping anomaly also produces `diagnostic.json`. Global steps increase across epochs, and MNIST sample IDs are original dataset indices.
+
+The default stop policy is error or critical. Callers can opt in to stopping on selected warning types. Training, replay, and sample-removal trials share that policy. An optional `--stagnation-window` reports a warning when consecutive finite losses stay nearly flat above the configured loss floor. A loss plateau can justify reviewing learning rate, gradients, and training progress.
+
+On the offline CPU baseline, seed 42 completed all 36 steps and loss went from 2.2670 to 0.3597. There were nine layer warnings and no stopping reports. The Day 5 test suite passed 339 tests.
+
+## Day 6 CPU fault evaluation
+
+The fault runner uses the same MLP, ordered batches, and stopping policy across scenarios. It can replace labels with different classes, add clipped Gaussian noise, blank images, add out-of-range pixel values, or inject a NaN pixel. The combined scenario applies label replacement and Gaussian noise. The fault seed and the recorded batch order determine the selected rows, and `ground_truth.json` separately records which injections actually ran, their sample IDs, and original and replacement labels.
+
+```powershell
+python -m experiments.run_fault_evaluation --scenario all
+python -m experiments.run_fault_evaluation --scenario label --step 30 --fraction 0.25 --fault-seed 73
+python -m experiments.run_fault_evaluation --scenario gaussian --step 30 --count 4 --severity 0.75
+python -m experiments.run_fault_evaluation --scenario nan --dataset mnist --samples 128 --batch-size 16 --epochs 2 --step 8 --count 1
+python -m pytest -q
+```
+
+For image faults, severity is the Gaussian standard deviation, the fraction of pixel intensity removed for blanking, or the positive offset above the normal pixel range. Severity one makes blank images all zero. Label and NaN fault size is controlled by count or fraction. The Python adapter also accepts multiple injections scheduled at different global steps.
+
+In the fault runner, loss spikes and exploding gradients can stop the run alongside error and critical reports. Other warnings are recorded. The prefix predicate means “a stopping alert has occurred by this step,” so a transient one-batch alert remains true at later replay targets. The debugger independently replays from checkpoint zero and withholds localization and sample attribution if the replay paths disagree.
+
+### How results are scored
+
+- Step counts compare actual injected steps and alert steps exactly, counting one alert per step. Reports show counts for stopping alerts and for all alerts. Precision is TP / (TP + FP), recall is TP / (TP + FN), and F1 is 2 × TP / (2 × TP + FP + FN).
+- A separate incident matcher pairs each injection with the first unused stopping alert at or after it within `--max-delay`. Latency is detected step minus injection step. Localization error is the absolute difference between the verified first failing step and the matched injection, and the window width is first failing step minus last healthy step.
+- Sample precision is the fraction of positive-score ranked IDs that were injected. Sample recall is the fraction of injected IDs ranked with a positive score. Top-K accuracy is the fraction of measured diagnoses with an affected ID in their first K positive-score candidates. These are conditional on a verified, matched diagnosis. Zero denominators and unavailable measurements are stored as JSON `null`.
+- Diagnosis time covers localization, replay verification, sample scoring, and counterfactuals. A run that stops before an injection records the planned step separately and treats the early stop as a false positive.
+
+The seven-run synthetic matrix produced two correct stopping alerts and four missed stopping detections. Both matched faults localized to a one-step window and ranked affected samples in the top three. The real MNIST follow-up also recorded an early stopping false positive and a successful NaN localization. See the [measured results](docs/results/day6_cpu_evaluation.md) and [JSON output](docs/results/day6_cpu_evaluation.json).
+
+A high loss can reflect a difficult image, a label mismatch, or corrupted input. Non-finite gradients on rows with finite losses can also reflect contamination through the shared batch graph. Batch effects and threshold sensitivity limit attribution, and a successful removal is supporting evidence. The merged repository contains the replay benchmark but currently has no CNN example, learning-rate-spike injector, or backend runtime to validate. The implemented workflows run on CPU.

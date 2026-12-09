@@ -12,7 +12,7 @@ from torch import Tensor, nn
 
 from .anomaly_detector import DetectorConfig
 from .monitor import tensor_norm_and_flags
-from .replay import ReplayBatch, is_failure, preserve_cpu_rng
+from .replay import FailurePolicy, ReplayBatch, is_failure, preserve_cpu_rng
 from .report import LayerEvidence, RootCauseReport, SampleEvidence
 from .schemas import AnomalyReport, JSONValue, TrainingMetrics
 
@@ -91,11 +91,12 @@ class RootCauseAnalyzer:
         metrics: TrainingMetrics | None = None,
         anomalies: Iterable[AnomalyReport] = (),
         detector_config: DetectorConfig | None = None,
+        failure_policy: FailurePolicy = is_failure,
     ) -> RootCauseReport:
         """Use the original batch forward pass and differentiate each row's loss."""
         detector_config = detector_config if detector_config is not None else DetectorConfig()
         anomalies = list(anomalies)
-        primary = next((anomaly for anomaly in anomalies if is_failure(anomaly)), None)
+        primary = next((anomaly for anomaly in anomalies if failure_policy(anomaly)), None)
         if primary is None and anomalies:
             primary = anomalies[0]
         loss_focus = primary is not None and "loss" in primary.anomaly_type
@@ -120,6 +121,13 @@ class RootCauseAnalyzer:
             gradient_score, gradient_reason = self._score(
                 norm, gradient_distribution, "Gradient norm", small_limit=detector_config.vanishing_gradient_threshold,
             )
+            if (
+                primary is not None and primary.anomaly_type == "non_finite_loss"
+                and math.isfinite(loss) and norm is not None and not math.isfinite(norm)
+            ):
+                # A non-finite row can corrupt unrelated gradients through the shared forward graph.
+                gradient_score = 0.0
+                gradient_reason = "The non-finite gradient may reflect a different row's failure in the shared graph."
             if norm is not None and math.isfinite(norm) and any(
                 reading[0] > detector_config.gradient_explosion_threshold
                 for reading in gradients[row].values()
@@ -140,9 +148,22 @@ class RootCauseAnalyzer:
         layers = _problematic_layers(metrics, anomalies, ranked, gradients, detector_config)
         evidence = [f"Sample {item.sample_id} (batch row {item.batch_index}). {item.explanation}" for item in suspicious]
         evidence.extend(f"Layer {layer.layer_name}. {' '.join(layer.evidence)}" for layer in layers)
-        if suspicious:
+        category = "inconclusive"
+        if primary is not None and primary.anomaly_type == "training_stagnation":
+            category = "optimization_plateau"
+            suspected = "The loss plateau suggests reviewing optimization settings and training progress."
+            evidence.append(str((primary.details or {}).get("explanation", "The detector reported a loss plateau.")))
+        elif suspicious:
+            category = "sample_outlier"
             suspected = f"Sample {suspicious[0].sample_id} is the highest-ranked candidate for investigation."
+            if any(not math.isfinite(item.loss) for item in suspicious):
+                category = "sample_numerical_anomaly"
+            elif any("Loss is high" in item.explanation for item in suspicious):
+                evidence.append(
+                    "High loss can reflect a difficult sample, a target mismatch, or an input quality problem."
+                )
         elif layers:
+            category = "layer_gradient_anomaly"
             suspected = f"Abnormal gradients point to layer {layers[0].layer_name} for investigation."
         else:
             suspected = "The batch evidence did not isolate a suspicious sample or layer."
@@ -186,6 +207,7 @@ class RootCauseAnalyzer:
             suspected_root_cause=suspected,
             supporting_evidence=evidence,
             recommended_actions=actions,
+            cause_category=category,
         )
 
     @staticmethod

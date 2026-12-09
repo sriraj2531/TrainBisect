@@ -6,7 +6,7 @@ from functools import partial
 import math
 from typing import Literal
 
-from .replay import PreparedStep, StepObservation, is_failure
+from .replay import FailurePolicy, PreparedStep, StepObservation
 from .report import BatchReplayEvidence, CounterfactualResult, SampleEvidence
 from .root_cause import combine_gradient_norms
 from .schemas import AnomalyReport
@@ -51,7 +51,10 @@ class CounterfactualAnalyzer:
             reduction = loss_fn.keywords.get("reduction")
         summed = reduction == "sum"
         if size < 2:
-            original = _batch_evidence(baseline, size, summed) if size and baseline is not None else None
+            original = (
+                _batch_evidence(baseline, size, summed, prepared.failure_policy)
+                if size and baseline is not None else None
+            )
             return [
                 CounterfactualResult(
                     item.sample_id, item.batch_index, "skipped", original, None,
@@ -61,7 +64,8 @@ class CounterfactualAnalyzer:
             ]
 
         baseline = prepared.evaluate() if baseline is None else baseline
-        original = _batch_evidence(baseline, size, summed)
+        policy = prepared.failure_policy
+        original = _batch_evidence(baseline, size, summed, policy)
         if not original.failure_types:
             return [
                 CounterfactualResult(
@@ -84,8 +88,8 @@ class CounterfactualAnalyzer:
                     f"The model or loss rejected the smaller batch. {error}",
                 ))
                 continue
-            modified = _batch_evidence(observation, size - 1, summed)
-            outcome, explanation = self._compare(baseline, observation, original, modified, summed)
+            modified = _batch_evidence(observation, size - 1, summed, policy)
+            outcome, explanation = self._compare(baseline, observation, original, modified, summed, policy)
             results.append(CounterfactualResult(
                 item.sample_id, item.batch_index, outcome, original, modified, explanation,
             ))
@@ -94,16 +98,17 @@ class CounterfactualAnalyzer:
     def _compare(
         self, baseline: StepObservation, modified: StepObservation,
         original: BatchReplayEvidence, counterfactual: BatchReplayEvidence, summed: bool,
+        policy: FailurePolicy,
     ) -> tuple[str, str]:
-        before = {_failure_key(anomaly) for anomaly in baseline.anomalies if is_failure(anomaly)}
-        after = {_failure_key(anomaly) for anomaly in modified.anomalies if is_failure(anomaly)}
+        before = {_failure_key(anomaly) for anomaly in baseline.anomalies if policy(anomaly)}
+        after = {_failure_key(anomaly) for anomaly in modified.anomalies if policy(anomaly)}
         if not after:
             return "disappeared", "The reduced batch completed its checks without a stopping anomaly."
         if after < before:
             return "improved", "Fewer stopping anomalies were detected on the reduced batch."
         if after == before and any(
             self._reading_improved(anomaly, original, counterfactual, baseline, modified, summed)
-            for anomaly in baseline.anomalies if is_failure(anomaly)
+            for anomaly in baseline.anomalies if policy(anomaly)
         ):
             return "improved", "A comparable metric improved while the stopping anomalies persisted."
         return "persisted", "The reduced batch still triggered a stopping anomaly."
@@ -137,12 +142,14 @@ def _failure_key(anomaly: AnomalyReport) -> tuple[str, str | None, str | None]:
     return anomaly.anomaly_type, anomaly.affected_target, metric if isinstance(metric, str) else None
 
 
-def _batch_evidence(observation: StepObservation, size: int, summed: bool) -> BatchReplayEvidence:
+def _batch_evidence(
+    observation: StepObservation, size: int, summed: bool, policy: FailurePolicy,
+) -> BatchReplayEvidence:
     metrics = observation.metrics
     norm = combine_gradient_norms(parameter.gradient_norm for parameter in metrics.parameters.values())
     divisor = size if summed else 1
     return BatchReplayEvidence(
         size, metrics.loss, norm, metrics.loss / divisor, norm / divisor if norm is not None else None,
         list(dict.fromkeys(anomaly.anomaly_type for anomaly in observation.anomalies)),
-        list(dict.fromkeys(anomaly.anomaly_type for anomaly in observation.anomalies if is_failure(anomaly))),
+        list(dict.fromkeys(anomaly.anomaly_type for anomaly in observation.anomalies if policy(anomaly))),
     )

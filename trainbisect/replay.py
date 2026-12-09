@@ -45,6 +45,9 @@ def is_failure(report: AnomalyReport) -> bool:
     return report.severity in {"error", "critical"}
 
 
+FailurePolicy = Callable[[AnomalyReport], bool]
+
+
 @dataclass
 class ReplayContext:
     """Isolated objects required to reproduce training."""
@@ -55,6 +58,11 @@ class ReplayContext:
     adapter: ReplayAdapter
     loss_fn: Callable
     run_id: str
+    epoch_at: Callable[[int], int] | None = None
+
+    def batch_at(self, step: int) -> "ReplayBatch":
+        epoch = self.epoch_at(step) if self.epoch_at is not None else 1
+        return ReplayBatch(*self.adapter.batch_at(step), epoch=epoch)
 
 
 @dataclass(frozen=True)
@@ -62,6 +70,7 @@ class ReplayBatch:
     inputs: torch.Tensor
     targets: torch.Tensor
     sample_ids: torch.Tensor | Sequence[int]
+    epoch: int = 1
 
     def without(self, index: int) -> "ReplayBatch":
         """Remove one row even when multiple rows share the same sample ID."""
@@ -72,6 +81,7 @@ class ReplayBatch:
             torch.cat((self.inputs[:index], self.inputs[index + 1:])),
             torch.cat((self.targets[:index], self.targets[index + 1:])),
             ids[:index] + ids[index + 1:],
+            self.epoch,
         )
 
 
@@ -86,7 +96,7 @@ def observe_batch(
     detector: AnomalyDetector, monitor: TrainingMonitor,
 ) -> StepObservation:
     """Measure an optimizer attempt after gradients are cleared and before any update."""
-    monitor.start_step(step, epoch=1, batch_id=step, sample_ids=batch.sample_ids)
+    monitor.start_step(step, epoch=batch.epoch, batch_id=step, sample_ids=batch.sample_ids)
     loss = loss_fn(model(batch.inputs), batch.targets)
     gradients_computed = bool(torch.isfinite(loss).item())
     if gradients_computed:
@@ -102,6 +112,7 @@ class PreparedStep:
     context: ReplayContext
     step: int
     batch: ReplayBatch
+    failure_policy: FailurePolicy = is_failure
     _restore_rng: Callable[[], None] = field(default_factory=_capture_cpu_rng, init=False, repr=False)
 
     def evaluate(self, batch: ReplayBatch | None = None) -> StepObservation:
@@ -114,7 +125,7 @@ class PreparedStep:
             detector = deepcopy(self.context.detector)
             # Custom modules or losses may write to their input tensors.
             isolated_batch = ReplayBatch(
-                batch.inputs.detach().clone(), batch.targets.detach().clone(), batch.sample_ids,
+                batch.inputs.detach().clone(), batch.targets.detach().clone(), batch.sample_ids, batch.epoch,
             )
             with TrainingMonitor(model, self.context.run_id) as monitor:
                 return observe_batch(isolated_batch, self.step, model, loss_fn, detector, monitor)
@@ -131,9 +142,12 @@ class ReplayEngine:
         self,
         checkpoint_manager: CheckpointManager,
         context_factory: Callable[[], ReplayContext],
+        *,
+        failure_policy: FailurePolicy = is_failure,
     ):
         self.checkpoint_manager = checkpoint_manager
         self.context_factory = context_factory
+        self.failure_policy = failure_policy
 
     def replay_to(self, target_step: int, *, from_initial: bool = False) -> ReplayResult:
         if type(target_step) is not int:
@@ -167,9 +181,9 @@ class ReplayEngine:
             if prefix.failed:
                 raise ReplayBoundaryError(f"Replay stopped at step {prefix.first_anomaly} before step {step}")
             context.adapter.before_step(step, context.optimizer)
-            batch = ReplayBatch(*context.adapter.batch_at(step))
+            batch = context.batch_at(step)
             context.optimizer.zero_grad(set_to_none=True)
-            yield PreparedStep(context, step, batch)
+            yield PreparedStep(context, step, batch, self.failure_policy)
 
     def _advance(
         self, context: ReplayContext, start_step: int, first_anomaly: int | None, target_step: int,
@@ -180,13 +194,13 @@ class ReplayEngine:
             with TrainingMonitor(context.model, context.run_id) as monitor:
                 for step in range(start_step + 1, target_step + 1):
                     context.adapter.before_step(step, context.optimizer)
-                    batch = ReplayBatch(*context.adapter.batch_at(step))
+                    batch = context.batch_at(step)
                     context.optimizer.zero_grad(set_to_none=True)
                     observation = observe_batch(
                         batch, step, context.model, context.loss_fn, context.detector, monitor,
                     )
                     replayed_steps += 1
-                    if any(is_failure(report) for report in observation.anomalies):
+                    if any(self.failure_policy(report) for report in observation.anomalies):
                         first_anomaly = step
                         break
                     context.optimizer.step()

@@ -121,6 +121,13 @@ class RootCauseAnalyzer:
             gradient_score, gradient_reason = self._score(
                 norm, gradient_distribution, "Gradient norm", small_limit=detector_config.vanishing_gradient_threshold,
             )
+            if (
+                primary is not None and primary.anomaly_type == "non_finite_loss"
+                and math.isfinite(loss) and norm is not None and not math.isfinite(norm)
+            ):
+                # A non-finite row can corrupt unrelated gradients through the shared forward graph.
+                gradient_score = 0.0
+                gradient_reason = "The non-finite gradient may reflect a different row's failure in the shared graph."
             if norm is not None and math.isfinite(norm) and any(
                 reading[0] > detector_config.gradient_explosion_threshold
                 for reading in gradients[row].values()

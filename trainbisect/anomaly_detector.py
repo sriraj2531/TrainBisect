@@ -30,6 +30,9 @@ class DetectorConfig:
     vanishing_gradient_persistence: int = 3
     epsilon: float = 1e-12
     suspicious_layer_sensitivity: float = 8.0
+    stagnation_window: int | None = None
+    stagnation_relative_range: float = 0.01
+    stagnation_loss_floor: float = 0.1
 
     def __post_init__(self) -> None:
         for name in ("window_size", "min_history", "vanishing_gradient_persistence"):
@@ -45,12 +48,18 @@ class DetectorConfig:
             "vanishing_gradient_threshold",
             "epsilon",
             "suspicious_layer_sensitivity",
+            "stagnation_relative_range",
+            "stagnation_loss_floor",
         ):
             value = getattr(self, name)
             if not math.isfinite(value) or value <= 0:
                 raise ValueError(f"{name} must be positive and finite")
         if self.vanishing_gradient_threshold >= self.gradient_explosion_threshold:
             raise ValueError("vanishing_gradient_threshold must be below gradient_explosion_threshold")
+        if self.stagnation_window is not None and (
+            type(self.stagnation_window) is not int or self.stagnation_window < 3
+        ):
+            raise ValueError("stagnation_window must be an integer of at least 3")
 
 
 @dataclass(frozen=True)
@@ -78,6 +87,8 @@ class AnomalyDetector:
         self._last_step = 0
         self._history: dict[tuple[str | None, str], deque[float]] = {}
         self._low_gradients: dict[str, int] = {}
+        self._stagnation_losses: deque[float] = deque(maxlen=self.config.stagnation_window or 0)
+        self._stagnating = False
 
     def detect(self, metrics: TrainingMetrics) -> list[AnomalyReport]:
         """Evaluate a snapshot against earlier observations and advance detector state.
@@ -91,11 +102,17 @@ class AnomalyDetector:
             raise ValueError("Training steps must be positive and strictly increasing")
 
         previous_streaks = self._low_gradients if metrics.step == self._last_step + 1 else {}
+        if metrics.step != self._last_step + 1 or not metrics.loss_is_finite:
+            self._stagnation_losses.clear()
+            self._stagnating = False
         self._low_gradients = {}
         self._run_id = metrics.run_id
         self._last_step = metrics.step
 
         reports = list(self._loss_reports(metrics))
+        stagnation = self._stagnation_report(metrics)
+        if stagnation is not None:
+            reports.append(stagnation)
         for name, parameter in metrics.parameters.items():
             reports.extend(
                 self._parameter_reports(metrics, name, parameter, previous_streaks.get(name, 0))
@@ -116,6 +133,8 @@ class AnomalyDetector:
                 for (target, metric), values in self._history.items()
             ],
             "low_gradients": self._low_gradients.copy(),
+            "stagnation_losses": list(self._stagnation_losses),
+            "stagnating": self._stagnating,
         }
 
     def load_state_dict(self, state: dict) -> None:
@@ -132,6 +151,8 @@ class AnomalyDetector:
         self._config = config
         self._history = history
         self._low_gradients = low_gradients
+        self._stagnation_losses = deque(state.get("stagnation_losses", ()), maxlen=config.stagnation_window or 0)
+        self._stagnating = state.get("stagnating", False)
         self._run_id = run_id
         self._last_step = last_step
 
@@ -169,6 +190,32 @@ class AnomalyDetector:
                 "Loss rose above the upper limit estimated from recent loss values.",
                 baseline=baseline, threshold=baseline.upper,
             )
+
+    def _stagnation_report(self, metrics: TrainingMetrics) -> AnomalyReport | None:
+        window = self.config.stagnation_window
+        if window is None or not metrics.loss_is_finite:
+            return None
+        self._stagnation_losses.append(metrics.loss)
+        if len(self._stagnation_losses) < window:
+            return None
+        unit = max(1.0, max(map(abs, self._stagnation_losses)))
+        values = [loss / unit for loss in self._stagnation_losses]
+        middle = median(values)
+        scale = max(abs(middle), self.config.epsilon / unit, math.ulp(0.0))
+        loss_range = (max(values) - min(values)) / scale
+        previously_stagnating = self._stagnating
+        self._stagnating = (
+            middle * unit >= self.config.stagnation_loss_floor
+            and loss_range <= self.config.stagnation_relative_range
+        )
+        if self._stagnating and not previously_stagnating:
+            return _report(
+                metrics, "training_stagnation", "loss", metrics.loss,
+                f"Loss stayed nearly flat for {window} consecutive steps above the configured loss floor.",
+                threshold=self.config.stagnation_relative_range,
+                median_loss=middle * unit, relative_range=loss_range, window=window,
+            )
+        return None
 
     def _parameter_reports(
         self, metrics: TrainingMetrics, name: str, parameter: ParameterMetrics, previous_streak: int

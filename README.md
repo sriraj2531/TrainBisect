@@ -49,6 +49,7 @@ TrainBisect/
 │   └── train_monitor_demo.py
 ├── examples/
 │   ├── bisection_demo.py
+│   ├── mnist_mlp.py
 │   └── root_cause_demo.py
 ├── tests/
 │   ├── test_checkpoint.py
@@ -363,3 +364,19 @@ The benchmark compares checkpoint intervals using a deterministic CPU training e
 The benchmark exports structured results to `runs/benchmark.json`.
 
 These measurements cover the bisection localization component, excluding initial training, independent failure verification and root cause analysis. Execution times depend on the hardware and software environment.
+
+## Day 5 CPU digit MLP
+
+The digit example flattens each 28 × 28 image and feeds it through a 784 → 128 → 64 → 10 MLP with ReLU hidden layers. It uses cross-entropy loss and Adam on CPU. The default synthetic dataset is a deterministic digit-shaped fixture for checking the training pipeline. Select MNIST for real handwritten digits.
+
+```powershell
+python -m examples.mnist_mlp --dataset synthetic --samples 192 --batch-size 16 --epochs 3 --seed 42
+python -m examples.mnist_mlp --dataset mnist --download --samples 128 --batch-size 16 --epochs 2
+python -m pytest -q
+```
+
+Omit `--download` when the MNIST files already exist under `data/`. Use `--learning-rate`, `--checkpoint-interval`, or `--threads` to adjust the run. Each run writes its config, recorded batch plan, metrics, anomaly events, status, and checkpoints under `runs/`. A reproduced stopping anomaly also produces `diagnostic.json`. Global steps increase across epochs, and MNIST sample IDs are original dataset indices.
+
+The default stop policy is error or critical. Callers can opt in to stopping on selected warning types. Training, replay, and sample-removal trials share that policy. An optional `--stagnation-window` reports a warning when consecutive finite losses stay nearly flat above the configured loss floor. A loss plateau can justify reviewing learning rate, gradients, and training progress.
+
+On the offline CPU baseline, seed 42 completed all 36 steps and loss went from 2.2670 to 0.3597. There were nine layer warnings and no stopping reports. The Day 5 test suite passed 339 tests.

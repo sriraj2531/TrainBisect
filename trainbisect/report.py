@@ -71,6 +71,7 @@ class RootCauseReport:
     supporting_evidence: list[str]
     recommended_actions: list[str]
     counterfactual_results: list[CounterfactualResult] = field(default_factory=list)
+    cause_category: str = "inconclusive"
 
     def to_dict(self) -> dict[str, JSONValue]:
         return json_payload(asdict(self))

@@ -407,3 +407,30 @@ In the fault runner, loss spikes and exploding gradients can stop the run alongs
 The seven-run synthetic matrix produced two correct stopping alerts and four missed stopping detections. Both matched faults localized to a one-step window and ranked affected samples in the top three. The real MNIST follow-up also recorded an early stopping false positive and a successful NaN localization. See the [measured results](docs/results/day6_cpu_evaluation.md) and [JSON output](docs/results/day6_cpu_evaluation.json).
 
 A high loss can reflect a difficult image, a label mismatch, or corrupted input. Non-finite gradients on rows with finite losses can also reflect contamination through the shared batch graph. Batch effects and threshold sensitivity limit attribution, and a successful removal is supporting evidence. The merged repository contains the replay benchmark but currently has no CNN example, learning-rate-spike injector, or backend runtime to validate. The implemented workflows run on CPU.
+
+## Adaptive and hybrid anomaly detection
+
+| Mode | Normal-training signals | Default stopping behavior |
+| --- | --- | --- |
+| V1 `v1` | Existing rolling median/MAD checks for loss, gradients, weights, and activations | Existing error/critical policy. The historical fault runner also promotes its original loss-spike and exploding-gradient warnings. |
+| V2 `v2` | Rolling loss and global-gradient references, short and long EMA trends, layer gradient norms, and optimizer learning-rate changes | Hard numerical checks, the absolute gradient cap, or corroborated training shifts. An isolated relative gradient warning is informational. |
+| V3 `v3` | V2 plus input statistics and detached per-sample losses from the same forward pass | V2 conditions or fault-specific input and high-confidence disagreement rules. A strong single-batch data signal can stop immediately. |
+
+`DetectorConfig` defaults to V1 for existing callers. Pass `mode="v2"` or `mode="v3"` and an `AdaptiveConfig` to opt in. Configure the rolling window, warm-up, reference method (`robust`, `zscore`, or `ema`), scale floor, score threshold, EMA rates, and persistence. Adaptive references use earlier observations only and exclude stopping snapshots. Checkpoints preserve the selected configuration, windows, EMAs, learning-rate reference, and persistence state.
+
+For V3, configure the **post-preprocessing** `input_range` and optional `blank_rms` for the model's input contract. The digit CLI specifies [0, 1] and enables near-zero checks. Generic callers choose domain bounds explicitly, especially for normalized or naturally sparse data. Input monitoring covers real, dense tensors with a leading sample dimension. Per-sample losses support standard hard-target cross-entropy and matching-shape MSE. Custom criteria and unsupported structures fall back to aggregate observations. The trainer streams metrics to JSONL with bounded detector histories. Per-sample gradient computation happens during diagnosis.
+
+```powershell
+python -m examples.mnist_mlp --dataset synthetic --detector-mode v3
+python -m experiments.run_fault_evaluation --scenario extended --detector-mode v3
+python -m experiments.detection_study calibrate --output runs/my-calibration
+python -m experiments.detection_study evaluate --frozen docs/results/detection_calibration.json --output runs/my-heldout
+python -m experiments.benchmark_detection --frozen docs/results/detection_calibration.json --output runs/my-benchmark.json
+python -m pytest -q --tb=short
+```
+
+The full study uses locally available MNIST files. Use `--datasets synthetic` in both study phases for an offline-only run, or prepare MNIST with the Day 5 download command. The individual CLI defaults are conservative. The committed calibration artifact contains the separate frozen settings used for the held-out comparison.
+
+Scores describe rule evidence. High loss and prediction disagreement can reflect a difficult sample, and input summaries can miss subtle corruption. The verified failure window identifies the first observable stopping alert. Use sample ranking and removal trials to investigate the cause.
+
+See the [detector comparison](docs/results/detection_comparison.md) for paired CPU results, detection denominators, and measured overhead. The [improvement report](docs/detection_improvement_report.md) explains calibration, the retained false-negative cases, and reproducibility.

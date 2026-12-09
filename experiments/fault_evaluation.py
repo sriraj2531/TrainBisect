@@ -78,6 +78,8 @@ def evaluate(
     fault_steps = set(ground_truth) & attempted
     events = [event for event in events if event["step"] in attempted]
     alerts = {event["step"] for event in events if event["stopping"]}
+    warnings = {event["step"] for event in events if event.get("severity") == "warning"}
+    critical = {event["step"] for event in events if event.get("severity") in {"critical", "error"}}
     matches = match_incidents(fault_steps, alerts, max_delay)
     detected_step = diagnostic["detected_step"] if diagnostic is not None else min(alerts, default=None)
     matched_step = next((item["injected_step"] for item in matches if item["detected_step"] == detected_step), None)
@@ -97,9 +99,15 @@ def evaluate(
         "detected_step": detected_step,
         "stopping_types": sorted({event["anomaly_type"] for event in events if event["stopping"]}),
         "detection": count_steps(attempted, fault_steps, alerts).to_dict(),
+        "warning_alerts": count_steps(attempted, fault_steps, warnings).to_dict(),
+        "critical_alerts": count_steps(attempted, fault_steps, critical).to_dict(),
         "all_alerts": count_steps(attempted, fault_steps, {event["step"] for event in events}).to_dict(),
         "event_counts": dict(sorted(Counter(event["anomaly_type"] for event in events).items())),
         "matches": matches,
+        "alert_steps": sorted(alerts),
+        "warning_steps": sorted(warnings),
+        "critical_steps": sorted(critical),
+        "all_alert_steps": sorted({event["step"] for event in events}),
         "replay_status": diagnostic.get("localization_status") if diagnostic is not None else None,
         "failure_window": [low, high] if has_window else None,
         "failure_window_size": high - low if has_window else None,

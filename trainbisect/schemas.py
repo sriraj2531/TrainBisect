@@ -39,6 +39,33 @@ class ActivationStats:
 
 
 @dataclass
+class InputRow:
+    mean: float
+    variance: float
+    minimum: float
+    maximum: float
+    rms: float
+
+    @property
+    def finite(self) -> bool:
+        return math.isfinite(self.minimum) and math.isfinite(self.maximum)
+
+
+@dataclass
+class SampleLossStats:
+    values: list[float | None]
+    maximum: float | None
+    median: float | None
+    variance: float | None
+    upper_quantiles: dict[str, JSONValue]
+    high_loss_count: int
+    high_loss_fraction: float
+    suspicious_sample_ids: list[int]
+    disagreements: list[bool] | None = None
+    confidence: list[float] | None = None
+
+
+@dataclass
 class TrainingMetrics:
     """A snapshot of the loss, parameters, and activations for one step."""
 
@@ -50,6 +77,9 @@ class TrainingMetrics:
     activations: dict[str, ActivationStats] = field(default_factory=dict)
     batch_id: int | str | None = None
     sample_ids: list[int] | None = None
+    input_rows: list[InputRow] | None = None
+    sample_losses: SampleLossStats | None = None
+    learning_rates: list[float] | None = None
 
     @property
     def loss_is_finite(self) -> bool:
@@ -59,7 +89,7 @@ class TrainingMetrics:
         """Return a payload that can be serialized with strict JSON encoding."""
         values = asdict(self)
         # Keep the original payload shape when no batch metadata was supplied.
-        for name in ("batch_id", "sample_ids"):
+        for name in ("batch_id", "sample_ids", "input_rows", "sample_losses", "learning_rates"):
             if values[name] is None:
                 del values[name]
         payload = json_payload(values)

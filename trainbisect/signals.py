@@ -1,0 +1,91 @@
+"""Detached, optional observations from the existing model forward pass."""
+
+import math
+from statistics import median
+
+import torch
+from torch import Tensor, nn
+from torch.nn import functional as F
+
+from .adaptive import robust_reference
+from .schemas import InputRow, SampleLossStats
+
+
+@torch.no_grad()
+def summarize_inputs(inputs: object, size: int) -> list[InputRow] | None:
+    """Summarize real dense tensors whose first dimension is the sample axis."""
+    if (
+        not isinstance(inputs, Tensor) or inputs.ndim < 2 or len(inputs) != size or size == 0
+        or inputs.layout != torch.strided or inputs.is_complex() or inputs.is_quantized
+        or inputs.is_nested or inputs.is_meta or inputs.numel() == 0
+    ):
+        return None
+    rows = inputs.detach().reshape(size, -1)
+    if rows.dtype not in {torch.float32, torch.float64}:
+        rows = rows.float()
+    low, high = torch.aminmax(rows, dim=1)
+    variance, mean = torch.var_mean(rows, dim=1, correction=0)
+    rms = torch.hypot(mean, variance.sqrt())
+    return [InputRow(*row) for row in torch.stack((mean, variance, low, high, rms), dim=1).tolist()]
+
+
+@torch.no_grad()
+def summarize_sample_losses(
+    prediction: object, targets: object, loss_fn: object, sample_ids: list[int],
+) -> SampleLossStats | None:
+    """Read per-row losses for supported criteria without a second model call or backward."""
+    if (
+        not isinstance(prediction, Tensor) or not isinstance(targets, Tensor)
+        or not prediction.ndim or len(prediction) != len(sample_ids) or not sample_ids
+    ):
+        return None
+    confidence = disagreements = None
+    if type(loss_fn) is nn.CrossEntropyLoss or loss_fn is F.cross_entropy:
+        if prediction.ndim != 2 or targets.ndim != 1 or targets.dtype != torch.long:
+            return None
+        criterion = loss_fn if isinstance(loss_fn, nn.CrossEntropyLoss) else nn.CrossEntropyLoss()
+        values = F.cross_entropy(
+            prediction, targets, weight=criterion.weight, ignore_index=criterion.ignore_index,
+            label_smoothing=criterion.label_smoothing, reduction="none",
+        )
+        ignored = (targets == criterion.ignore_index).tolist()
+        confidence_tensor, labels = prediction.softmax(dim=1).max(dim=1)
+        confidence = confidence_tensor.tolist()
+        disagreements = (labels != targets).tolist()
+    elif type(loss_fn) is nn.MSELoss or loss_fn is F.mse_loss:
+        if targets.shape != prediction.shape:
+            return None
+        rows = F.mse_loss(prediction, targets, reduction="none").reshape(len(sample_ids), -1)
+        values = rows.sum(dim=1) if getattr(loss_fn, "reduction", None) == "sum" else rows.mean(dim=1)
+        ignored = [False] * len(sample_ids)
+    else:
+        return None
+
+    losses = [None if skip else value for value, skip in zip(values.tolist(), ignored, strict=True)]
+    finite = sorted(value for value in losses if value is not None and math.isfinite(value))
+    high_loss_ids = []
+    if len(finite) >= 3:
+        reference = robust_reference(finite, 0.15, 0.10)
+        high_loss_ids = [
+            sample_id for sample_id, value in zip(sample_ids, losses, strict=True)
+            if value is not None and math.isfinite(value) and reference.score(value) > 3.5
+        ]
+    if finite:
+        # Scaled variance keeps the calculation stable for large finite losses.
+        unit = max(1.0, max(map(abs, finite)))
+        center = sum(value / unit for value in finite) / len(finite)
+        variance = sum((value / unit - center) ** 2 for value in finite) / len(finite) * unit * unit
+        quantiles = {"p90": _quantile(finite, 0.90), "p95": _quantile(finite, 0.95)}
+    else:
+        variance, quantiles = None, {}
+    return SampleLossStats(
+        losses, finite[-1] if finite else None, median(finite) if finite else None, variance, quantiles,
+        len(high_loss_ids), len(high_loss_ids) / max(1, len(finite)), high_loss_ids, disagreements, confidence,
+    )
+
+
+def _quantile(values: list[float], fraction: float) -> float:
+    position = (len(values) - 1) * fraction
+    index = int(position)
+    remainder = position - index
+    return (1 - remainder) * values[index] + remainder * values[min(index + 1, len(values) - 1)]

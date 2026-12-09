@@ -2,10 +2,12 @@
 
 from collections import deque
 from collections.abc import Iterator
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 import math
 from statistics import median
 
+from .adaptive import AdaptiveConfig
+from .adaptive_detection import AdaptiveSignals
 from .schemas import ActivationStats, AnomalyReport, JSONValue, ParameterMetrics, TrainingMetrics
 
 
@@ -33,8 +35,12 @@ class DetectorConfig:
     stagnation_window: int | None = None
     stagnation_relative_range: float = 0.01
     stagnation_loss_floor: float = 0.1
+    mode: str = "v1"
+    adaptive: AdaptiveConfig = field(default_factory=AdaptiveConfig)
 
     def __post_init__(self) -> None:
+        if self.mode not in {"v1", "v2", "v3"}:
+            raise ValueError("Detector mode must be v1, v2, or v3")
         for name in ("window_size", "min_history", "vanishing_gradient_persistence"):
             value = getattr(self, name)
             if type(value) is not int or value < 1:
@@ -89,6 +95,7 @@ class AnomalyDetector:
         self._low_gradients: dict[str, int] = {}
         self._stagnation_losses: deque[float] = deque(maxlen=self.config.stagnation_window or 0)
         self._stagnating = False
+        self._adaptive = AdaptiveSignals(self.config.adaptive, self.config.epsilon) if self.config.mode != "v1" else None
 
     def detect(self, metrics: TrainingMetrics) -> list[AnomalyReport]:
         """Evaluate a snapshot against earlier observations and advance detector state.
@@ -101,15 +108,19 @@ class AnomalyDetector:
         if metrics.step <= self._last_step:
             raise ValueError("Training steps must be positive and strictly increasing")
 
-        previous_streaks = self._low_gradients if metrics.step == self._last_step + 1 else {}
-        if metrics.step != self._last_step + 1 or not metrics.loss_is_finite:
+        consecutive = metrics.step == self._last_step + 1
+        previous_streaks = self._low_gradients if consecutive else {}
+        if not consecutive or not metrics.loss_is_finite:
             self._stagnation_losses.clear()
             self._stagnating = False
         self._low_gradients = {}
         self._run_id = metrics.run_id
         self._last_step = metrics.step
 
-        reports = list(self._loss_reports(metrics))
+        if self._adaptive is None:
+            reports = list(self._loss_reports(metrics))
+        else:
+            reports = [] if metrics.loss_is_finite else [_non_finite_report(metrics, "loss", "loss", metrics.loss)]
         stagnation = self._stagnation_report(metrics)
         if stagnation is not None:
             reports.append(stagnation)
@@ -119,11 +130,16 @@ class AnomalyDetector:
             )
         for name, activation in metrics.activations.items():
             reports.extend(self._activation_reports(metrics, name, activation))
+        if self._adaptive is not None:
+            reports.extend(self._adaptive.detect(
+                metrics, hybrid=self.config.mode == "v3",
+                hard_failure=any(report.severity == "critical" for report in reports), consecutive=consecutive,
+            ))
         return reports
 
     def state_dict(self) -> dict:
         """Return an independent snapshot using the shared DetectorState protocol."""
-        return {
+        state = {
             "version": 1,
             "config": asdict(self.config),
             "run_id": self._run_id,
@@ -136,12 +152,18 @@ class AnomalyDetector:
             "stagnation_losses": list(self._stagnation_losses),
             "stagnating": self._stagnating,
         }
+        if self._adaptive is not None:
+            state["adaptive"] = self._adaptive.state_dict()
+        return state
 
     def load_state_dict(self, state: dict) -> None:
         """Restore the configuration and observations from a detector snapshot."""
         if state.get("version") != 1:
             raise ValueError("Unsupported anomaly detector state version")
-        config = DetectorConfig(**state["config"])
+        values = dict(state["config"])
+        if "adaptive" in values:
+            values["adaptive"] = AdaptiveConfig(**values["adaptive"])
+        config = DetectorConfig(**values)
         history = {
             (entry["target"], entry["metric"]): deque(entry["values"], maxlen=config.window_size)
             for entry in state["history"]
@@ -155,6 +177,9 @@ class AnomalyDetector:
         self._stagnating = state.get("stagnating", False)
         self._run_id = run_id
         self._last_step = last_step
+        self._adaptive = AdaptiveSignals(config.adaptive, config.epsilon) if config.mode != "v1" else None
+        if self._adaptive is not None:
+            self._adaptive.load_state_dict(state["adaptive"])
 
     def _observe(
         self, target: str | None, metric: str, value: float, sensitivity: float
@@ -233,7 +258,8 @@ class AnomalyDetector:
                 )
             elif norm is not None:
                 if kind == "weight":
-                    yield from self._layer_reports(metrics, name, layer, metric, norm)
+                    if self._adaptive is None:
+                        yield from self._layer_reports(metrics, name, layer, metric, norm)
                 else:
                     yield from self._gradient_reports(metrics, name, layer, norm, previous_streak)
 
@@ -242,7 +268,10 @@ class AnomalyDetector:
     ) -> Iterator[AnomalyReport]:
         metric = "gradient_norm"
         config = self.config
-        baseline = self._observe(name, metric, value, config.gradient_explosion_sensitivity)
+        baseline = (
+            self._observe(name, metric, value, config.gradient_explosion_sensitivity)
+            if self._adaptive is None else None
+        )
         relative_threshold = None
         if baseline is not None and baseline.median > config.vanishing_gradient_threshold:
             relative_threshold = baseline.upper
@@ -256,6 +285,7 @@ class AnomalyDetector:
                 "The gradient norm exceeded an absolute or historical upper limit.",
                 target=name, layer=layer, baseline=baseline, threshold=explosion_threshold,
                 absolute_threshold=absolute_threshold, relative_threshold=relative_threshold,
+                critical=self._adaptive is not None,
             )
 
         if value <= config.vanishing_gradient_threshold:
@@ -293,7 +323,7 @@ class AnomalyDetector:
             )
         for metric, value in invalid.items():
             yield _non_finite_report(metrics, "activation", metric, value, target=name, layer=name)
-        if activation.has_nan or activation.has_inf or invalid:
+        if activation.has_nan or activation.has_inf or invalid or self._adaptive is not None:
             return
         for metric, value in values.items():
             if value is not None:

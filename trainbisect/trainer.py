@@ -51,16 +51,18 @@ def train(
 
     output_dir.mkdir(parents=True, exist_ok=True)
     with (
-        TrainingMonitor(context.model, context.run_id) as monitor,
+        TrainingMonitor(context.model, context.run_id, retain_history=False) as monitor,
         (output_dir / "anomalies.jsonl").open("w", encoding="utf-8") as events,
+        (output_dir / "metrics.jsonl").open("w", encoding="utf-8") as metrics_log,
     ):
         for step in range(1, total_steps + 1):
             context.adapter.before_step(step, context.optimizer)
             batch = context.batch_at(step)
             context.optimizer.zero_grad(set_to_none=True)
             observation = observe_batch(
-                batch, step, context.model, context.loss_fn, context.detector, monitor,
+                batch, step, context.model, context.loss_fn, context.detector, monitor, optimizer=context.optimizer,
             )
+            metrics_log.write(json.dumps(observation.metrics.to_dict(), allow_nan=False) + "\n")
             stopping = False
             for anomaly in observation.anomalies:
                 stop = failure_policy(anomaly)
@@ -68,7 +70,7 @@ def train(
                 events.write(json.dumps(event, allow_nan=False) + "\n")
                 stopping |= stop
             if stopping:
-                monitor.export_json(output_dir / "metrics.jsonl")
+                metrics_log.flush()
                 started_at = perf_counter()
                 report = investigate_failure(
                     replay, observation,
@@ -82,7 +84,5 @@ def train(
             context.optimizer.step()
             if step % manager.interval == 0 or step == total_steps:
                 manager.save(context.model, context.optimizer, context.detector, step, None)
-
-        monitor.export_json(output_dir / "metrics.jsonl")
 
     return TrainingResult(last_completed_step=total_steps)

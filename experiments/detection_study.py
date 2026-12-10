@@ -22,11 +22,11 @@ DATASETS = ("synthetic", "mnist")
 SLOTS = ((9, "mild"), (18, "moderate"), (25, "severe"), (30, "moderate"), (34, "severe"))
 CALIBRATION_SCENARIOS = ("clean", "label", "gaussian", "blank", "abnormal")
 ACCEPTED_FAMILIES = {
-    "label": {"label_or_difficult_sample"},
+    "label": {"label_or_difficult_sample", "target_label_change"},
     "gaussian": {"input_distribution"},
     "blank": {"input_distribution"},
     "abnormal": {"input_distribution"},
-    "multiple": {"input_distribution", "label_or_difficult_sample"},
+    "multiple": {"input_distribution", "label_or_difficult_sample", "target_label_change"},
     "nan": {"input_numerical_anomaly", "sample_numerical_anomaly"},
     "inf": {"input_numerical_anomaly", "sample_numerical_anomaly"},
 }
@@ -73,6 +73,11 @@ def study_summary(runs: list[dict], *, max_delay: int = 2) -> dict:
         for row in diagnosed
     )
     top_three = sum(bool(row["sample_identification"]["top_k_hit"]) for row in diagnosed)
+    top_five = sum(
+        bool(set(row["sample_identification"]["ranked_suspicious_ids"][:5])
+             & set(row["sample_identification"]["affected_sample_ids"]))
+        for row in diagnosed
+    )
     success = sum(row["status"] == "pass" for row in executed)
     diagnosis_times = [row["diagnosis_seconds"] for row in runs if row["diagnosis_seconds"] is not None]
 
@@ -118,8 +123,10 @@ def study_summary(runs: list[dict], *, max_delay: int = 2) -> dict:
         "fault_family_accuracy_overall": ratio(categories, len(executed)),
         "top_1_accuracy_conditional": ratio(top_one, len(diagnosed)),
         "top_3_accuracy_conditional": ratio(top_three, len(diagnosed)),
+        "top_5_accuracy_conditional": ratio(top_five, len(diagnosed)),
         "top_1_accuracy_overall": ratio(top_one, len(executed)),
         "top_3_accuracy_overall": ratio(top_three, len(executed)),
+        "top_5_accuracy_overall": ratio(top_five, len(executed)),
         "end_to_end_success_rate": ratio(success, len(executed)),
         "detection_by_fault": fault_rates(runs, "experiment"),
         "detection_by_severity": fault_rates(runs, "severity"),

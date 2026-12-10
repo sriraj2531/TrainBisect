@@ -22,9 +22,9 @@ flowchart LR
     Removal --> Reports
 ```
 
-Day 1 introduced the shared metrics and report schemas. The Day 2 monitor collects metrics from a PyTorch training step, and the Day 3 detector reads those snapshots and returns structured anomaly reports. Day 4 combines checkpoint restoration, deterministic replay, and bisection with an investigation of the failing batch. The web interface is planned.
+Day 1 introduced the shared metrics and report schemas. The Day 2 monitor collects metrics from a PyTorch training step, and the Day 3 detector reads those snapshots and returns structured anomaly reports. Day 4 combines checkpoint restoration, deterministic replay, and bisection with an investigation of the failing batch. The FastAPI backend and React dashboard display stored training runs and verified diagnoses.
 
-The core uses Python, PyTorch, Torchvision, and NumPy. Pytest runs the tests. FastAPI and Uvicorn are installed for the planned API. The frontend stack is open for discussion.
+The core uses Python, PyTorch, Torchvision, and NumPy. Pytest runs the tests. FastAPI and Uvicorn serve the API, and the Vite dashboard consumes it.
 
 ## Repository layout
 
@@ -62,7 +62,7 @@ TrainBisect/
 └── README.md
 ```
 
-The planned layout adds `models/` for model definitions and `backend/` and `frontend/` for the web application. `data/` and `runs/` are local locations for datasets and generated run output. Both are ignored by Git.
+`backend/` contains the FastAPI service, and `frontend/` contains the React dashboard. `data/` and `runs/` are local locations for datasets and generated run output. Both are ignored by Git.
 
 ## Local setup
 
@@ -406,7 +406,7 @@ In the fault runner, loss spikes and exploding gradients can stop the run alongs
 
 The seven-run synthetic matrix produced two correct stopping alerts and four missed stopping detections. Both matched faults localized to a one-step window and ranked affected samples in the top three. The real MNIST follow-up also recorded an early stopping false positive and a successful NaN localization. See the [measured results](docs/results/day6_cpu_evaluation.md) and [JSON output](docs/results/day6_cpu_evaluation.json).
 
-A high loss can reflect a difficult image, a label mismatch, or corrupted input. Non-finite gradients on rows with finite losses can also reflect contamination through the shared batch graph. Batch effects and threshold sensitivity limit attribution, and a successful removal is supporting evidence. The merged repository contains the replay benchmark but currently has no CNN example, learning-rate-spike injector, or backend runtime to validate. The implemented workflows run on CPU.
+A high loss can reflect a difficult image, a label mismatch, or corrupted input. Non-finite gradients on rows with finite losses can also reflect contamination through the shared batch graph. Batch effects and threshold sensitivity limit attribution, and a successful removal is supporting evidence. The implemented workflows run on CPU.
 
 ## Adaptive and hybrid anomaly detection
 
@@ -434,3 +434,15 @@ The full study uses locally available MNIST files. Use `--datasets synthetic` in
 Scores describe rule evidence. High loss and prediction disagreement can reflect a difficult sample, and input summaries can miss subtle corruption. The verified failure window identifies the first observable stopping alert. Use sample ranking and removal trials to investigate the cause.
 
 See the [detector comparison](docs/results/detection_comparison.md) for paired CPU results, detection denominators, and measured overhead. The [improvement report](docs/detection_improvement_report.md) explains calibration, the retained false-negative cases, and reproducibility.
+
+## Day 7 detector and investigation API
+
+V5 adds two optional data signals to V3. Stable sample IDs allow comparison with previously observed class targets, and neighboring-pixel differences reveal texture shifts that bulk intensity summaries can miss. Enable these features only for datasets with stable targets and known spatial axes. Checkpoint replay restores both histories. V1 remains the compatibility default, and V3 is available as the hybrid fallback.
+
+```powershell
+python -m examples.mnist_mlp --dataset synthetic --detector-mode v5
+python -m experiments.run_fault_evaluation --scenario label --step 18 --detector-mode v5
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+The [API reference](docs/api_reference.md) describes the loss, gradient, ranked-sample, and benchmark views and the saved digit-run bisection workflow. The [Day 7 report](docs/day7_report.md) describes calibration, CPU benchmark coverage, precision and recall, and known limits. In the fresh held-out matrix V5 improved recall to 96.9%, with 86.1% stopping precision and two premature clean stops.

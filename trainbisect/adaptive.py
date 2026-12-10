@@ -27,6 +27,10 @@ class AdaptiveConfig:
     minimum_fraction: float = 0.125
     sample_loss_monitoring: bool = True
     input_monitoring: bool = True
+    roughness_score: float | None = None
+    roughness_ratio: float = 1.35
+    target_history_size: int = 0
+    target_min_observations: int = 1
 
     def __post_init__(self) -> None:
         if type(self.window) is not int or type(self.warmup) is not int or not 2 <= self.warmup <= self.window:
@@ -49,6 +53,14 @@ class AdaptiveConfig:
             raise ValueError("Input range tolerance must be finite and nonnegative")
         if self.blank_rms is not None and (not math.isfinite(self.blank_rms) or self.blank_rms < 0):
             raise ValueError("blank_rms must be finite and nonnegative")
+        if self.roughness_score is not None and (not math.isfinite(self.roughness_score) or self.roughness_score <= 0):
+            raise ValueError("roughness_score must be positive and finite")
+        if not math.isfinite(self.roughness_ratio) or self.roughness_ratio <= 1:
+            raise ValueError("roughness_ratio must be finite and greater than one")
+        if type(self.target_history_size) is not int or self.target_history_size < 0:
+            raise ValueError("target_history_size must be a nonnegative integer")
+        if type(self.target_min_observations) is not int or self.target_min_observations < 1:
+            raise ValueError("target_min_observations must be a positive integer")
         if self.input_range is not None:
             bounds = tuple(self.input_range)
             if len(bounds) != 2 or not all(map(math.isfinite, bounds)) or bounds[0] >= bounds[1]:

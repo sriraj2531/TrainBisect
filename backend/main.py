@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from dataclasses import asdict
 
 from backend.registry import UnsupportedExperimentError
+from backend.investigation import investigation_router
 
 from backend.schemas import (
     HealthResponse,
@@ -377,3 +378,6 @@ def get_dashboard(
     return DashboardResponse.model_validate(
         service.get_overview()
     )
+
+
+app.include_router(investigation_router(get_run_service))

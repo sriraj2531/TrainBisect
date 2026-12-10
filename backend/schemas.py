@@ -100,3 +100,51 @@ class DashboardResponse(APIModel):
     summary: DashboardSummary
     runs: list[RunSummary]
     supported_experiments: list[str]
+
+
+class LossPoint(APIModel):
+    step: int = Field(ge=1)
+    epoch: int | None = Field(default=None, ge=1)
+    loss: float | None
+    non_finite_kind: Literal["nan", "inf", "-inf"] | None = None
+
+
+class LossHistory(APIModel):
+    run_id: str
+    points: list[LossPoint]
+
+
+class GradientPoint(APIModel):
+    step: int = Field(ge=1)
+    epoch: int | None = Field(default=None, ge=1)
+    global_norm: float | None
+    parameter_norms: dict[str, float | None]
+    non_finite_parameters: list[str]
+
+
+class GradientHistory(APIModel):
+    run_id: str
+    points: list[GradientPoint]
+
+
+class RankedSample(APIModel):
+    sample_id: int
+    batch_index: int | None = Field(default=None, ge=0)
+    rank: int = Field(ge=1)
+    loss: float | None
+    gradient_norm: float | None
+    suspicion_score: float
+    explanation: str | None = None
+
+
+class SuspiciousSamples(APIModel):
+    run_id: str
+    detected_step: int | None = Field(default=None, ge=1)
+    suspicious_sample_ids: list[int]
+    samples: list[RankedSample]
+    non_finite_values: dict[str, Literal["nan", "inf", "-inf"]]
+
+
+class BenchmarkSummary(APIModel):
+    benchmark_id: str
+    title: str

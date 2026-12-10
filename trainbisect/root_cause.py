@@ -182,10 +182,16 @@ class RootCauseAnalyzer:
             evidence.extend(str(details["explanation"]) for details in detector_evidence)
             if category == "label_or_difficult_sample":
                 suspected = "Confident disagreement and high loss point to reviewing targets and difficult examples."
+            elif category == "target_label_change":
+                suspected = "Recorded targets changed for sample IDs declared stable by the training configuration."
 
         actions = []
         if suspicious:
             actions.append("Inspect the ranked samples, their targets, and their preprocessing.")
+        if category == "target_label_change":
+            actions.append("Compare the label revisions for the affected IDs and verify the intended dataset version.")
+        if category == "input_distribution":
+            actions.append("Compare the flagged inputs with clean examples after the same preprocessing.")
         if layers:
             actions.append("Inspect the listed layers and compare their gradients with healthy steps.")
         if not actions:

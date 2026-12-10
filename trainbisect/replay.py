@@ -15,7 +15,7 @@ from .checkpoint import CheckpointManager
 from .contracts import ReplayAdapter, ReplayResult
 from .monitor import TrainingMonitor
 from .schemas import AnomalyReport, TrainingMetrics
-from .signals import summarize_inputs, summarize_sample_losses
+from .signals import observed_class_targets, summarize_inputs, summarize_sample_losses, summarize_spatial_roughness
 
 
 def _capture_cpu_rng() -> Callable[[], None]:
@@ -100,9 +100,18 @@ def observe_batch(
     """Measure an optimizer attempt after gradients are cleared and before any update."""
     monitor.start_step(step, epoch=batch.epoch, batch_id=step, sample_ids=batch.sample_ids)
     config = detector.config
+    hybrid = config.mode in {"v3", "v5"}
     input_rows = (
         summarize_inputs(batch.inputs, len(batch.sample_ids))
-        if config.mode == "v3" and config.adaptive.input_monitoring else None
+        if hybrid and config.adaptive.input_monitoring else None
+    )
+    roughness = (
+        summarize_spatial_roughness(batch.inputs, input_rows)
+        if config.mode == "v5" and input_rows is not None and config.adaptive.roughness_score is not None else None
+    )
+    target_labels = (
+        observed_class_targets(batch.targets, loss_fn, len(batch.sample_ids))
+        if config.mode == "v5" and config.adaptive.target_history_size else None
     )
     predictions = model(batch.inputs)
     loss = loss_fn(predictions, batch.targets)
@@ -111,7 +120,9 @@ def observe_batch(
         loss.backward()
     metrics = monitor.collect(loss, gradients_computed=gradients_computed)
     metrics.input_rows = input_rows
-    if config.mode == "v3" and config.adaptive.sample_loss_monitoring:
+    metrics.input_roughness = roughness
+    metrics.target_labels = target_labels
+    if hybrid and config.adaptive.sample_loss_monitoring:
         metrics.sample_losses = summarize_sample_losses(predictions, batch.targets, loss_fn, metrics.sample_ids or [])
     if config.mode != "v1" and optimizer is not None:
         metrics.learning_rates = [float(group["lr"]) for group in optimizer.param_groups]

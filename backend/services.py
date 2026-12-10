@@ -9,13 +9,14 @@ from threading import Lock
 
 from trainbisect.bisect import BisectionEngine, BisectionResult
 from trainbisect.checkpoint import CheckpointManager
-from trainbisect.replay import ReplayEngine
+from trainbisect.replay import ReplayEngine, is_failure
 from trainbisect.replay_probe import ReplayProbe
 
 from backend.registry import (
     ExperimentRegistry,
     create_default_registry,
 )
+from backend.digit_replay import digit_replay
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -250,6 +251,22 @@ class RunService:
 
         return self._read_json(path)
     
+    def get_run_config(self, run_id: str) -> dict[str, Any]:
+        """Read a run's declarative configuration when it exists."""
+        try:
+            path = self._get_artifact(run_id, "config.json")
+        except ArtifactNotFoundError:
+            return {}
+        return self._read_json(path)
+
+    def get_digit_replay_plans(self, run_id: str, adapter: str) -> tuple[dict, dict | None]:
+        batches = self._read_json(self._get_artifact(run_id, "batch_plan.json"))
+        faults = (
+            self._read_json(self._get_artifact(run_id, "replay_plan.json"))
+            if adapter == "digit-faults" else None
+        )
+        return batches, faults
+
     def get_run(
         self,
         run_id: str,
@@ -436,10 +453,18 @@ class DebugService:
             )
 
         experiment_id = self._get_experiment_id(run_id)
-
-        context_factory = self.registry.get_factory(
-            experiment_id
-        )
+        manifest = self.run_service.get_run_config(run_id)
+        failure_policy = is_failure
+        if manifest.get("experiment_id") == "digit-mlp":
+            try:
+                batch_plan, fault_plan = self.run_service.get_digit_replay_plans(run_id, manifest["replay_adapter"])
+                context_factory, failure_policy = digit_replay(
+                    experiment_id, manifest, batch_plan, fault_plan, PROJECT_ROOT / "data",
+                )
+            except (ArtifactNotFoundError, OSError, RuntimeError, KeyError, TypeError, ValueError) as error:
+                raise ReplayUnavailableError("Unable to reconstruct the saved digit run and its replay settings") from error
+        else:
+            context_factory = self.registry.get_factory(experiment_id)
 
         maximum_step = self._get_maximum_step(run_id)
 
@@ -460,6 +485,7 @@ class DebugService:
         replay_engine = ReplayEngine(
             checkpoint_manager=checkpoint_manager,
             context_factory=context_factory,
+            failure_policy=failure_policy,
         )
 
         probe = ReplayProbe(replay_engine)

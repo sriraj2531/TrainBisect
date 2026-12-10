@@ -14,7 +14,7 @@ import torch
 from torch import Tensor, nn
 
 from trainbisect.adaptive import AdaptiveConfig
-from trainbisect.anomaly_detector import AnomalyDetector, DetectorConfig
+from trainbisect.anomaly_detector import DETECTOR_MODES, AnomalyDetector, DetectorConfig
 from trainbisect.checkpoint import CheckpointManager
 from trainbisect.contracts import ReplayAdapter
 from trainbisect.replay import ReplayContext, is_failure, preserve_cpu_rng
@@ -54,7 +54,11 @@ def build_mlp() -> nn.Module:
 
 def digit_detector(mode: str) -> DetectorConfig:
     """Use the explicit [0, 1] contract of the digit preprocessing pipeline."""
-    return DetectorConfig(mode=mode, adaptive=AdaptiveConfig(input_range=(0, 1), blank_rms=1e-5))
+    return DetectorConfig(mode=mode, adaptive=AdaptiveConfig(
+        input_range=(0, 1), blank_rms=1e-5,
+        roughness_score=3.0 if mode == "v5" else None,
+        target_history_size=4096 if mode == "v5" else 0,
+    ))
 
 
 def load_digits(
@@ -126,6 +130,18 @@ def new_run_dir(prefix: str) -> Path:
     return Path(mkdtemp(prefix=prefix, dir=root))
 
 
+def make_digit_context(
+    config: MLPConfig, plan: MLPBatchPlan, run_id: str, adapter: ReplayAdapter | None = None,
+) -> ReplayContext:
+    """Construct the same model and optimizer before restoring a digit checkpoint."""
+    model = build_mlp().cpu()
+    return ReplayContext(
+        model, torch.optim.Adam(model.parameters(), lr=config.learning_rate),
+        AnomalyDetector(config.detector), plan if adapter is None else adapter,
+        nn.CrossEntropyLoss(), run_id, plan.epoch_at,
+    )
+
+
 def run_mlp(
     config: MLPConfig,
     output: str | Path,
@@ -135,6 +151,7 @@ def run_mlp(
     adapt: Callable[[MLPBatchPlan], ReplayAdapter] | None = None,
     stop_on: tuple[str, ...] = (),
     batch_plan: MLPBatchPlan | None = None,
+    replay_plan: dict | None = None,
 ) -> TrainingResult:
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
@@ -145,16 +162,15 @@ def run_mlp(
         **asdict(config), "architecture": [784, 128, 64, 10],
         "optimizer": "Adam", "loss": "CrossEntropyLoss", "device": "cpu",
         "torch_version": torch.__version__, "additional_stopping_types": list(stop_on),
+        "experiment_id": "digit-mlp" if adapt is None or replay_plan is not None else None,
+        "replay_adapter": "digit-faults" if replay_plan is not None else "digit-clean",
     })
     write_json(output / "batch_plan.json", plan.to_dict())
+    if replay_plan is not None:
+        write_json(output / "replay_plan.json", replay_plan)
 
     def context_factory() -> ReplayContext:
-        model = build_mlp().cpu()
-        adapter = plan if adapt is None else adapt(plan)
-        return ReplayContext(
-            model, torch.optim.Adam(model.parameters(), lr=config.learning_rate),
-            AnomalyDetector(config.detector), adapter, nn.CrossEntropyLoss(), output.name, plan.epoch_at,
-        )
+        return make_digit_context(config, plan, output.name, None if adapt is None else adapt(plan))
 
     with preserve_cpu_rng():
         random.seed(config.seed)
@@ -187,7 +203,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--checkpoint-interval", type=int, default=8)
     parser.add_argument("--stagnation-window", type=int)
-    parser.add_argument("--detector-mode", choices=("v1", "v2", "v3"), default="v1")
+    parser.add_argument("--detector-mode", choices=DETECTOR_MODES, default="v1")
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()

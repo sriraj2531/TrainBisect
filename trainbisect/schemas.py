@@ -80,6 +80,8 @@ class TrainingMetrics:
     input_rows: list[InputRow] | None = None
     sample_losses: SampleLossStats | None = None
     learning_rates: list[float] | None = None
+    input_roughness: list[float | None] | None = None
+    target_labels: list[int | None] | None = None
 
     @property
     def loss_is_finite(self) -> bool:
@@ -89,7 +91,10 @@ class TrainingMetrics:
         """Return a payload that can be serialized with strict JSON encoding."""
         values = asdict(self)
         # Keep the original payload shape when no batch metadata was supplied.
-        for name in ("batch_id", "sample_ids", "input_rows", "sample_losses", "learning_rates"):
+        for name in (
+            "batch_id", "sample_ids", "input_rows", "sample_losses", "learning_rates",
+            "input_roughness", "target_labels",
+        ):
             if values[name] is None:
                 del values[name]
         payload = json_payload(values)

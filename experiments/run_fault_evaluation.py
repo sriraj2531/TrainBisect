@@ -10,6 +10,7 @@ import torch
 from examples.mnist_mlp import MLPBatchPlan, MLPConfig, digit_detector, new_run_dir, read_jsonl, run_mlp, write_json
 from experiments.data_faults import DataFault, FaultAdapter
 from experiments.fault_evaluation import evaluate, summarize
+from trainbisect.anomaly_detector import DETECTOR_MODES
 
 
 SCENARIOS = ("clean", "label", "gaussian", "blank", "abnormal", "multiple", "nan")
@@ -57,6 +58,7 @@ def run_experiment(
         config, output, data_dir=data_dir, adapt=adapt,
         stop_on=STOP_ON if config.detector.mode == "v1" else (),
         batch_plan=batch_plan,
+        replay_plan={"seed": fault_seed, "faults": [asdict(fault) for fault in faults]},
     )
     runtime = perf_counter() - started
     metrics = read_jsonl(output / "metrics.jsonl")
@@ -132,7 +134,7 @@ def write_summary(output: Path, payload: dict) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", choices=(*EXTENDED_SCENARIOS, "all", "extended"), default="all")
-    parser.add_argument("--detector-mode", choices=("v1", "v2", "v3"), default="v1")
+    parser.add_argument("--detector-mode", choices=DETECTOR_MODES, default="v1")
     parser.add_argument("--step", type=int, default=30)
     size = parser.add_mutually_exclusive_group()
     size.add_argument("--count", type=int)

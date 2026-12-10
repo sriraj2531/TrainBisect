@@ -8,8 +8,11 @@ from statistics import median
 
 from .adaptive import AdaptiveConfig
 from .adaptive_detection import AdaptiveSignals
+from .provenance import ProvenanceSignals
 from .schemas import ActivationStats, AnomalyReport, JSONValue, ParameterMetrics, TrainingMetrics
 
+
+DETECTOR_MODES = ("v1", "v2", "v3", "v5")
 
 _NON_FINITE_LABELS = {
     "nan": "NaN",
@@ -39,8 +42,8 @@ class DetectorConfig:
     adaptive: AdaptiveConfig = field(default_factory=AdaptiveConfig)
 
     def __post_init__(self) -> None:
-        if self.mode not in {"v1", "v2", "v3"}:
-            raise ValueError("Detector mode must be v1, v2, or v3")
+        if self.mode not in DETECTOR_MODES:
+            raise ValueError(f"Detector mode must be one of {', '.join(DETECTOR_MODES)}")
         for name in ("window_size", "min_history", "vanishing_gradient_persistence"):
             value = getattr(self, name)
             if type(value) is not int or value < 1:
@@ -96,6 +99,7 @@ class AnomalyDetector:
         self._stagnation_losses: deque[float] = deque(maxlen=self.config.stagnation_window or 0)
         self._stagnating = False
         self._adaptive = AdaptiveSignals(self.config.adaptive, self.config.epsilon) if self.config.mode != "v1" else None
+        self._provenance = ProvenanceSignals(self.config.adaptive, self.config.epsilon) if self.config.mode == "v5" else None
 
     def detect(self, metrics: TrainingMetrics) -> list[AnomalyReport]:
         """Evaluate a snapshot against earlier observations and advance detector state.
@@ -130,11 +134,16 @@ class AnomalyDetector:
             )
         for name, activation in metrics.activations.items():
             reports.extend(self._activation_reports(metrics, name, activation))
+        provenance = self._provenance
+        if provenance is not None:
+            reports.extend(provenance.detect(metrics))
         if self._adaptive is not None:
             reports.extend(self._adaptive.detect(
-                metrics, hybrid=self.config.mode == "v3",
+                metrics, hybrid=self.config.mode in {"v3", "v5"},
                 hard_failure=any(report.severity == "critical" for report in reports), consecutive=consecutive,
             ))
+        if provenance is not None and not any(report.severity == "critical" for report in reports):
+            provenance.update(metrics)
         return reports
 
     def state_dict(self) -> dict:
@@ -154,6 +163,8 @@ class AnomalyDetector:
         }
         if self._adaptive is not None:
             state["adaptive"] = self._adaptive.state_dict()
+        if self._provenance is not None:
+            state["provenance"] = self._provenance.state_dict()
         return state
 
     def load_state_dict(self, state: dict) -> None:
@@ -180,6 +191,9 @@ class AnomalyDetector:
         self._adaptive = AdaptiveSignals(config.adaptive, config.epsilon) if config.mode != "v1" else None
         if self._adaptive is not None:
             self._adaptive.load_state_dict(state["adaptive"])
+        self._provenance = ProvenanceSignals(config.adaptive, config.epsilon) if config.mode == "v5" else None
+        if self._provenance is not None:
+            self._provenance.load_state_dict(state["provenance"])
 
     def _observe(
         self, target: str | None, metric: str, value: float, sensitivity: float

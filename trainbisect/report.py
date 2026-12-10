@@ -101,9 +101,33 @@ class DiagnosticReport:
             payload["root_cause"] = self.root_cause.to_dict()
         if self.localization_status is not None:
             payload["localization_status"] = self.localization_status
+            payload["investigation"] = self._investigation_summary()
         if self.localization_note is not None:
             payload["localization_note"] = self.localization_note
         return payload
+
+    def _investigation_summary(self) -> dict[str, JSONValue]:
+        verified = self.localization_status == "verified" and self.localization.failure_found
+        root = self.root_cause
+        uncertainty = "unverified"
+        evidence = []
+        if verified:
+            uncertainty = "limited"
+            evidence.append("Checkpoint replay reproduced the first observable stopping anomaly.")
+            if root is not None and root.cause_category != "inconclusive":
+                uncertainty = "plausible"
+                evidence.append("The diagnostic report includes a candidate cause and observed evidence.")
+                if any(trial.outcome == "disappeared" for trial in root.counterfactual_results):
+                    uncertainty = "supported"
+                    evidence.append("A sample-removal replay cleared the stopping condition.")
+        return {
+            "estimated_failure_origin": self.localization.first_failing_step if verified else None,
+            "last_verified_healthy_step": self.localization.last_healthy_step if verified else None,
+            "origin_definition": "First reproducible stopping anomaly. Causal origin can precede this step.",
+            "cause_evidence": uncertainty,
+            "evidence_basis": evidence,
+            "corrective_actions": root.recommended_actions if root is not None else [],
+        }
 
     def save(self, path):
         """Export the diagnostic report to a JSON file."""

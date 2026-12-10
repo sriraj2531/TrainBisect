@@ -30,6 +30,34 @@ def summarize_inputs(inputs: object, size: int) -> list[InputRow] | None:
 
 
 @torch.no_grad()
+def summarize_spatial_roughness(inputs: Tensor, rows: list[InputRow]) -> list[float | None] | None:
+    """Measure adjacent-pixel differences relative to input RMS on declared spatial axes."""
+    if inputs.ndim not in {3, 4} or min(inputs.shape[-2:]) < 2:
+        return None
+    values = inputs.detach()
+    if values.dtype not in {torch.float32, torch.float64}:
+        values = values.float()
+    vertical = values.diff(dim=-2).abs().flatten(1).mean(dim=1)
+    horizontal = values.diff(dim=-1).abs().flatten(1).mean(dim=1)
+    roughness = ((vertical + horizontal) * 0.5).tolist()
+    return [
+        value / max(row.rms, 1e-12) if row.finite and math.isfinite(value) and math.isfinite(row.rms) else None
+        for value, row in zip(roughness, rows, strict=True)
+    ]
+
+
+@torch.no_grad()
+def observed_class_targets(targets: object, loss_fn: object, size: int) -> list[int | None] | None:
+    if (
+        not isinstance(targets, Tensor) or targets.ndim != 1 or len(targets) != size
+        or targets.dtype != torch.long or (type(loss_fn) is not nn.CrossEntropyLoss and loss_fn is not F.cross_entropy)
+    ):
+        return None
+    ignore = loss_fn.ignore_index if type(loss_fn) is nn.CrossEntropyLoss else -100
+    return [None if label == ignore else label for label in targets.tolist()]
+
+
+@torch.no_grad()
 def summarize_sample_losses(
     prediction: object, targets: object, loss_fn: object, sample_ids: list[int],
 ) -> SampleLossStats | None:

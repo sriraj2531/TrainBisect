@@ -27,3 +27,8 @@ dist/
 .vscode/
 
 
+# Generated training experiment directories
+/run-*/
+
+# Frontend test coverage reports
+coverage/

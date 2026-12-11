@@ -24,7 +24,60 @@ flowchart LR
 
 Day 1 introduced the shared metrics and report schemas. The Day 2 monitor collects metrics from a PyTorch training step, and the Day 3 detector reads those snapshots and returns structured anomaly reports. Day 4 combines checkpoint restoration, deterministic replay, and bisection with an investigation of the failing batch. The FastAPI backend and React dashboard display stored training runs and verified diagnoses.
 
-The core uses Python, PyTorch, Torchvision, and NumPy. Pytest runs the tests. FastAPI and Uvicorn serve the API, and the Vite dashboard consumes it.
+The installable core uses Python, PyTorch, and NumPy. The digit experiments also use Torchvision. Pytest runs the Python tests. FastAPI and Uvicorn serve the API, and the Vite dashboard consumes it.
+
+## TrainBisect in your PyTorch loop
+
+From a checkout with PyTorch installed, run `python -m pip install -e .`. In the existing Windows environment, `.\venv\Scripts\python.exe -m pip install --no-deps --no-build-isolation -e .` installs against the packages already present.
+
+```python
+import torch
+from torch import nn
+from trainbisect import ReplayBatch, TrainBisect
+
+model = nn.Linear(1, 1)
+optimizer = torch.optim.SGD(model.parameters(), lr=0.01)
+
+def batch_at(step):
+    x = torch.tensor([[1.0], [2.0]])
+    return ReplayBatch(x, 2 * x, sample_ids=[101, 102], epoch=1, batch_id=f"batch-{step}")
+
+with TrainBisect(model, optimizer, nn.MSELoss(), run_dir="runs/my-training",
+                 replay_batch=batch_at, checkpoint_interval=2) as session:
+    for step in range(1, 6):
+        batch = batch_at(step)
+        attempt = session.step(batch.inputs, batch.targets, epoch=batch.epoch,
+                               batch_id=batch.batch_id, sample_ids=batch.sample_ids)
+        if attempt.should_stop:
+            break
+
+if session.report is not None:
+    print(session.report.to_dict())
+```
+
+`step` records loss, parameter and activation statistics, and optional batch and sample IDs. It owns the forward, backward, and permitted optimizer update. A stopping event triggers bounded replay if a batch source or isolated factory is available. Each fresh run directory contains `config.json`, `status.json`, `metrics.jsonl`, `anomalies.jsonl`, checkpoints, and `diagnostic.json` after a stop. Non-stopping warnings can be inspected in `attempt.anomalies` and in the saved event log.
+
+The public default is **V3**. Pass `detector="v5"` to try the experimental detector. V5 detected 62 of 64 executed held-out faults in Day 7 and stopped prematurely on two of ten clean runs. Use `DetectorConfig(mode="v3", gradient_explosion_threshold=500.0)` to set a threshold explicitly. V5 accepts `AdaptiveConfig` for dataset-specific signals such as stable target IDs. [Day 7 results](docs/day7_report.md)
+
+### Run the local dashboard
+
+Generate both examples from the repository root. Use fresh output directories on subsequent runs.
+
+```powershell
+.\venv\Scripts\python.exe -m examples.external_training --output runs/day8-clean
+.\venv\Scripts\python.exe -m examples.external_training --output runs/day8-fault --detector v5 --fault nan
+.\venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+In a separate terminal, start Vite and select either run at `http://localhost:5173/`.
+
+```powershell
+Set-Location frontend
+npm.cmd ci --no-audit --no-fund
+npm.cmd run dev
+```
+
+The dashboard displays stored runs under `runs/` by default. Set `TRAINBISECT_RUNS_DIR` before launching Uvicorn to use another parent directory. A verified window identifies the first reproduced stopping condition. The report ranks possible causes and proposes manual debugging actions. Replay requires the same ordered batches and relevant training state. The [API reference](docs/api_reference.md) specifies the Python and HTTP contracts. The [Day 8 report](docs/day8_report.md) includes verification commands, coverage, and limitations.
 
 ## Repository layout
 

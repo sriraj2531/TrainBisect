@@ -111,6 +111,8 @@ class RootCauseAnalyzer:
 
         if batch.inputs.ndim == 0 or batch.targets.ndim == 0:
             raise AnalysisUnavailable("Inputs and targets must have a leading batch dimension")
+        if batch.sample_ids is None:
+            raise AnalysisUnavailable("Stable sample identifiers were not supplied.")
         if len(batch.inputs) != len(batch.targets) or len(batch.inputs) != len(batch.sample_ids):
             raise AnalysisUnavailable("Inputs, targets, and sample IDs must have the same length")
         try:
@@ -163,6 +165,11 @@ class RootCauseAnalyzer:
             category = "optimization_plateau"
             suspected = "The loss plateau suggests reviewing optimization settings and training progress."
             evidence.append(str((primary.details or {}).get("explanation", "The detector reported a loss plateau.")))
+        elif primary is not None and primary.anomaly_type == "exploding_gradient" and any(
+            layer.exploding_gradient for layer in layers
+        ):
+            category = "layer_gradient_anomaly"
+            suspected = "Review gradient amplification in the flagged layers and the backward computation."
         elif suspicious:
             category = "sample_outlier"
             suspected = f"Sample {suspicious[0].sample_id} is the highest-ranked candidate for investigation."

@@ -9,6 +9,7 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
+  ReferenceArea,
   ReferenceLine,
 } from 'recharts'
 
@@ -16,12 +17,14 @@ import { Activity } from 'lucide-react'
 
 import {
   formatNumber,
+  getGlobalGradientNorm,
   getParameterNames,
 } from '../utils/formatters'
 
 function TrainingChart({
   metrics,
   anomalies = [],
+  report = null,
 }) {
   const [metricType, setMetricType] =
     useState('loss')
@@ -55,6 +58,7 @@ function TrainingChart({
           loss: Number.isFinite(metric.loss)
             ? metric.loss
             : null,
+          global_gradient_norm: getGlobalGradientNorm(metric),
 
           gradient_norm: Number.isFinite(
             parameter?.gradient_norm
@@ -85,12 +89,14 @@ function TrainingChart({
   const metricLabels = {
     loss: 'Training Loss',
     gradient_norm: 'Gradient Norm',
+    global_gradient_norm: 'Global Gradient Norm',
     weight_norm: 'Weight Norm',
   }
 
   const metricColors = {
     loss: '#38bdf8',
     gradient_norm: '#a78bfa',
+    global_gradient_norm: '#a78bfa',
     weight_norm: '#4ade80',
   }
 
@@ -98,6 +104,7 @@ function TrainingChart({
     (record) =>
       Number.isFinite(record[metricType])
   )
+  const origin = report?.localization_status === 'verified' ? report.localization : null
 
   return (
     <section className="panel">
@@ -133,6 +140,9 @@ function TrainingChart({
                 <option value="gradient_norm">
                   Gradient Norm
                 </option>
+                <option value="global_gradient_norm">
+                  Global Gradient Norm
+                </option>
 
                 <option value="weight_norm">
                   Weight Norm
@@ -140,7 +150,7 @@ function TrainingChart({
               </select>
             </div>
 
-            {metricType !== 'loss' && (
+            {['gradient_norm', 'weight_norm'].includes(metricType) && (
               <div className="form-group">
                 <label htmlFor="parameter">
                   Model Parameter
@@ -233,6 +243,13 @@ function TrainingChart({
                   />
 
                   <Legend verticalAlign="top" />
+                  {Number.isInteger(origin?.last_healthy_step) && Number.isInteger(origin?.first_failing_step) && (
+                    <ReferenceArea x1={origin.last_healthy_step} x2={origin.first_failing_step}
+                      fill="#fbbf24" fillOpacity={0.12} />
+                  )}
+                  {Number.isInteger(report?.detected_step) && (
+                    <ReferenceLine x={report.detected_step} stroke="#fbbf24" strokeWidth={2} />
+                  )}
 
                   <Line
                     type="linear"

@@ -65,3 +65,16 @@ export function formatNumber(value, digits = 4) {
   
     return [...names].sort()
   }
+export function getGlobalGradientNorm(metric) {
+  const parameters = Object.entries(metric?.parameters ?? {})
+  const markers = metric?.non_finite_values ?? {}
+  const norms = []
+  for (const [name, parameter] of parameters) {
+    const key = name.replaceAll('~', '~0').replaceAll('/', '~1')
+    if (parameter?.gradient_has_nan || parameter?.gradient_has_inf ||
+        markers[`/parameters/${key}/gradient_norm`]) return null
+    if (Number.isFinite(parameter?.gradient_norm)) norms.push(parameter.gradient_norm)
+  }
+  const norm = norms.length ? Math.hypot(...norms) : null
+  return Number.isFinite(norm) ? norm : null
+}

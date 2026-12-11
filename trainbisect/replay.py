@@ -4,7 +4,8 @@ import random
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from pathlib import Path
 # from .bisect import ProbeResult
 
 import numpy as np
@@ -22,11 +23,14 @@ def _capture_cpu_rng() -> Callable[[], None]:
     python_state = random.getstate()
     numpy_state = np.random.get_state()
     torch_state = torch.get_rng_state()
+    cuda_state = torch.cuda.get_rng_state_all() if torch.cuda.is_initialized() else None
 
     def restore() -> None:
         random.setstate(python_state)
         np.random.set_state(numpy_state)
         torch.set_rng_state(torch_state)
+        if cuda_state is not None:
+            torch.cuda.set_rng_state_all(cuda_state)
 
     return restore
 
@@ -60,29 +64,42 @@ class ReplayContext:
     loss_fn: Callable
     run_id: str
     epoch_at: Callable[[int], int] | None = None
+    scheduler: torch.optim.lr_scheduler.LRScheduler | None = None
 
     def batch_at(self, step: int) -> "ReplayBatch":
+        batch = self.adapter.batch_at(step)
+        if isinstance(batch, ReplayBatch):
+            return batch
         epoch = self.epoch_at(step) if self.epoch_at is not None else 1
-        return ReplayBatch(*self.adapter.batch_at(step), epoch=epoch)
+        return ReplayBatch(*batch, epoch=epoch)
 
 
 @dataclass(frozen=True)
 class ReplayBatch:
     inputs: torch.Tensor
     targets: torch.Tensor
-    sample_ids: torch.Tensor | Sequence[int]
+    sample_ids: torch.Tensor | Sequence[int] | None = None
     epoch: int = 1
+    batch_id: int | str | None = None
+
+    def _copy_tensors(self) -> "ReplayBatch":
+        return replace(
+            self,
+            inputs=self.inputs.detach().clone().requires_grad_(self.inputs.requires_grad),
+            targets=self.targets.detach().clone().requires_grad_(self.targets.requires_grad),
+        )
 
     def without(self, index: int) -> "ReplayBatch":
         """Remove one row even when multiple rows share the same sample ID."""
         if not 0 <= index < len(self.inputs):
             raise IndexError("Sample index is outside the replay batch")
-        ids = tuple(int(value) for value in self.sample_ids)
+        ids = tuple(int(value) for value in self.sample_ids) if self.sample_ids is not None else None
         return ReplayBatch(
             torch.cat((self.inputs[:index], self.inputs[index + 1:])),
             torch.cat((self.targets[:index], self.targets[index + 1:])),
-            ids[:index] + ids[index + 1:],
+            ids[:index] + ids[index + 1:] if ids is not None else None,
             self.epoch,
+            self.batch_id,
         )
 
 
@@ -98,12 +115,13 @@ def observe_batch(
     *, optimizer: torch.optim.Optimizer | None = None,
 ) -> StepObservation:
     """Measure an optimizer attempt after gradients are cleared and before any update."""
-    monitor.start_step(step, epoch=batch.epoch, batch_id=step, sample_ids=batch.sample_ids)
+    batch_id = step if batch.batch_id is None else batch.batch_id
+    monitor.start_step(step, epoch=batch.epoch, batch_id=batch_id, sample_ids=batch.sample_ids)
     config = detector.config
     hybrid = config.mode in {"v3", "v5"}
     input_rows = (
-        summarize_inputs(batch.inputs, len(batch.sample_ids))
-        if hybrid and config.adaptive.input_monitoring else None
+        summarize_inputs(batch.inputs, len(batch.inputs))
+        if hybrid and config.adaptive.input_monitoring and batch.inputs.ndim else None
     )
     roughness = (
         summarize_spatial_roughness(batch.inputs, input_rows)
@@ -111,7 +129,7 @@ def observe_batch(
     )
     target_labels = (
         observed_class_targets(batch.targets, loss_fn, len(batch.sample_ids))
-        if config.mode == "v5" and config.adaptive.target_history_size else None
+        if config.mode == "v5" and config.adaptive.target_history_size and batch.sample_ids is not None else None
     )
     predictions = model(batch.inputs)
     loss = loss_fn(predictions, batch.targets)
@@ -123,7 +141,7 @@ def observe_batch(
     metrics.input_roughness = roughness
     metrics.target_labels = target_labels
     if hybrid and config.adaptive.sample_loss_monitoring:
-        metrics.sample_losses = summarize_sample_losses(predictions, batch.targets, loss_fn, metrics.sample_ids or [])
+        metrics.sample_losses = summarize_sample_losses(predictions, batch.targets, loss_fn, metrics.sample_ids)
     if config.mode != "v1" and optimizer is not None:
         metrics.learning_rates = [float(group["lr"]) for group in optimizer.param_groups]
     return StepObservation(metrics, detector.detect(metrics))
@@ -147,18 +165,18 @@ class PreparedStep:
             model = deepcopy(self.context.model)
             loss_fn = deepcopy(self.context.loss_fn)
             detector = deepcopy(self.context.detector)
-            # Custom modules or losses may write to their input tensors.
-            isolated_batch = ReplayBatch(
-                batch.inputs.detach().clone(), batch.targets.detach().clone(), batch.sample_ids, batch.epoch,
-            )
             with TrainingMonitor(model, self.context.run_id, retain_history=False) as monitor:
                 return observe_batch(
-                    isolated_batch, self.step, model, loss_fn, detector, monitor, optimizer=self.context.optimizer,
+                    batch._copy_tensors(), self.step, model, loss_fn, detector, monitor, optimizer=self.context.optimizer,
                 )
 
 
 class ReplayBoundaryError(RuntimeError):
     """The requested attempt cannot be reached from its preceding checkpoint."""
+
+
+class ReplayBudgetExceeded(RuntimeError):
+    """The investigation has consumed its replayed-step budget."""
 
 
 class ReplayEngine:
@@ -170,10 +188,14 @@ class ReplayEngine:
         context_factory: Callable[[], ReplayContext],
         *,
         failure_policy: FailurePolicy = is_failure,
+        max_replayed_steps: int | None = None,
+        checkpoint_selected: Callable[[Path], None] | None = None,
     ):
         self.checkpoint_manager = checkpoint_manager
         self.context_factory = context_factory
         self.failure_policy = failure_policy
+        self._remaining_steps = max_replayed_steps
+        self._checkpoint_selected = checkpoint_selected
 
     def replay_to(self, target_step: int, *, from_initial: bool = False) -> ReplayResult:
         if type(target_step) is not int:
@@ -188,9 +210,12 @@ class ReplayEngine:
 
     def _restore(self, checkpoint_step: int) -> tuple[ReplayContext, int, int | None]:
         checkpoint_path = self.checkpoint_manager.nearest_checkpoint(checkpoint_step)
+        if self._checkpoint_selected is not None:
+            self._checkpoint_selected(checkpoint_path)
         context = self.context_factory()
+        parameters = {"scheduler": context.scheduler} if context.scheduler is not None else {}
         start_step, first_anomaly = self.checkpoint_manager.restore(
-            checkpoint_path, context.model, context.optimizer, context.detector,
+            checkpoint_path, context.model, context.optimizer, context.detector, **parameters,
         )
         if start_step > checkpoint_step:
             raise ValueError("Checkpoint step exceeds replay target")
@@ -219,8 +244,13 @@ class ReplayEngine:
         if first_anomaly is None:
             with TrainingMonitor(context.model, context.run_id, retain_history=False) as monitor:
                 for step in range(start_step + 1, target_step + 1):
+                    if self._remaining_steps is not None:
+                        if self._remaining_steps <= 0:
+                            raise ReplayBudgetExceeded("The configured replay step budget was exhausted.")
+                        self._remaining_steps -= 1
                     context.adapter.before_step(step, context.optimizer)
-                    batch = context.batch_at(step)
+                    # A replay adapter can return views of data still owned by training.
+                    batch = context.batch_at(step)._copy_tensors()
                     context.optimizer.zero_grad(set_to_none=True)
                     observation = observe_batch(
                         batch, step, context.model, context.loss_fn, context.detector, monitor, optimizer=context.optimizer,
@@ -230,6 +260,8 @@ class ReplayEngine:
                         first_anomaly = step
                         break
                     context.optimizer.step()
+                    if context.scheduler is not None:
+                        context.scheduler.step()
                     last_completed_step = step
 
         return ReplayResult(target_step, last_completed_step, first_anomaly, replayed_steps)

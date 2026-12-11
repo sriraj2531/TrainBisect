@@ -5,11 +5,12 @@ from pathlib import Path
 from typing import Any
 import logging
 import math
+import os
 from threading import Lock
 
 from trainbisect.bisect import BisectionEngine, BisectionResult
 from trainbisect.checkpoint import CheckpointManager
-from trainbisect.replay import ReplayEngine, is_failure
+from trainbisect.replay import ReplayBudgetExceeded, ReplayEngine, is_failure
 from trainbisect.replay_probe import ReplayProbe
 
 from backend.registry import (
@@ -60,9 +61,10 @@ class RunService:
 
     def __init__(
         self,
-        runs_directory: str | Path = DEFAULT_RUNS_DIRECTORY,
+        runs_directory: str | Path | None = None,
     ) -> None:
-        self.runs_directory = Path(runs_directory).resolve()
+        root = os.getenv("TRAINBISECT_RUNS_DIR", str(DEFAULT_RUNS_DIRECTORY)) if runs_directory is None else runs_directory
+        self.runs_directory = Path(root).resolve()
 
     @staticmethod
     def _is_run_directory(directory: Path) -> bool:
@@ -266,6 +268,38 @@ class RunService:
             if adapter == "digit-faults" else None
         )
         return batches, faults
+
+    def get_status(self, run_id: str) -> dict[str, Any]:
+        summary = self.get_run(run_id)
+        try:
+            recorded = self._read_json(self._get_artifact(run_id, "status.json"))
+        except ArtifactNotFoundError:
+            recorded = {}
+        config = self.get_run_config(run_id)
+        detector = config.get("detector") or {}
+        if not isinstance(detector, dict):
+            raise ArtifactReadError("Invalid detector configuration")
+        phase = recorded.get("phase")
+        if phase is None:
+            phase = "stopped" if summary["has_report"] else "unknown"
+            if phase == "unknown" and "last_completed_step" in recorded:
+                phase = "completed"
+        fields = (
+            "last_completed_step", "current_step", "current_epoch", "detected_step",
+            "diagnosis_seconds", "localization_status", "diagnosis_status", "selected_checkpoint",
+        )
+        return {
+            **{key: recorded.get(key) for key in fields},
+            "run_id": run_id,
+            "phase": phase,
+            "detector_mode": recorded.get("detector_mode", detector.get("mode")),
+            "detector_config": detector or None,
+            "investigation_stages": recorded.get("investigation_stages", []),
+            "checkpoints": recorded.get("checkpoints", []),
+            "checkpoint_count": summary["checkpoint_count"],
+            "has_report": summary["has_report"],
+            "experiment_id": config.get("experiment_id"),
+        }
 
     def get_run(
         self,
@@ -486,6 +520,7 @@ class DebugService:
             checkpoint_manager=checkpoint_manager,
             context_factory=context_factory,
             failure_policy=failure_policy,
+            max_replayed_steps=10_000,
         )
 
         probe = ReplayProbe(replay_engine)
@@ -534,6 +569,9 @@ class DebugService:
                 ReplayConsistencyError,
             ):
                 raise
+
+            except ReplayBudgetExceeded as error:
+                raise ReplayUnavailableError(str(error)) from error
 
             except Exception as error:
                 logger.exception(

@@ -41,6 +41,11 @@ export const trainBisectApi = {
     return response.data
   },
 
+  async getStatus(runId) {
+    const response = await api.get(`${runPath(runId)}/status`)
+    return response.data
+  },
+
   async getAnomalies(runId) {
     const response = await api.get(
       `${runPath(runId)}/anomalies`

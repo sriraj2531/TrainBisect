@@ -77,6 +77,44 @@ afterEach(() => {
 })
 
 describe('DiagnosticReport', () => {
+  it('renders the verified window, milestones, actions, and ranked sample evidence', () => {
+    renderReport({
+      status: {
+        investigation_stages: [{ stage: 'checkpoint_selected', step: 4 }],
+        selected_checkpoint: 'checkpoint_000002.pt',
+      },
+      report: {
+        detected_step: 4,
+        localization_status: 'verified',
+        localization: { last_healthy_step: 3, first_failing_step: 4 },
+        investigation: { corrective_actions: ['Check the recorded target.'] },
+        root_cause: {
+          anomaly_type: 'non_finite_loss',
+          ranked_samples: [{ rank: 1, sample_id: 33, suspicion_score: 50,
+            loss: null, gradient_norm: null, explanation: 'Loss is non-finite.' }],
+        },
+      },
+    })
+    expect(screen.getByText('(3, 4]')).toBeVisible()
+    expect(screen.getByText(/Checkpoint selected/)).toBeVisible()
+    expect(screen.getByText('Check the recorded target.')).toBeVisible()
+    expect(screen.getByRole('table', { name: 'Suspicious samples' })).toHaveTextContent('33')
+  })
+
+  it('reports a failed investigation without displaying an unverified window', () => {
+    renderReport({
+      status: { investigation_stages: [{ stage: 'investigation_finished', step: 4 }] },
+      report: {
+        detected_step: 4,
+        localization_status: 'investigation_error',
+        localization_note: 'The replay batch could not be loaded.',
+      },
+    })
+    expect(screen.getByText(/Investigation failed/)).toBeVisible()
+    expect(screen.getByText('The replay batch could not be loaded.')).toBeVisible()
+    expect(screen.getAllByText('Unavailable')).toHaveLength(2)
+  })
+
   it('renders the report heading', () => {
     renderReport()
 

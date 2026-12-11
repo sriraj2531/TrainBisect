@@ -6,6 +6,7 @@ venv/
 __pycache__/
 *.pyc
 .pytest_cache/
+*.egg-info/
 
 # Dataset and generated runs
 data/

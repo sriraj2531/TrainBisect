@@ -39,7 +39,10 @@ class CheckpointManager:
         optimizer: torch.optim.Optimizer,
         detector: DetectorState,
         step: int,   
-        first_anomaly: int | None   
+        first_anomaly: int | None,
+        *,
+        scheduler=None,
+        epoch: int | None = None,
     ) -> Path:
         """Persist the complete training state."""
 
@@ -79,6 +82,13 @@ class CheckpointManager:
 
             "batch_plan_ref": "../batch_plan.json"         # Batch sequence reference
         }
+        checkpoint["module_training"] = {name: module.training for name, module in model.named_modules()}
+        if epoch is not None:
+            checkpoint["epoch"] = epoch
+        if scheduler is not None:
+            checkpoint["scheduler_state_dict"] = scheduler.state_dict()
+        if torch.cuda.is_initialized():
+            checkpoint["cuda_rng_state"] = torch.cuda.get_rng_state_all()
 
         path = (
             self.checkpoint_dir
@@ -109,7 +119,9 @@ class CheckpointManager:
         path: Path,
         model: torch.nn.Module,
         optimizer: torch.optim.Optimizer,
-        detector: DetectorState
+        detector: DetectorState,
+        *,
+        scheduler=None,
     ) -> tuple[int, int | None]:
         """Restore a previously saved training state."""
 
@@ -157,6 +169,8 @@ class CheckpointManager:
 
         step = checkpoint["step"]
         first_anomaly = checkpoint["first_anomaly"]
+        if ("scheduler_state_dict" in checkpoint) != (scheduler is not None):
+            raise ValueError("Checkpoint and replay scheduler configurations differ")
 
         if not isinstance(step, int) or step < 0:
             raise ValueError("Invalid checkpoint step")
@@ -176,6 +190,8 @@ class CheckpointManager:
         optimizer.load_state_dict(
             checkpoint["optimizer_state_dict"]
         )
+        if scheduler is not None:
+            scheduler.load_state_dict(checkpoint["scheduler_state_dict"])
 
         detector.load_state_dict(
             checkpoint["detector_state_dict"]
@@ -185,6 +201,10 @@ class CheckpointManager:
         model.train(
             checkpoint["model_training"]
         )
+        modes = checkpoint.get("module_training", {})
+        for name, module in model.named_modules():
+            if name in modes:
+                module.training = modes[name]
 
         # Restore randomness after loading training objects.
         random.setstate(
@@ -198,6 +218,8 @@ class CheckpointManager:
         torch.set_rng_state(
             checkpoint["torch_rng_state"]
         )
+        if "cuda_rng_state" in checkpoint and torch.cuda.is_initialized():
+            torch.cuda.set_rng_state_all(checkpoint["cuda_rng_state"])
 
         return step, first_anomaly
 

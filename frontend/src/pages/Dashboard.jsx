@@ -26,6 +26,8 @@ import {
 } from '../api/client'
 
 import {
+  formatNumber,
+  getGlobalGradientNorm,
   getMaximumStep,
 } from '../utils/formatters'
 
@@ -36,6 +38,7 @@ function RunDetails({
   const [metrics, setMetrics] = useState([])
   const [anomalies, setAnomalies] = useState([])
   const [report, setReport] = useState(null)
+  const [status, setStatus] = useState(null)
 
   const [loading, setLoading] = useState(true)
   const [errors, setErrors] = useState([])
@@ -43,6 +46,7 @@ function RunDetails({
 
   useEffect(() => {
     let active = true
+    let pollTimer
 
     async function loadArtifacts() {
       const requests = [
@@ -57,6 +61,10 @@ function RunDetails({
         run.has_report
           ? trainBisectApi.getReport(run.run_id)
           : Promise.resolve(null),
+
+        trainBisectApi.getStatus
+          ? trainBisectApi.getStatus(run.run_id)
+          : Promise.resolve(null),
       ]
 
       const results =
@@ -68,6 +76,7 @@ function RunDetails({
         'Metrics',
         'Anomalies',
         'Diagnostic report',
+        'Run status',
       ]
 
       const artifactErrors = []
@@ -94,20 +103,34 @@ function RunDetails({
           : []
       )
 
-      setReport(
+      const liveStatus = results[3].status === 'fulfilled' ? results[3].value : null
+      let diagnosis =
         results[2].status === 'fulfilled'
           ? results[2].value
           : null
-      )
+      if (liveStatus?.has_report && !run.has_report) {
+        try {
+          diagnosis = await trainBisectApi.getReport(run.run_id)
+        } catch (error) {
+          artifactErrors.push(`Diagnostic report: ${getErrorMessage(error)}`)
+        }
+      }
+      if (!active) return
+      setReport(diagnosis)
+      setStatus(liveStatus)
 
       setErrors(artifactErrors)
       setLoading(false)
+      if (['running', 'investigating'].includes(liveStatus?.phase)) {
+        pollTimer = setTimeout(loadArtifacts, 2000)
+      }
     }
 
     void loadArtifacts()
 
     return () => {
       active = false
+      clearTimeout(pollTimer)
     }
   }, [
     run.run_id,
@@ -134,10 +157,13 @@ function RunDetails({
   const maximumStep = getMaximumStep(metrics)
 
   const experimentId = metrics[0]?.run_id
+  const latest = metrics.reduce((best, metric) => !best || metric.step > best.step ? metric : best, null)
+  const displayedDetector = { v3: 'V3 · Stable', v5: 'V5 · Experimental high recall' }[status?.detector_mode]
+    ?? status?.detector_mode?.toUpperCase() ?? 'Unknown'
 
   const experimentSupported =
-    typeof experimentId === 'string' &&
-    supportedExperiments.includes(experimentId) &&
+    (status?.experiment_id === 'digit-mlp' ||
+      (typeof experimentId === 'string' && supportedExperiments.includes(experimentId))) &&
     metrics.every(
       (metric) => metric.run_id === experimentId
     )
@@ -163,7 +189,7 @@ function RunDetails({
           <div>
             <span>Experiment</span>
             <strong>
-              {experimentId ?? 'Unknown'}
+              {status?.experiment_id ?? experimentId ?? 'Unknown'}
             </strong>
           </div>
 
@@ -193,15 +219,29 @@ function RunDetails({
           <div>
             <span>Checkpoints</span>
             <strong>
-              {run.checkpoint_count}
+              {status?.checkpoint_count ?? run.checkpoint_count}
             </strong>
           </div>
         </div>
+        {status && (
+          <div className="run-information">
+            <div><span>Training Status</span><strong>{status.phase}</strong></div>
+            <div><span>Detector</span><strong>{displayedDetector}</strong></div>
+            <div><span>Current Epoch</span><strong>{latest?.epoch ?? status.current_epoch ?? 'Unavailable'}</strong></div>
+            <div><span>Current Step</span><strong>{Math.max(maximumStep, status.current_step ?? 0)}</strong></div>
+            <div><span>Latest Loss</span><strong>{formatNumber(latest?.loss)}</strong></div>
+            <div><span>Latest Global Gradient Norm</span><strong>{formatNumber(getGlobalGradientNorm(latest))}</strong></div>
+          </div>
+        )}
+        {status?.detector_mode === 'v5' && (
+          <p className="muted">Day 7 recorded two false stops in ten clean V5 runs.</p>
+        )}
       </section>
 
       <TrainingChart
         metrics={metrics}
         anomalies={anomalies}
+        report={report}
       />
 
       <AnomalyTable
@@ -218,6 +258,7 @@ function RunDetails({
       <DiagnosticReport
         report={report}
         runId={run.run_id}
+        status={status}
       />
     </>
   )

@@ -182,12 +182,6 @@ def run_mlp(
             failure_policy=lambda anomaly: is_failure(anomaly) or anomaly.anomaly_type in stop_on,
         )
 
-    write_json(output / "status.json", {
-        "last_completed_step": result.last_completed_step,
-        "detected_step": result.report.metrics.step if result.report is not None else None,
-        "diagnosis_seconds": result.diagnosis_seconds,
-        "checkpoints": sorted(path.relative_to(output).as_posix() for path in manager.checkpoint_dir.glob("*.pt")),
-    })
     return result
 
 

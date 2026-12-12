@@ -499,3 +499,7 @@ python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
 The [API reference](docs/api_reference.md) describes the loss, gradient, ranked-sample, and benchmark views and the saved digit-run bisection workflow. The [Day 7 report](docs/day7_report.md) describes calibration, CPU benchmark coverage, precision and recall, and known limits. In the fresh held-out matrix V5 improved recall to 96.9%, with 86.1% stopping precision and two premature clean stops.
+
+## Day 9 evaluation
+
+The held-out CPU benchmark compares V1, V2, V3, and V5 on MLP and CNN models. It reports detection, replay, diagnosis, sample ranking, and training overhead. The Kaggle notebook adds GPU verification and a ResNet-18 evaluation. GPU execution is pending. [CPU results](docs/results/day9_cpu_benchmark.md) · [Evaluation protocol](docs/day9_report.md) · [Kaggle instructions](docs/day9_kaggle_instructions.md)

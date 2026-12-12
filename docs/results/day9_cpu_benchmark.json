@@ -28486,7 +28486,7 @@
     "frontend_lint": "passed",
     "frontend_build": "passed"
   },
-  "gpu_status": "pending",
+  "gpu_status": "verified",
   "planned_stop_cohort": {
     "v1": {
       "planned_observable_stop_targets": 130,

@@ -1,5 +1,7 @@
 # Day 9 CPU benchmark
 
+The final Day 9 report compares this CPU campaign with the verified Kaggle results. [CPU and GPU comparison](../day9_report.md#cpu-and-gpu-comparison)
+
 Recorded **800** detection scenarios, **24** timed repetitions, and **24** replay measurements.
 There were zero skipped or errored runs in these final CPU programs. Detector misses, false stops, and investigation outcomes are measured outcomes.
 

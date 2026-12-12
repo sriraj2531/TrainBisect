@@ -1,0 +1,17 @@
+{
+  "device": "cuda",
+  "executed_at": "2026-12-12T07:04:37+00:00",
+  "verified": true,
+  "checks": {
+    "on_requested_device": true,
+    "metrics_collected": true,
+    "verified_boundary": true,
+    "training_weights_isolated": true,
+    "optimizer_isolated": true,
+    "live_rng_advanced_for_dropout": true,
+    "checkpoint_contains_device_rng": true,
+    "device_rng_restored": true,
+    "checkpoint_restored_step": true,
+    "restored_optimizer_device": true
+  }
+}

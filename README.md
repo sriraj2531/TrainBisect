@@ -502,4 +502,4 @@ The [API reference](docs/api_reference.md) describes the loss, gradient, ranked-
 
 ## Day 9 evaluation
 
-The held-out CPU benchmark compares V1, V2, V3, and V5 on MLP and CNN models. It reports detection, replay, diagnosis, sample ranking, and training overhead. The Kaggle notebook adds GPU verification and a ResNet-18 evaluation. GPU execution is pending. [CPU results](docs/results/day9_cpu_benchmark.md) · [Evaluation protocol](docs/day9_report.md) · [Kaggle instructions](docs/day9_kaggle_instructions.md)
+The held-out CPU benchmark compares V1, V2, V3, and V5 on MLP and CNN models. The verified Kaggle Tesla T4 campaign compares V3 and V5 and adds a ResNet-18 evaluation. V3 remains the stable default, and V5 remains experimental opt-in. [Final evaluation](docs/day9_report.md) · [CPU results](docs/results/day9_cpu_benchmark.md) · [Verified GPU results](docs/results/day9/gpu/README.md) · [Kaggle instructions](docs/day9_kaggle_instructions.md)

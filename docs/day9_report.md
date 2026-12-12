@@ -1,8 +1,8 @@
 # TrainBisect Day 9 scientific evaluation
 
-Phase 1 evaluates TrainBisect on CPU and prepares a pinned notebook for the user to run on Kaggle.
-Phase 2 requires the executed notebook and its real GPU results. The Day 7 held-out experiment and
-Day 8 integration checks remain historical references. [Day 7 report](day7_report.md) · [Day 8 report](day8_report.md)
+Day 9 is complete. Phase 1 measured TrainBisect on CPU and prepared a pinned Kaggle notebook.
+Phase 2 verified the returned CUDA results and compared the two campaigns. The Day 7 held-out
+experiment and Day 8 integration checks remain historical references. [Day 7 report](day7_report.md) · [Day 8 report](day8_report.md)
 
 ## Repository and protocol
 
@@ -88,12 +88,64 @@ The framework fixes Windows resume behavior by appending and synchronizing each 
 An incomplete trailing line can be recovered on resume. The notebook smoke also caught a run
 identity mismatch in the replay control. The final benchmark used the corrected pinned revision.
 
-## Results and reproduction
+## Verified GPU results
 
-[CPU results and provisional recommendation](results/day9_cpu_benchmark.md) · [Structured CPU summary](results/day9_cpu_benchmark.json)
+The Kaggle `standard` run used one NVIDIA Tesla T4 with CUDA 13.0 and PyTorch 2.11.0+cu130.
+All 12 notebook code cells executed in order, and their source matched the pinned notebook.
+The configuration matched the frozen standard plan, all ten CUDA checks passed, and archive
+verification reproduced the metrics from the raw records. The detection dataset had the same
+MNIST content checksum as the CPU campaign. [Verification record](results/day9/gpu/verification.json) · [CUDA checks](results/day9/gpu/cuda_verification.json)
 
-Final regression runs passed 509 Python tests and 237 frontend tests, with zero failures or skips.
-Frontend lint and the production build passed. The Day 7 study CLI loaded successfully, and the
+| Experiment group | Completed | Failed, skipped, or missing |
+| --- | ---: | ---: |
+| Detection | 306/306 | 0 |
+| Performance | 36/36 | 0 |
+| Replay | 36/36 | 0 |
+
+V3 and V5 made the same stopping and localization decisions on all 153 paired GPU scenarios.
+Each had 95 matching stops, six false stops in warning-only fault scenarios, and four missed
+stop targets. Both detectors verified 95 of 101 live stopping boundaries. The six non-reproduced
+cases per detector were deliberately designed to omit the fault from replay. Strict Top-1 diagnosis
+was 35/63 among detected faults with known cause categories. Each detector ranked 18 of 36 eligible
+sample cases and placed the affected sample first in all 18. [GPU metrics and raw results](results/day9/gpu/README.md)
+
+| GPU model | Stop recall per detector | Verified boundaries per detector | Bare PyTorch median step | V3 overhead | V5 overhead |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| MLP | 38/39 | 38/41 | 1.91 ms | +404.4% | +410.6% |
+| CNN | 37/39 | 37/40 | 1.55 ms | +572.2% | +577.9% |
+| ResNet-18 | 20/21 | 20/20 | 20.22 ms | +454.9% | +463.0% |
+
+All 36 replay controls recovered the expected injected boundary. Unverified bisection took less
+median time than sequential replay on the MLP and CNN. Sequential replay had the lowest median
+time on ResNet-18, at 1.43 s compared with 2.01 s for unverified bisection and 3.42 s for verified
+bisection. The verified variant includes a scan from checkpoint zero. [Replay timings](results/day9/gpu/replay_efficiency.csv) · [Training timings](results/day9/gpu/performance_metrics.csv)
+
+## CPU and GPU comparison
+
+| Campaign | Detector | Precision | Recall on executed stop targets | Stop F1 | Detected out of planned observable targets | Healthy false stops |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| CPU | V3 | 60.4% | 92.3% | 73.0% | 96/130 | 8/20 |
+| CPU | V5 | 29.0% | 93.1% | 44.3% | 54/130 | 16/20 |
+| GPU | V3 | 94.1% | 96.0% | 95.0% | 95/99 | 0/18 |
+| GPU | V5 | 94.1% | 96.0% | 95.0% | 95/99 | 0/18 |
+
+![Planned targets detected and healthy false stops by detector and campaign](results/day9/device_comparison.png)
+
+These are separate held-out campaigns. Their seeds, architecture mix, and hardware differ, so the
+comparison describes the measured workloads without isolating the effect of CUDA. [Comparison CSV](results/day9/device_comparison.csv)
+
+**Keep V3 as the stable default.** V3 detected more of the CPU campaign's planned observable
+targets and stopped on fewer healthy CPU runs. On GPU, V5 caught more warning-eligible targets
+(30/36 versus 24/36) and emitted more unmatched warning episodes (360 versus 223). Its GPU stop,
+localization, and diagnosis outcomes matched V3. Keep V5 opt-in for workloads where the additional
+warning coverage is useful and operators can review the extra warnings.
+
+## Reproduction and regressions
+
+[CPU results](results/day9_cpu_benchmark.md) · [Structured CPU summary](results/day9_cpu_benchmark.json)
+
+Phase 2 regression runs passed 509 Python tests and 237 frontend tests, with zero failures or skips.
+Frontend lint and the production build passed. In Phase 1, the Day 7 study CLI loaded successfully, and the
 Day 8 detector, replay, and API regressions ran in the Python suite. Its 16-case CPU integration
 runner also passed independently. Pytest reported one dependency deprecation warning from FastAPI's
 OpenTelemetry import.
@@ -115,10 +167,9 @@ Run the measurement commands from the pinned benchmark source with a fresh outpu
 Optional plots and notebook validation dependencies are in requirements-day9.txt.
 [Kaggle setup, local smoke checks, and return paths](day9_kaggle_instructions.md)
 
-## Scope and Phase 2
+## Scope
 
-The CPU results establish behavior on two small MNIST architectures under this protocol. Evidence
-from broader workloads, CUDA nondeterminism, Kaggle memory limits, and ResNet-18 GPU performance
-remains pending. The default remains V3. No automatic correction was added. Phase 2 will verify the
-returned archive, reconcile its independently recomputed metrics with these CPU results, and finish
-the final detector recommendation.
+The results cover the frozen MNIST protocol, including the limited ResNet-18 fault set, on one
+Kaggle Tesla T4 configuration. Broader workloads and GPU configurations remain outside that
+coverage. Phase 2 independently verified the artifacts and recomputed metrics using the returned
+records. The GPU measurements come from the user's Kaggle run.

@@ -104,13 +104,13 @@ def charts(directory, summary, raw):
                      [float("nan") if value is None else value for value in values], width,
                      label=name, color=palette[index % len(palette)])
         axis.set_xticks(coords, labels, rotation=32 if len(labels) > 4 else 0, ha="right" if len(labels) > 4 else "center")
-        axis.set_title(f"Day 9 {device} · {title}")
+        figure.suptitle(f"Day 9 {device} · {title}")
         axis.set_ylabel(ylabel)
         axis.grid(axis="y", alpha=0.24)
         if bounded:
             axis.set_ylim(0, 1.03)
         if len(series) > 1:
-            axis.legend(frameon=False)
+            axis.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncols=min(4, len(series)), frameon=False)
         figure.savefig(directory / f"{filename}.png", dpi=200)
         plt.close(figure)
 

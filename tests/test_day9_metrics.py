@@ -131,7 +131,14 @@ def test_replay_methods_use_the_same_checkpoint_run_identity(tmp_path):
 
     rows = run_replay(tmp_path, config, tmp_path, dataset=Dataset())
     assert len(rows) == 3
-    assert all(row["status"] == "completed" and row["boundary_correct"] for row in rows)
+    for row in rows:
+        assert row["status"] == "completed", (
+            f"Replay method failed: {row}"
+        )
+
+        assert row["boundary_correct"], (
+            f"Incorrect replay boundary: {row}"
+        )
     assert {row["boundary"] for row in rows} == {7}
 
 

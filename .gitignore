@@ -34,3 +34,8 @@ dist/
 
 # Frontend test coverage reports
 coverage/
+
+
+# Frontend dependencies
+node_modules/
+dist/

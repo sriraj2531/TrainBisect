@@ -148,3 +148,28 @@ class SuspiciousSamples(APIModel):
 class BenchmarkSummary(APIModel):
     benchmark_id: str
     title: str
+
+
+class InvestigationStage(APIModel):
+    stage: str
+    step: int = Field(ge=1)
+
+
+class RunStatus(APIModel):
+    run_id: str
+    phase: Literal["unknown", "running", "investigating", "completed", "stopped", "failed"]
+    detector_mode: str | None
+    detector_config: dict | None
+    experiment_id: str | None
+    last_completed_step: int | None = Field(ge=0)
+    current_step: int | None = Field(ge=0)
+    current_epoch: int | None = Field(ge=1)
+    detected_step: int | None = Field(ge=1)
+    checkpoint_count: int = Field(ge=0)
+    checkpoints: list[str]
+    selected_checkpoint: str | None
+    investigation_stages: list[InvestigationStage]
+    localization_status: str | None
+    diagnosis_status: str | None
+    diagnosis_seconds: float | None
+    has_report: bool

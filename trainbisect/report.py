@@ -87,6 +87,8 @@ class DiagnosticReport:
     root_cause: RootCauseReport | None = None
     localization_status: str | None = None
     localization_note: str | None = None
+    diagnosis_status: str | None = None
+    preceding_anomalies: list[AnomalyReport] = field(default_factory=list)
 
     def to_dict(self):
         """Convert the diagnostic report into a dictionary."""
@@ -104,6 +106,10 @@ class DiagnosticReport:
             payload["investigation"] = self._investigation_summary()
         if self.localization_note is not None:
             payload["localization_note"] = self.localization_note
+        if self.diagnosis_status is not None:
+            payload["diagnosis_status"] = self.diagnosis_status
+        if self.preceding_anomalies:
+            payload["preceding_anomalies"] = [anomaly.to_dict() for anomaly in self.preceding_anomalies]
         return payload
 
     def _investigation_summary(self) -> dict[str, JSONValue]:
@@ -120,13 +126,17 @@ class DiagnosticReport:
                 if any(trial.outcome == "disappeared" for trial in root.counterfactual_results):
                     uncertainty = "supported"
                     evidence.append("A sample-removal replay cleared the stopping condition.")
+        actions = list(root.recommended_actions) if root is not None else []
+        if self.preceding_anomalies:
+            evidence.append("A learning-rate shift was recorded shortly before the stopping anomaly.")
+            actions.append("Compare the recorded learning-rate shift with the intended optimizer schedule.")
         return {
             "estimated_failure_origin": self.localization.first_failing_step if verified else None,
             "last_verified_healthy_step": self.localization.last_healthy_step if verified else None,
             "origin_definition": "First reproducible stopping anomaly. Causal origin can precede this step.",
             "cause_evidence": uncertainty,
             "evidence_basis": evidence,
-            "corrective_actions": root.recommended_actions if root is not None else [],
+            "corrective_actions": actions,
         }
 
     def save(self, path):

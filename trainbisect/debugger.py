@@ -1,10 +1,12 @@
-"""Verify a localized failure and coordinate Day 4 diagnostics."""
+"""Verify a localized failure and coordinate diagnostic evidence."""
 
+from collections.abc import Callable
 from dataclasses import replace
+import logging
 
 from .bisect import BisectionEngine, BisectionResult, ProbeResult
 from .counterfactual import CounterfactualAnalyzer, CounterfactualConfig
-from .replay import ReplayBoundaryError, ReplayEngine, StepObservation
+from .replay import ReplayBoundaryError, ReplayBudgetExceeded, ReplayEngine, StepObservation
 from .replay_probe import ReplayProbe
 from .report import DiagnosticReport
 from .root_cause import AnalysisUnavailable, RootCauseAnalyzer, RootCauseConfig
@@ -16,6 +18,7 @@ def investigate_failure(
     *,
     root_cause_config: RootCauseConfig | None = None,
     counterfactual_config: CounterfactualConfig | None = None,
+    progress: Callable[[str], None] | None = None,
 ) -> DiagnosticReport:
     """Combine a verified bisection boundary with evidence from its replayed batch."""
     step = observed.metrics.step
@@ -40,6 +43,8 @@ def investigate_failure(
 
     # A scan from checkpoint zero verifies the latched predicate independently
     # of the later checkpoints selected by the bisection probes.
+    if progress is not None:
+        progress("verifying_replay")
     anchored = replay.replay_to(step, from_initial=True)
     first = anchored.first_anomaly
     if first is None and not localization.failure_found:
@@ -71,6 +76,8 @@ def investigate_failure(
             report = DiagnosticReport(
                 observed.metrics, observed.anomalies, localization, localization_status="verified",
             )
+            if progress is not None:
+                progress("root_cause")
             try:
                 root_cause = RootCauseAnalyzer(root_cause_config).analyze(
                     prepared.context.model, prepared.context.loss_fn, prepared.batch,
@@ -79,19 +86,58 @@ def investigate_failure(
                 )
             except AnalysisUnavailable as error:
                 report.localization_note = f"Per-sample analysis was unavailable. {error}"
+                report.diagnosis_status = "unavailable"
                 return report
-            root_cause.counterfactual_results = CounterfactualAnalyzer(counterfactual_config).analyze(
-                prepared, root_cause.ranked_samples, baseline=baseline,
-            )
+            except Exception:
+                logging.getLogger(__name__).exception("Root-cause scoring failed at step %s", step)
+                report.localization_note = "Replay verified the boundary. Root-cause scoring failed."
+                report.diagnosis_status = "failed"
+                return report
+            report.root_cause = root_cause
+            try:
+                root_cause.counterfactual_results = CounterfactualAnalyzer(counterfactual_config).analyze(
+                    prepared, root_cause.ranked_samples, baseline=baseline,
+                )
+            except Exception:
+                logging.getLogger(__name__).exception("Sample-removal replay failed at step %s", step)
+                report.localization_note = "Replay verified the boundary. Sample-removal analysis failed."
+                report.diagnosis_status = "partial"
+                return report
             if any(result.outcome in {"disappeared", "improved"} for result in root_cause.counterfactual_results):
                 root_cause.supporting_evidence.append(
                     "At least one sample removal reduced the stopping evidence in this replay."
                 )
                 root_cause.recommended_actions.append("Repeat the comparison on other batches or seeds.")
-            report.root_cause = root_cause
+            report.diagnosis_status = "completed"
             return report
     except ReplayBoundaryError as error:
         return _unverified(observed, localization, "inconsistent_replay", str(error))
+
+
+def diagnose_stop(
+    replay: ReplayEngine | None,
+    observed: StepObservation,
+    *,
+    root_cause_config: RootCauseConfig | None = None,
+    counterfactual_config: CounterfactualConfig | None = None,
+    progress: Callable[[str], None] | None = None,
+) -> DiagnosticReport:
+    """Retain detection evidence when replay or investigation cannot finish."""
+    if replay is None:
+        return _unverified(observed, BisectionResult(False), "unavailable", "No replay batch source was provided.")
+    try:
+        return investigate_failure(
+            replay, observed, root_cause_config=root_cause_config,
+            counterfactual_config=counterfactual_config, progress=progress,
+        )
+    except FileNotFoundError:
+        status, note = "unavailable", "A checkpoint or replay input was unavailable."
+    except ReplayBudgetExceeded as error:
+        status, note = "replay_budget_exhausted", str(error)
+    except Exception:
+        logging.getLogger(__name__).exception("Investigation failed at step %s", observed.metrics.step)
+        status, note = "investigation_error", "Investigation failed. See the training log for details."
+    return _unverified(observed, BisectionResult(False), status, note)
 
 
 def _unverified(

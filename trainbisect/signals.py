@@ -59,12 +59,13 @@ def observed_class_targets(targets: object, loss_fn: object, size: int) -> list[
 
 @torch.no_grad()
 def summarize_sample_losses(
-    prediction: object, targets: object, loss_fn: object, sample_ids: list[int],
+    prediction: object, targets: object, loss_fn: object, sample_ids: list[int] | None,
 ) -> SampleLossStats | None:
     """Read per-row losses for supported criteria without a second model call or backward."""
     if (
         not isinstance(prediction, Tensor) or not isinstance(targets, Tensor)
-        or not prediction.ndim or len(prediction) != len(sample_ids) or not sample_ids
+        or not prediction.ndim or not len(prediction)
+        or (sample_ids is not None and len(prediction) != len(sample_ids))
     ):
         return None
     confidence = disagreements = None
@@ -83,21 +84,25 @@ def summarize_sample_losses(
     elif type(loss_fn) is nn.MSELoss or loss_fn is F.mse_loss:
         if targets.shape != prediction.shape:
             return None
-        rows = F.mse_loss(prediction, targets, reduction="none").reshape(len(sample_ids), -1)
+        rows = F.mse_loss(prediction, targets, reduction="none").reshape(len(prediction), -1)
         values = rows.sum(dim=1) if getattr(loss_fn, "reduction", None) == "sum" else rows.mean(dim=1)
-        ignored = [False] * len(sample_ids)
+        ignored = [False] * len(prediction)
     else:
         return None
 
     losses = [None if skip else value for value, skip in zip(values.tolist(), ignored, strict=True)]
     finite = sorted(value for value in losses if value is not None and math.isfinite(value))
     high_loss_ids = []
+    high_loss_count = 0
     if len(finite) >= 3:
         reference = robust_reference(finite, 0.15, 0.10)
-        high_loss_ids = [
-            sample_id for sample_id, value in zip(sample_ids, losses, strict=True)
+        indices = [
+            index for index, value in enumerate(losses)
             if value is not None and math.isfinite(value) and reference.score(value) > 3.5
         ]
+        high_loss_count = len(indices)
+        if sample_ids is not None:
+            high_loss_ids = [sample_ids[index] for index in indices]
     if finite:
         # Scaled variance keeps the calculation stable for large finite losses.
         unit = max(1.0, max(map(abs, finite)))
@@ -108,7 +113,7 @@ def summarize_sample_losses(
         variance, quantiles = None, {}
     return SampleLossStats(
         losses, finite[-1] if finite else None, median(finite) if finite else None, variance, quantiles,
-        len(high_loss_ids), len(high_loss_ids) / max(1, len(finite)), high_loss_ids, disagreements, confidence,
+        high_loss_count, high_loss_count / max(1, len(finite)), high_loss_ids, disagreements, confidence,
     )
 
 

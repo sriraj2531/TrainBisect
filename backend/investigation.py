@@ -8,7 +8,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import ValidationError
 
-from .schemas import BenchmarkSummary, ErrorResponse, GradientHistory, LossHistory, SuspiciousSamples
+from .schemas import BenchmarkSummary, ErrorResponse, GradientHistory, LossHistory, RunStatus, SuspiciousSamples
 from .services import ArtifactNotFoundError, ArtifactReadError, PROJECT_ROOT, RunService
 
 
@@ -18,6 +18,7 @@ _BENCHMARKS = {
     "detection-v2": ("Frozen V2 detector evaluation", "detection_adaptive.json"),
     "detection-v3": ("Frozen V3 detector evaluation", "detection_hybrid.json"),
     "day7": ("Day 7 detector comparison", "day7_benchmark.json"),
+    "day8": ("Day 8 integration verification", "day8_integration_results.json"),
 }
 _RESULTS = PROJECT_ROOT / "docs" / "results"
 _ERRORS = {404: {"model": ErrorResponse}, 500: {"model": ErrorResponse}}
@@ -92,6 +93,13 @@ def investigation_router(get_run_service: Callable[[], RunService]) -> APIRouter
     Start = Annotated[int, Query(ge=1)]
     End = Annotated[int | None, Query(ge=1)]
     Limit = Annotated[int, Query(ge=1, le=5000)]
+
+    @router.get("/api/runs/{run_id}/status", response_model=RunStatus, tags=["Training Artifacts"], responses=_ERRORS)
+    def get_status(run_id: str, service: RunDependency) -> RunStatus:
+        try:
+            return RunStatus.model_validate(service.get_status(run_id))
+        except ValidationError as error:
+            raise ArtifactReadError("Invalid training status in status.json") from error
 
     @router.get("/api/runs/{run_id}/loss", response_model=LossHistory, tags=["Training Artifacts"], responses=_ERRORS)
     def get_loss(

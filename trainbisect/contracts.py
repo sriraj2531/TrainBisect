@@ -1,8 +1,13 @@
+from __future__ import annotations
+
 from dataclasses import dataclass # @dataclass : automatically generates common methods
                                   #              for a class that stores data.
-from typing import Protocol # Protocol : describes the methods that a compatible object must provide.
+from typing import TYPE_CHECKING, Protocol # Protocol : describes the methods that a compatible object must provide.
 
 import torch
+
+if TYPE_CHECKING:
+    from .replay import ReplayBatch
 
 @dataclass
 class ReplayResult: # stores the output of a replay operation.
@@ -31,10 +36,10 @@ class ReplayAdapter(Protocol): # describes how the experiment supplies the exact
     def batch_at(
         self,
         step: int
-    ) -> tuple[
+    ) -> ReplayBatch | tuple[
         torch.Tensor,
         torch.Tensor,
-        torch.Tensor
+        torch.Tensor | None
     ]:
         ...
 

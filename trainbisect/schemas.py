@@ -4,6 +4,9 @@ from dataclasses import asdict, dataclass, field
 import math
 from typing import Literal
 
+import numpy as np
+import torch
+
 
 JSONValue = bool | int | float | str | list["JSONValue"] | dict[str, "JSONValue"] | None
 Severity = Literal["warning", "error", "critical"]
@@ -137,12 +140,18 @@ def _json_object(
 
 
 def _json_value(value: JSONValue, path: str, non_finite_values: dict[str, JSONValue]) -> JSONValue:
+    if isinstance(value, torch.Tensor):
+        return _json_value(value.detach().cpu().tolist(), path, non_finite_values)
+    if isinstance(value, np.floating):
+        return _json_value(float(value), path, non_finite_values)
+    if isinstance(value, (np.ndarray, np.generic)):
+        return _json_value(value.tolist(), path, non_finite_values)
     if isinstance(value, float) and not math.isfinite(value):
         non_finite_values[path] = str(value)
         return None
     if isinstance(value, dict):
         return _json_object(value, path, non_finite_values)
-    if isinstance(value, list):
+    if isinstance(value, (list, tuple)):
         return [
             _json_value(item, f"{path}/{index}", non_finite_values)
             for index, item in enumerate(value)

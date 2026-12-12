@@ -499,3 +499,7 @@ python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
 The [API reference](docs/api_reference.md) describes the loss, gradient, ranked-sample, and benchmark views and the saved digit-run bisection workflow. The [Day 7 report](docs/day7_report.md) describes calibration, CPU benchmark coverage, precision and recall, and known limits. In the fresh held-out matrix V5 improved recall to 96.9%, with 86.1% stopping precision and two premature clean stops.
+
+## Day 9 evaluation
+
+The held-out CPU benchmark compares V1, V2, V3, and V5 on MLP and CNN models. The verified Kaggle Tesla T4 campaign compares V3 and V5 and adds a ResNet-18 evaluation. V3 remains the stable default, and V5 remains experimental opt-in. [Final evaluation](docs/day9_report.md) · [CPU results](docs/results/day9_cpu_benchmark.md) · [Verified GPU results](docs/results/day9/gpu/README.md) · [Kaggle instructions](docs/day9_kaggle_instructions.md)

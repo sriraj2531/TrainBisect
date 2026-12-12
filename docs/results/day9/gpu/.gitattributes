@@ -1,0 +1,4 @@
+# Preserve the LF bytes covered by the original Kaggle archive checksums.
+*.json text eol=lf
+*.csv text eol=lf
+gpu_evaluation_report.md text eol=lf

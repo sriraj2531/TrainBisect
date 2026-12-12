@@ -1,0 +1,16 @@
+{
+  "started_at": "2026-12-12T07:04:41+00:00",
+  "dataset": "mnist-train",
+  "dataset_root": "/kaggle/working/mnist",
+  "download_enabled": true,
+  "status": "completed",
+  "dataset_sha256": "d18cfd466eb143ac1097fde604dba9eec4116885869d04cc648b510949f9e88c",
+  "dataset_examples": 60000,
+  "split": "train",
+  "finished_at": "2026-12-12T07:14:36+00:00",
+  "attempted": 306,
+  "counts": {
+    "completed": 306
+  },
+  "missing": 0
+}

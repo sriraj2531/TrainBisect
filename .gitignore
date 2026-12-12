@@ -11,6 +11,7 @@ __pycache__/
 # Dataset and generated runs
 data/
 runs/
+artifacts/day9_kaggle/
 run-*/
 
 # Model checkpoints

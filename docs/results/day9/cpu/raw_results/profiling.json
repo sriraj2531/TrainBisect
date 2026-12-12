@@ -1,0 +1,358 @@
+[
+  {
+    "architecture": "mlp",
+    "mode": "monitor",
+    "seed": 10547,
+    "profiling_total_seconds": 0.12143380000000009,
+    "selected_calls": [
+      {
+        "module": "monitor.py",
+        "function": "_parameter_metrics",
+        "calls": 144,
+        "exclusive_seconds": 0.0005269000000000001,
+        "cumulative_seconds": 0.0421144
+      },
+      {
+        "module": "monitor.py",
+        "function": "tensor_norm_and_flags",
+        "calls": 288,
+        "exclusive_seconds": 0.0017337000000000001,
+        "cumulative_seconds": 0.0415159
+      },
+      {
+        "module": "monitor.py",
+        "function": "_capture_activation",
+        "calls": 168,
+        "exclusive_seconds": 0.0006093,
+        "cumulative_seconds": 0.0140949
+      }
+    ]
+  },
+  {
+    "architecture": "mlp",
+    "mode": "v3",
+    "seed": 10547,
+    "profiling_total_seconds": 0.2202616999999999,
+    "selected_calls": [
+      {
+        "module": "replay.py",
+        "function": "observe_batch",
+        "calls": 24,
+        "exclusive_seconds": 0.0005024000000000001,
+        "cumulative_seconds": 0.09095370000000001
+      },
+      {
+        "module": "monitor.py",
+        "function": "_parameter_metrics",
+        "calls": 144,
+        "exclusive_seconds": 0.0005271000000000001,
+        "cumulative_seconds": 0.0409319
+      },
+      {
+        "module": "monitor.py",
+        "function": "tensor_norm_and_flags",
+        "calls": 288,
+        "exclusive_seconds": 0.0016634000000000002,
+        "cumulative_seconds": 0.040326400000000005
+      },
+      {
+        "module": "session.py",
+        "function": "_write_json",
+        "calls": 11,
+        "exclusive_seconds": 0.00027,
+        "cumulative_seconds": 0.0181738
+      },
+      {
+        "module": "monitor.py",
+        "function": "_capture_activation",
+        "calls": 168,
+        "exclusive_seconds": 0.0006602,
+        "cumulative_seconds": 0.014906500000000001
+      },
+      {
+        "module": "anomaly_detector.py",
+        "function": "detect",
+        "calls": 24,
+        "exclusive_seconds": 0.00042970000000000004,
+        "cumulative_seconds": 0.0072843000000000005
+      },
+      {
+        "module": "adaptive_detection.py",
+        "function": "detect",
+        "calls": 24,
+        "exclusive_seconds": 0.0005908,
+        "cumulative_seconds": 0.005430900000000001
+      },
+      {
+        "module": "signals.py",
+        "function": "summarize_inputs",
+        "calls": 24,
+        "exclusive_seconds": 0.0004306,
+        "cumulative_seconds": 0.0049752
+      },
+      {
+        "module": "signals.py",
+        "function": "summarize_sample_losses",
+        "calls": 24,
+        "exclusive_seconds": 8.520000000000001e-05,
+        "cumulative_seconds": 0.00031800000000000003
+      }
+    ]
+  },
+  {
+    "architecture": "mlp",
+    "mode": "v5",
+    "seed": 10547,
+    "profiling_total_seconds": 0.22656729999999994,
+    "selected_calls": [
+      {
+        "module": "replay.py",
+        "function": "observe_batch",
+        "calls": 24,
+        "exclusive_seconds": 0.0006263,
+        "cumulative_seconds": 0.10098320000000001
+      },
+      {
+        "module": "monitor.py",
+        "function": "_parameter_metrics",
+        "calls": 144,
+        "exclusive_seconds": 0.0006186000000000001,
+        "cumulative_seconds": 0.045071
+      },
+      {
+        "module": "monitor.py",
+        "function": "tensor_norm_and_flags",
+        "calls": 288,
+        "exclusive_seconds": 0.0019242,
+        "cumulative_seconds": 0.044372100000000005
+      },
+      {
+        "module": "session.py",
+        "function": "_write_json",
+        "calls": 11,
+        "exclusive_seconds": 0.00025330000000000003,
+        "cumulative_seconds": 0.0185799
+      },
+      {
+        "module": "monitor.py",
+        "function": "_capture_activation",
+        "calls": 168,
+        "exclusive_seconds": 0.0006636000000000001,
+        "cumulative_seconds": 0.0141826
+      },
+      {
+        "module": "anomaly_detector.py",
+        "function": "detect",
+        "calls": 24,
+        "exclusive_seconds": 0.0004662,
+        "cumulative_seconds": 0.008666
+      },
+      {
+        "module": "adaptive_detection.py",
+        "function": "detect",
+        "calls": 24,
+        "exclusive_seconds": 0.0006352,
+        "cumulative_seconds": 0.0054273
+      },
+      {
+        "module": "signals.py",
+        "function": "summarize_inputs",
+        "calls": 24,
+        "exclusive_seconds": 0.00047220000000000004,
+        "cumulative_seconds": 0.0044919
+      },
+      {
+        "module": "provenance.py",
+        "function": "detect",
+        "calls": 24,
+        "exclusive_seconds": 5.47e-05,
+        "cumulative_seconds": 0.0012047000000000002
+      },
+      {
+        "module": "signals.py",
+        "function": "summarize_sample_losses",
+        "calls": 24,
+        "exclusive_seconds": 8.520000000000001e-05,
+        "cumulative_seconds": 0.00032950000000000004
+      }
+    ]
+  },
+  {
+    "architecture": "cnn",
+    "mode": "monitor",
+    "seed": 10547,
+    "profiling_total_seconds": 0.11610280000000006,
+    "selected_calls": [
+      {
+        "module": "monitor.py",
+        "function": "_capture_activation",
+        "calls": 192,
+        "exclusive_seconds": 0.0007864,
+        "cumulative_seconds": 0.0489635
+      },
+      {
+        "module": "monitor.py",
+        "function": "_parameter_metrics",
+        "calls": 144,
+        "exclusive_seconds": 0.0004847,
+        "cumulative_seconds": 0.0144282
+      },
+      {
+        "module": "monitor.py",
+        "function": "tensor_norm_and_flags",
+        "calls": 288,
+        "exclusive_seconds": 0.001708,
+        "cumulative_seconds": 0.013877500000000001
+      }
+    ]
+  },
+  {
+    "architecture": "cnn",
+    "mode": "v3",
+    "seed": 10547,
+    "profiling_total_seconds": 0.2494351000000003,
+    "selected_calls": [
+      {
+        "module": "replay.py",
+        "function": "observe_batch",
+        "calls": 24,
+        "exclusive_seconds": 0.0005214,
+        "cumulative_seconds": 0.1231555
+      },
+      {
+        "module": "monitor.py",
+        "function": "_capture_activation",
+        "calls": 192,
+        "exclusive_seconds": 0.000785,
+        "cumulative_seconds": 0.0495752
+      },
+      {
+        "module": "session.py",
+        "function": "_write_json",
+        "calls": 11,
+        "exclusive_seconds": 0.00021960000000000003,
+        "cumulative_seconds": 0.023698700000000003
+      },
+      {
+        "module": "monitor.py",
+        "function": "_parameter_metrics",
+        "calls": 144,
+        "exclusive_seconds": 0.0012647000000000001,
+        "cumulative_seconds": 0.016235700000000002
+      },
+      {
+        "module": "monitor.py",
+        "function": "tensor_norm_and_flags",
+        "calls": 288,
+        "exclusive_seconds": 0.0017237,
+        "cumulative_seconds": 0.014890500000000001
+      },
+      {
+        "module": "anomaly_detector.py",
+        "function": "detect",
+        "calls": 24,
+        "exclusive_seconds": 0.00040290000000000004,
+        "cumulative_seconds": 0.0076061
+      },
+      {
+        "module": "adaptive_detection.py",
+        "function": "detect",
+        "calls": 24,
+        "exclusive_seconds": 0.0006578,
+        "cumulative_seconds": 0.0055747
+      },
+      {
+        "module": "signals.py",
+        "function": "summarize_inputs",
+        "calls": 24,
+        "exclusive_seconds": 0.0005792,
+        "cumulative_seconds": 0.004645300000000001
+      },
+      {
+        "module": "signals.py",
+        "function": "summarize_sample_losses",
+        "calls": 24,
+        "exclusive_seconds": 8.38e-05,
+        "cumulative_seconds": 0.00032730000000000004
+      }
+    ]
+  },
+  {
+    "architecture": "cnn",
+    "mode": "v5",
+    "seed": 10547,
+    "profiling_total_seconds": 0.32795449999999954,
+    "selected_calls": [
+      {
+        "module": "replay.py",
+        "function": "observe_batch",
+        "calls": 24,
+        "exclusive_seconds": 0.000934,
+        "cumulative_seconds": 0.16986210000000002
+      },
+      {
+        "module": "monitor.py",
+        "function": "_capture_activation",
+        "calls": 192,
+        "exclusive_seconds": 0.0012847000000000002,
+        "cumulative_seconds": 0.0604762
+      },
+      {
+        "module": "session.py",
+        "function": "_write_json",
+        "calls": 11,
+        "exclusive_seconds": 0.0002752,
+        "cumulative_seconds": 0.029697900000000003
+      },
+      {
+        "module": "monitor.py",
+        "function": "_parameter_metrics",
+        "calls": 144,
+        "exclusive_seconds": 0.0006671,
+        "cumulative_seconds": 0.0191308
+      },
+      {
+        "module": "monitor.py",
+        "function": "tensor_norm_and_flags",
+        "calls": 288,
+        "exclusive_seconds": 0.0020811000000000002,
+        "cumulative_seconds": 0.0183617
+      },
+      {
+        "module": "anomaly_detector.py",
+        "function": "detect",
+        "calls": 24,
+        "exclusive_seconds": 0.0007502,
+        "cumulative_seconds": 0.0108987
+      },
+      {
+        "module": "adaptive_detection.py",
+        "function": "detect",
+        "calls": 24,
+        "exclusive_seconds": 0.0007958,
+        "cumulative_seconds": 0.0062531
+      },
+      {
+        "module": "signals.py",
+        "function": "summarize_inputs",
+        "calls": 24,
+        "exclusive_seconds": 0.0006528,
+        "cumulative_seconds": 0.0054868
+      },
+      {
+        "module": "provenance.py",
+        "function": "detect",
+        "calls": 24,
+        "exclusive_seconds": 6.88e-05,
+        "cumulative_seconds": 0.001706
+      },
+      {
+        "module": "signals.py",
+        "function": "summarize_sample_losses",
+        "calls": 24,
+        "exclusive_seconds": 0.0001264,
+        "cumulative_seconds": 0.0005217
+      }
+    ]
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "started_at": "2026-12-12T06:40:20+00:00",
+  "dataset": "mnist-train",
+  "dataset_root": "data",
+  "download_enabled": false,
+  "status": "completed",
+  "dataset_sha256": "d18cfd466eb143ac1097fde604dba9eec4116885869d04cc648b510949f9e88c",
+  "dataset_examples": 60000,
+  "split": "train",
+  "finished_at": "2026-12-12T06:45:51+00:00",
+  "attempted": 800,
+  "counts": {
+    "completed": 800
+  },
+  "missing": 0
+}

@@ -15,7 +15,7 @@ from torch import nn
 
 from experiments.day9_benchmark import (
     Case, TrackedCheckpoints, append_record, configure_device, git_source, json_read, make_config,
-    make_context, make_plan, now, read_records, seed_all, write_json,
+    make_context, make_plan, now, read_journal, seed_all, write_json,
 )
 from trainbisect import ReplayBatch, TrainBisect
 from trainbisect.anomaly_detector import AnomalyDetector
@@ -141,7 +141,7 @@ def pending_ids(config):
 def run_performance(output, config, data_root, *, dataset):
     output = Path(output)
     path = output / "performance_raw.jsonl"
-    rows = read_records(path)
+    rows = read_journal(path)
     present = {row["experiment_id"] for row in rows}
     work = output / "work"
     work.mkdir(exist_ok=True)
@@ -215,7 +215,7 @@ def replay_measurement(method, case, config, plan, checkpoint_dir, steps):
 def run_replay(output, config, data_root, *, dataset):
     output = Path(output)
     path = output / "replay_raw.jsonl"
-    rows = read_records(path)
+    rows = read_journal(path)
     present = {row["experiment_id"] for row in rows}
     work = output / "work"
     work.mkdir(exist_ok=True)
@@ -238,7 +238,8 @@ def run_replay(output, config, data_root, *, dataset):
                             seed_all(case.seed)
                             context = make_context(case, config, plan)
                             with TrainBisect(context.model, context.optimizer, context.loss_fn, detector=context.detector,
-                                             run_dir=directory, checkpoint_interval=config["checkpoint_interval"],
+                                             run_dir=directory, run_id=context.run_id,
+                                             checkpoint_interval=config["checkpoint_interval"],
                                              failure_policy=lambda _: False) as live:
                                 for healthy_step in range(1, step):
                                     context.adapter.before_step(healthy_step, context.optimizer)

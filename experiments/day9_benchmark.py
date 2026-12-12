@@ -14,7 +14,7 @@ import platform
 import random
 import subprocess
 from tempfile import TemporaryDirectory
-from time import perf_counter
+from time import perf_counter, sleep
 
 import numpy as np
 import torch
@@ -65,11 +65,32 @@ def read_records(path):
 
 
 def append_record(path, row):
-    # Atomically replace the JSONL after each case so an interruption leaves a usable journal.
-    temporary = path.with_suffix(".jsonl.tmp")
-    previous = path.read_bytes() if path.exists() else b""
-    temporary.write_bytes(previous + (json.dumps(row, allow_nan=False, separators=(",", ":")) + "\n").encode("utf-8"))
-    temporary.replace(path)
+    payload = (json.dumps(row, allow_nan=False, separators=(",", ":")) + "\n").encode("utf-8")
+    for attempt in range(5):
+        try:
+            stream = path.open("ab")
+            break
+        except PermissionError:
+            if attempt == 4:
+                raise
+            sleep(0.05 * 2**attempt)
+    with stream:
+        stream.write(payload)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def read_journal(path):
+    """Resume a single-writer journal after discarding only an unterminated tail."""
+    if path.exists():
+        with path.open("r+b") as stream:
+            stream.seek(0, os.SEEK_END)
+            if stream.tell():
+                stream.seek(-1, os.SEEK_END)
+                if stream.read(1) != b"\n":
+                    stream.seek(0)
+                    stream.truncate(stream.read().rfind(b"\n") + 1)
+    return read_records(path)
 
 
 def seed_all(seed):
@@ -532,7 +553,7 @@ def run_campaign(output, config, source, data_root, *, download=False):
     output, data_root = Path(output), Path(data_root)
     cases = initialize(output, config, source, data_root, download)
     raw = output / "raw_results.jsonl"
-    records = read_records(raw)
+    records = read_journal(raw)
     completed = {row["experiment_id"] for row in records}
     healthy = {}
     perturbed = {}

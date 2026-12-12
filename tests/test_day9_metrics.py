@@ -3,12 +3,15 @@
 from dataclasses import asdict
 from hashlib import sha256
 import json
+from types import SimpleNamespace
 import zipfile
 
 import pytest
+import torch
 
-from experiments.day9_benchmark import make_config, plan_cases
+from experiments.day9_benchmark import append_record, make_config, plan_cases, read_journal
 from experiments.day9_metrics import detection_metrics, diagnosis_metrics, localization_metrics, sample_metrics, summarize
+from experiments.day9_performance import run_replay
 from experiments.day9_results import METADATA_FILES, RAW_FILES, TABLES, compute_summary, csv_text
 from experiments.day9_verify_gpu_results import DEVICE_CHECKS, verify_archive
 
@@ -105,6 +108,31 @@ def test_held_out_plan_has_paired_seeds_and_unavailable_mode_recorded():
     assert set(make_config(mode="smoke")["seeds"]).isdisjoint(config["seeds"])
     assert all(set(case.detector for case in cases if case.seed == seed) == set(config["detectors"])
                for seed in config["seeds"])
+
+
+def test_journal_resumes_after_an_unterminated_write(tmp_path):
+    journal = tmp_path / "raw.jsonl"
+    append_record(journal, {"experiment_id": "first"})
+    with journal.open("ab") as stream:
+        stream.write(b'{"experiment_id":')
+    assert read_journal(journal) == [{"experiment_id": "first"}]
+    append_record(journal, {"experiment_id": "second"})
+    assert read_journal(journal) == [{"experiment_id": "first"}, {"experiment_id": "second"}]
+
+
+def test_replay_methods_use_the_same_checkpoint_run_identity(tmp_path):
+    config = make_config(mode="smoke", overrides={"models": ["mlp"]})
+    dataset = SimpleNamespace(data=torch.zeros(16, 28, 28, dtype=torch.uint8), targets=torch.arange(16) % 10)
+    class Dataset:
+        data, targets = dataset.data, dataset.targets
+
+        def __len__(self):
+            return len(self.targets)
+
+    rows = run_replay(tmp_path, config, tmp_path, dataset=Dataset())
+    assert len(rows) == 3
+    assert all(row["status"] == "completed" and row["boundary_correct"] for row in rows)
+    assert {row["boundary"] for row in rows} == {7}
 
 
 def fixture_archive(path, *, altered=None, duplicate_trial=False):

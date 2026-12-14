@@ -1,0 +1,2 @@
+# Preserve the exact notebook bytes recorded by the Day 10 validation.
+day10_gpu_baseline.ipynb -text whitespace=cr-at-eol

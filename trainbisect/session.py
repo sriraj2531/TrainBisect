@@ -13,7 +13,7 @@ from typing import Self
 
 import torch
 from torch import Tensor, nn
-
+from .instrumented_replay import InstrumentedReplayEngine
 from .anomaly_detector import AnomalyDetector, DetectorConfig
 from .checkpoint import CheckpointManager
 from .counterfactual import CounterfactualConfig
@@ -371,7 +371,7 @@ class TrainBisect:
 
                 return context
 
-            self._replay = ReplayEngine(
+            self._replay = InstrumentedReplayEngine(
                 self.checkpoints,
                 isolated_context,
                 failure_policy=self._policy,

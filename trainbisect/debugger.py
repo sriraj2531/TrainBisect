@@ -5,7 +5,7 @@ from dataclasses import replace
 import logging
 
 from .bisect import BisectionEngine, BisectionResult, ProbeResult
-
+from .measured_localization import measure_localization
 from .counterfactual import (
     CounterfactualAnalyzer,
     CounterfactualConfig,
@@ -130,37 +130,35 @@ def investigate_failure(
     replay_cost_model: ReplayCostModel | None = None,
     checkpoint_interval: int = 25,
 ) -> DiagnosticReport:
+
     """Localize and investigate a reproducible training failure."""
 
     step = observed.metrics.step
 
     strategy = ReplayStrategy(replay_strategy)
 
-    # Preserve the original binary strategy and
-    # existing diagnostic report behavior.
-    if strategy == ReplayStrategy.BINARY:
-
-        localization, status, note = _localize_binary(
-            replay,
-            observed,
-            progress,
+    cost_model = (
+        replay_cost_model
+        if replay_cost_model is not None
+        else ReplayCostModel(
+            restore_ms=8.0,
+            step_ms=1.0,
         )
+    )
 
-    else:
+    def execute_localization():
 
-        # Automatic and sequential localization
-        # perform an anchored verification scan.
-        if progress is not None:
-            progress("verifying_replay")
+        if strategy == ReplayStrategy.BINARY:
 
-        cost_model = (
-            replay_cost_model
-            if replay_cost_model is not None
-            else ReplayCostModel(
-                restore_ms=8.0,
-                step_ms=1.0,
+            return _localize_binary(
+                replay,
+                observed,
+                progress,
             )
-        )
+
+        if progress is not None:
+
+            progress("verifying_replay")
 
         result = localize_verified(
             replay,
@@ -170,24 +168,57 @@ def investigate_failure(
             strategy=strategy,
         )
 
-        localization = result.localization
-
-        status = result.status
-
-        note = result.note
-
-    # Never publish an unverified failure boundary.
-    if status != "verified":
-
-        return _unverified(
-            observed,
-            localization,
-            status,
-            note or "Replay verification was unsuccessful.",
+        return (
+            result.localization,
+            result.status,
+            result.note,
         )
 
-    # Verify that the restored failing batch
-    # reproduces the original training evidence.
+    measured = measure_localization(
+        replay,
+        step,
+        execute_localization,
+        strategy=strategy,
+        cost_model=cost_model,
+        checkpoint_interval=checkpoint_interval,
+    )
+
+    localization = measured.localization
+
+    def attach_performance(report):
+
+        if measured.performance is not None:
+
+            verified = (
+                report.localization_status == "verified"
+                and report.localization.failure_found
+            )
+
+            report.replay_performance = replace(
+                measured.performance,
+                verified=verified,
+                status=report.localization_status,
+                note=(
+                    None
+                    if verified
+                    else report.localization_note
+                ),
+            )
+
+        return report
+
+    if measured.status != "verified":
+
+        return attach_performance(
+            _unverified(
+                observed,
+                localization,
+                measured.status,
+                measured.note
+                or "Replay verification was unsuccessful.",
+            )
+        )
+
     try:
 
         with replay.prepare_step(step) as prepared:
@@ -208,12 +239,14 @@ def investigate_failure(
                 ]
             ):
 
-                return _unverified(
-                    observed,
-                    localization,
-                    "inconsistent_replay",
-                    "The restored batch did not reproduce "
-                    "the recorded metrics and anomaly reports.",
+                return attach_performance(
+                    _unverified(
+                        observed,
+                        localization,
+                        "inconsistent_replay",
+                        "The restored batch did not reproduce "
+                        "the recorded metrics and anomaly reports.",
+                    )
                 )
 
             report = DiagnosticReport(
@@ -223,10 +256,12 @@ def investigate_failure(
                 localization_status="verified",
             )
 
+            attach_performance(report)
+
             if progress is not None:
+
                 progress("root_cause")
 
-            # Perform per-sample root-cause analysis.
             try:
 
                 root_cause = RootCauseAnalyzer(
@@ -272,7 +307,6 @@ def investigate_failure(
 
             report.root_cause = root_cause
 
-            # Perform counterfactual sample-removal analysis.
             try:
 
                 root_cause.counterfactual_results = (
@@ -324,12 +358,45 @@ def investigate_failure(
 
     except ReplayBoundaryError as error:
 
-        return _unverified(
+        status = "inconsistent_replay"
+        note = str(error)
+
+    except ReplayBudgetExceeded as error:
+
+        status = "replay_budget_exhausted"
+        note = str(error)
+
+    except FileNotFoundError:
+
+        status = "unavailable"
+
+        note = (
+            "A checkpoint or replay input "
+            "was unavailable."
+        )
+
+    except Exception:
+
+        logging.getLogger(__name__).exception(
+            "Restored batch investigation failed at step %s",
+            step,
+        )
+
+        status = "investigation_error"
+
+        note = (
+            "Investigation failed. "
+            "See the training log for details."
+        )
+
+    return attach_performance(
+        _unverified(
             observed,
             localization,
-            "inconsistent_replay",
-            str(error),
+            status,
+            note,
         )
+    )
 
 
 def diagnose_stop(

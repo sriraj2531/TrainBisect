@@ -12,6 +12,7 @@ __pycache__/
 data/
 runs/
 artifacts/day9_kaggle/
+artifacts/day10_kaggle/
 run-*/
 
 # Model checkpoints

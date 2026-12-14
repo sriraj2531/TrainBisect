@@ -39,8 +39,9 @@ hooks in this frozen implementation. The backward scope measures PyTorch autogra
 The operator counts include all profiled activity. An aten::item event is a scalar extraction
 on CPU and should be correlated with transfer and runtime synchronization events in a CUDA trace.
 The frozen norm and activation paths convert tensors to FP64 and materialize scalar values
-repeatedly. Parameter and activation collection are the initial optimization targets. Examine
-CUDA traces before deciding how to group transfers or change accumulation precision.
+repeatedly. Parameter and activation collection are the initial optimization targets.
+The verified CUDA traces show scalar-transfer and runtime synchronization counts for each model.
+[Verified GPU baseline](day10/gpu/baseline/README.md)
 
 The differential fixture also exposed finite-input overflow in the frozen FP64 reference. The norm
 of [1e300, 1e300] was serialized with an infinity marker even though both inputs and the
@@ -51,4 +52,4 @@ correctness case for the optimization phase.
 [Operator counts](day10/cpu/profiler_counts.csv) · [Trace hashes](day10/cpu/run_checksums.json).
 Full Chrome traces and their ZIP are in the local runs/day10-cpu-baseline directory and its
 adjacent results ZIP. Profiler result files use different units from the timing tables. The
-archive scope contains complete CPU captures. Day 10 CUDA counts remain pending.
+archive scope contains complete CPU captures. [Day 10 CUDA operator counts](day10/gpu/baseline/profiler_counts.csv)

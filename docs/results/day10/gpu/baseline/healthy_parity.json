@@ -1,0 +1,110 @@
+[
+  {
+    "architecture": "mlp",
+    "rep": 0,
+    "matches": true,
+    "state_sha256_by_mode": {
+      "pytorch": "8c54d6adfc6095d25ab4829a4bd1945300a016a8cdb287e208e1dfb84cae1a9c",
+      "activation_hooks": "8c54d6adfc6095d25ab4829a4bd1945300a016a8cdb287e208e1dfb84cae1a9c",
+      "monitor": "8c54d6adfc6095d25ab4829a4bd1945300a016a8cdb287e208e1dfb84cae1a9c",
+      "observer_v3": "8c54d6adfc6095d25ab4829a4bd1945300a016a8cdb287e208e1dfb84cae1a9c",
+      "frozen_v3": "8c54d6adfc6095d25ab4829a4bd1945300a016a8cdb287e208e1dfb84cae1a9c"
+    }
+  },
+  {
+    "architecture": "mlp",
+    "rep": 1,
+    "matches": true,
+    "state_sha256_by_mode": {
+      "activation_hooks": "0dd5735369fe41cf20276abbe37d8d93ce6cc3b6df923fc8d5021cb303f3e69e",
+      "monitor": "0dd5735369fe41cf20276abbe37d8d93ce6cc3b6df923fc8d5021cb303f3e69e",
+      "observer_v3": "0dd5735369fe41cf20276abbe37d8d93ce6cc3b6df923fc8d5021cb303f3e69e",
+      "frozen_v3": "0dd5735369fe41cf20276abbe37d8d93ce6cc3b6df923fc8d5021cb303f3e69e",
+      "pytorch": "0dd5735369fe41cf20276abbe37d8d93ce6cc3b6df923fc8d5021cb303f3e69e"
+    }
+  },
+  {
+    "architecture": "mlp",
+    "rep": 2,
+    "matches": true,
+    "state_sha256_by_mode": {
+      "monitor": "a4ef68ab1d1d85da4c3d9a7b1dd37f2a0868a7ed4f7c183465182c2724a65bfb",
+      "observer_v3": "a4ef68ab1d1d85da4c3d9a7b1dd37f2a0868a7ed4f7c183465182c2724a65bfb",
+      "frozen_v3": "a4ef68ab1d1d85da4c3d9a7b1dd37f2a0868a7ed4f7c183465182c2724a65bfb",
+      "pytorch": "a4ef68ab1d1d85da4c3d9a7b1dd37f2a0868a7ed4f7c183465182c2724a65bfb",
+      "activation_hooks": "a4ef68ab1d1d85da4c3d9a7b1dd37f2a0868a7ed4f7c183465182c2724a65bfb"
+    }
+  },
+  {
+    "architecture": "cnn",
+    "rep": 0,
+    "matches": true,
+    "state_sha256_by_mode": {
+      "pytorch": "da60c378a08c35a392d355162d018586f0ae8e694a4f5a4fa129b3328c0f6ad6",
+      "activation_hooks": "da60c378a08c35a392d355162d018586f0ae8e694a4f5a4fa129b3328c0f6ad6",
+      "monitor": "da60c378a08c35a392d355162d018586f0ae8e694a4f5a4fa129b3328c0f6ad6",
+      "observer_v3": "da60c378a08c35a392d355162d018586f0ae8e694a4f5a4fa129b3328c0f6ad6",
+      "frozen_v3": "da60c378a08c35a392d355162d018586f0ae8e694a4f5a4fa129b3328c0f6ad6"
+    }
+  },
+  {
+    "architecture": "cnn",
+    "rep": 1,
+    "matches": true,
+    "state_sha256_by_mode": {
+      "activation_hooks": "43dbffe53b245d3c2da2e07eb2559eda84d082cf4325bb09c7b1bb86a96f4d70",
+      "monitor": "43dbffe53b245d3c2da2e07eb2559eda84d082cf4325bb09c7b1bb86a96f4d70",
+      "observer_v3": "43dbffe53b245d3c2da2e07eb2559eda84d082cf4325bb09c7b1bb86a96f4d70",
+      "frozen_v3": "43dbffe53b245d3c2da2e07eb2559eda84d082cf4325bb09c7b1bb86a96f4d70",
+      "pytorch": "43dbffe53b245d3c2da2e07eb2559eda84d082cf4325bb09c7b1bb86a96f4d70"
+    }
+  },
+  {
+    "architecture": "cnn",
+    "rep": 2,
+    "matches": true,
+    "state_sha256_by_mode": {
+      "monitor": "409efc42541b2392ddc02b9cdd601ffa757ffab5f32bb4de62654062ad73ff87",
+      "observer_v3": "409efc42541b2392ddc02b9cdd601ffa757ffab5f32bb4de62654062ad73ff87",
+      "frozen_v3": "409efc42541b2392ddc02b9cdd601ffa757ffab5f32bb4de62654062ad73ff87",
+      "pytorch": "409efc42541b2392ddc02b9cdd601ffa757ffab5f32bb4de62654062ad73ff87",
+      "activation_hooks": "409efc42541b2392ddc02b9cdd601ffa757ffab5f32bb4de62654062ad73ff87"
+    }
+  },
+  {
+    "architecture": "resnet18",
+    "rep": 0,
+    "matches": true,
+    "state_sha256_by_mode": {
+      "pytorch": "c80c2b3975061e51878c480580e74426add593ca031b2e8d93ae894d550486a6",
+      "activation_hooks": "c80c2b3975061e51878c480580e74426add593ca031b2e8d93ae894d550486a6",
+      "monitor": "c80c2b3975061e51878c480580e74426add593ca031b2e8d93ae894d550486a6",
+      "observer_v3": "c80c2b3975061e51878c480580e74426add593ca031b2e8d93ae894d550486a6",
+      "frozen_v3": "c80c2b3975061e51878c480580e74426add593ca031b2e8d93ae894d550486a6"
+    }
+  },
+  {
+    "architecture": "resnet18",
+    "rep": 1,
+    "matches": true,
+    "state_sha256_by_mode": {
+      "activation_hooks": "3c5c28ef0d79a2c002cb8aacebe77e21e2deb0e9a375bfd77a7b66881b155b66",
+      "monitor": "3c5c28ef0d79a2c002cb8aacebe77e21e2deb0e9a375bfd77a7b66881b155b66",
+      "observer_v3": "3c5c28ef0d79a2c002cb8aacebe77e21e2deb0e9a375bfd77a7b66881b155b66",
+      "frozen_v3": "3c5c28ef0d79a2c002cb8aacebe77e21e2deb0e9a375bfd77a7b66881b155b66",
+      "pytorch": "3c5c28ef0d79a2c002cb8aacebe77e21e2deb0e9a375bfd77a7b66881b155b66"
+    }
+  },
+  {
+    "architecture": "resnet18",
+    "rep": 2,
+    "matches": true,
+    "state_sha256_by_mode": {
+      "monitor": "6794ea9ae6ae8b47d7076814153cc19c6ad576cdb975eb07506b01029a7f631a",
+      "observer_v3": "6794ea9ae6ae8b47d7076814153cc19c6ad576cdb975eb07506b01029a7f631a",
+      "frozen_v3": "6794ea9ae6ae8b47d7076814153cc19c6ad576cdb975eb07506b01029a7f631a",
+      "pytorch": "6794ea9ae6ae8b47d7076814153cc19c6ad576cdb975eb07506b01029a7f631a",
+      "activation_hooks": "6794ea9ae6ae8b47d7076814153cc19c6ad576cdb975eb07506b01029a7f631a"
+    }
+  }
+]

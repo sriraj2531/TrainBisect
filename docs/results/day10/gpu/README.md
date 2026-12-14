@@ -1,8 +1,8 @@
 # Day 10 Kaggle baseline handoff
 
-The baseline notebook is ready for a Tesla T4 run. GPU profiling and verification are pending.
-The notebook compares frozen Day 9 with bare PyTorch and three component arms. Its default plan
-covers 45 unprofiled timing runs and 15 independent CPU/CUDA traces on MLP, CNN, and ResNet-18.
+The frozen baseline was executed on a Colab Tesla T4 and verified from the returned archive.
+The run includes 45 timing trials and 15 independent CPU/CUDA traces on MLP, CNN and ResNet-18.
+[Verified run and raw results](baseline/README.md)
 
 ## Run the notebook
 
@@ -38,6 +38,3 @@ The offline bundle includes the exact prior Day 9 Git archive and the two profil
 from commit 823a35dc695685ad0187d06fa02cd9eedfdaa585. Its SHA-256 is
 35e794c644c4811c002a8d68803341cd90a5be2f98e2bba1caf505e4c042216f. The notebook verifies it before
 using either source. Python with CUDA PyTorch, compatible Torchvision, and psutil are required.
-
-After the handoff, Member 1 will check the executed notebook, CUDA kernel and runtime-event coverage,
-run metadata and output hashes, and recompute the timings before choosing GPU-specific changes.

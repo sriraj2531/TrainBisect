@@ -1,9 +1,9 @@
 """Public training-loop integration for PyTorch users."""
 
 from collections import deque
-from collections.abc import Callable, Sequence
-from contextlib import ExitStack
-from copy import deepcopy
+from collections.abc import Callable, Iterator, Sequence
+from concurrent.futures import Future
+from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, dataclass
 import json
 from pathlib import Path
@@ -13,21 +13,45 @@ from typing import Self
 
 import torch
 from torch import Tensor, nn
-
+from .instrumented_replay import InstrumentedReplayEngine
 from .anomaly_detector import AnomalyDetector, DetectorConfig
-from .checkpoint import CheckpointManager
+from .checkpoint import CheckpointBudgetError, CheckpointManager
+from .checkpoint_schedule import AdaptiveCheckpointConfig
 from .counterfactual import CounterfactualConfig
 from .debugger import diagnose_stop
 from .monitor import TrainingMonitor
-from .replay import FailurePolicy, ReplayBatch, ReplayContext, ReplayEngine, is_failure, observe_batch
+
+from .replay import (
+    FailurePolicy,
+    ReplayBatch,
+    ReplayBoundaryError,
+    ReplayContext,
+    ReplayEngine,
+    ReplayStep,
+    StepObservation,
+    StepObserver,
+    is_failure,
+    observe_batch,
+    run_training_attempt,
+)
+from .replay_factory import cpu_replay_factory
+from .replay_fidelity import ReplayFidelityResult, self_test_replay
+from .replay_provenance import fingerprint_replay_context
+
+from .replay_strategy import (
+    ReplayCostModel,
+    ReplayStrategy,
+)
+
 from .report import DiagnosticReport
 from .root_cause import RootCauseConfig
 from .schemas import AnomalyReport, TrainingMetrics
+from .training_state import TrainingState
 
 
 @dataclass(frozen=True)
 class TrainingStep:
-    """Observed training attempt and the decision taken for its update."""
+    """Observed training attempt and its update decision."""
 
     metrics: TrainingMetrics
     anomalies: list[AnomalyReport]
@@ -37,25 +61,45 @@ class TrainingStep:
 
 @dataclass(frozen=True)
 class _BatchSource:
-    reader: Callable[[int], ReplayBatch]
-    schedule: Callable[[int, torch.optim.Optimizer], None] | None
+
+    reader: Callable[[int], ReplayBatch] | None
+
+    schedule: Callable[
+        [int, torch.optim.Optimizer], None
+    ] | None
 
     def batch_at(self, step: int) -> ReplayBatch:
+        if self.reader is None:
+            raise RuntimeError("Live training has no replay batch source")
         return self.reader(step)
 
-    def before_step(self, step: int, optimizer: torch.optim.Optimizer) -> None:
+    def before_step(
+        self,
+        step: int,
+        optimizer: torch.optim.Optimizer,
+    ) -> None:
+
         if self.schedule is not None:
             self.schedule(step, optimizer)
 
 
-class TrainBisect:
-    """Monitor and update one PyTorch model, with optional deterministic replay.
+def _training_component_ids(state: TrainingState) -> set[int]:
+    return {
+        id(component)
+        for component in (state.scaler, state.sampler, *state.generators.values(), *state.custom.values())
+        if component is not None
+    }
 
-    Use as a context manager and call step once per optimizer attempt. The
-    optional replay_batch callback reconstructs inputs, targets, IDs, epoch,
-    and batch ID from a one-based global step. It must be reproducible from a
-    checkpoint. A custom replay_factory can construct an isolated context
-    when deep-copying the model and optimizer is unsuitable.
+
+class TrainBisect:
+    """Monitor and update one PyTorch model.
+
+    Supports deterministic replay, configurable localization
+    strategies and optional bounded checkpoint caching.
+
+    Use as a context manager and call step once per optimizer
+    attempt. Replay callbacks must reconstruct the original
+    training batches deterministically.
     """
 
     def __init__(
@@ -68,126 +112,512 @@ class TrainBisect:
         run_dir: str | Path | None = None,
         checkpoint_interval: int = 25,
         replay_batch: Callable[[int], ReplayBatch] | None = None,
-        before_step: Callable[[int, torch.optim.Optimizer], None] | None = None,
+        before_step: Callable[
+            [int, torch.optim.Optimizer], None
+        ] | None = None,
         scheduler: torch.optim.lr_scheduler.LRScheduler | None = None,
         replay_factory: Callable[[], ReplayContext] | None = None,
+        replay_step: ReplayStep | None = None,
+        training_state: TrainingState | None = None,
         max_replayed_steps: int = 10_000,
         failure_policy: FailurePolicy = is_failure,
         root_cause_config: RootCauseConfig | None = None,
         counterfactual_config: CounterfactualConfig | None = None,
         checkpoint_manager: CheckpointManager | None = None,
         run_id: str | None = None,
+
+        # Replay optimization configuration.
+        replay_strategy: ReplayStrategy | str = ReplayStrategy.BINARY,
+        replay_cost_model: ReplayCostModel | None = None,
+        checkpoint_cache_entries: int = 0,
+        checkpoint_cache_bytes: int = 128 * 1024 * 1024,
+        adaptive_checkpointing: AdaptiveCheckpointConfig | None = None,
+        checkpoint_storage_budget_bytes: int | None = None,
+        max_checkpoints: int | None = None,
+        max_replay_distance: int | None = None,
+        checkpoint_async_queue_size: int = 0,
     ) -> None:
-        if type(max_replayed_steps) is not int or max_replayed_steps < 1:
-            raise ValueError("max_replayed_steps must be a positive integer")
-        if replay_batch is not None and replay_factory is not None:
-            raise ValueError("Provide replay_batch or replay_factory")
-        if scheduler is not None and (
-            scheduler.optimizer is not optimizer or isinstance(scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau)
+
+        if (
+            type(max_replayed_steps) is not int
+            or max_replayed_steps < 1
         ):
-            raise ValueError("Use a no-argument scheduler attached to the training optimizer")
+            raise ValueError(
+                "max_replayed_steps must be a positive integer"
+            )
+
+        if (
+            type(checkpoint_interval) is not int
+            or checkpoint_interval < 1
+        ):
+            raise ValueError(
+                "checkpoint_interval must be a positive integer"
+            )
+
+        if replay_batch is not None and replay_factory is not None:
+            raise ValueError(
+                "Provide replay_batch or replay_factory"
+            )
+
+        if adaptive_checkpointing is not None and not isinstance(adaptive_checkpointing, AdaptiveCheckpointConfig):
+            raise TypeError("adaptive_checkpointing must be an AdaptiveCheckpointConfig")
+        if replay_step is not None and not callable(replay_step):
+            raise TypeError("replay_step must be callable")
+        if training_state is not None and not isinstance(training_state, TrainingState):
+            raise TypeError("training_state must be a TrainingState")
+
+        if scheduler is not None and (
+            scheduler.optimizer is not optimizer
+            or isinstance(
+                scheduler,
+                torch.optim.lr_scheduler.ReduceLROnPlateau,
+            )
+        ):
+            raise ValueError(
+                "Use a no-argument scheduler attached "
+                "to the training optimizer"
+            )
+
+        # Validate replay configuration before creating files.
+        try:
+            selected_strategy = ReplayStrategy(replay_strategy)
+
+        except ValueError as error:
+            raise ValueError(
+                "replay_strategy must be binary, sequential or auto"
+            ) from error
+
+        if (
+            replay_cost_model is not None
+            and not isinstance(replay_cost_model, ReplayCostModel)
+        ):
+            raise TypeError(
+                "replay_cost_model must be a ReplayCostModel"
+            )
+
+        if (
+            type(checkpoint_cache_entries) is not int
+            or checkpoint_cache_entries < 0
+        ):
+            raise ValueError(
+                "checkpoint_cache_entries must be "
+                "a non-negative integer"
+            )
+
+        if (
+            type(checkpoint_cache_bytes) is not int
+            or checkpoint_cache_bytes < 0
+        ):
+            raise ValueError(
+                "checkpoint_cache_bytes must be "
+                "a non-negative integer"
+            )
+
+        # Custom managers own their cache configuration.
+        if checkpoint_manager is not None and (
+            checkpoint_cache_entries != 0
+            or checkpoint_cache_bytes != 128 * 1024 * 1024
+        ):
+            raise ValueError("Configure caching directly on the supplied checkpoint_manager")
+        if checkpoint_manager is not None and (
+            checkpoint_storage_budget_bytes is not None
+            or max_checkpoints is not None
+            or max_replay_distance is not None
+            or checkpoint_async_queue_size != 0
+        ):
+            raise ValueError(
+                "Configure storage and replay distance directly on the supplied "
+                "checkpoint_manager"
+            )
+
         if run_dir is None:
             root = Path("runs")
             root.mkdir(exist_ok=True)
-            run_dir = mkdtemp(prefix="training-", dir=root)
+
+            run_dir = mkdtemp(
+                prefix="training-",
+                dir=root,
+            )
+
         self.run_dir = Path(run_dir)
-        self.run_id = self.run_dir.name if run_id is None else run_id
-        self.model, self.optimizer, self.loss_fn = model, optimizer, loss_fn
-        self.detector = detector if isinstance(detector, AnomalyDetector) else AnomalyDetector(
-            DetectorConfig(mode=detector) if isinstance(detector, str) else detector,
+
+        self.run_id = (
+            self.run_dir.name
+            if run_id is None
+            else run_id
         )
+
+        self.model = model
+        self.optimizer = optimizer
+        self.loss_fn = loss_fn
+
+        self.detector = (
+            detector
+            if isinstance(detector, AnomalyDetector)
+            else AnomalyDetector(
+                DetectorConfig(mode=detector)
+                if isinstance(detector, str)
+                else detector
+            )
+        )
+
         self.scheduler = scheduler
+
         self.checkpoint_interval = checkpoint_interval
         self.checkpoints = checkpoint_manager
-        self._replay_batch, self._before_step, self._replay_factory = replay_batch, before_step, replay_factory
-        self._budget, self._policy = max_replayed_steps, failure_policy
-        self._root_config, self._counter_config = root_cause_config, counterfactual_config
+        self._owns_checkpoints = checkpoint_manager is None
+        self._checkpoint_options = {
+            "storage_budget_bytes": checkpoint_storage_budget_bytes,
+            "max_checkpoints": max_checkpoints,
+            "max_replay_distance": max_replay_distance,
+            "async_queue_size": checkpoint_async_queue_size,
+        }
+        self._adaptive_checkpointing = adaptive_checkpointing
+
+        self.replay_strategy = selected_strategy
+
+        self.replay_cost_model = (
+            replay_cost_model
+            if replay_cost_model is not None
+            else ReplayCostModel(
+                restore_ms=8.0,
+                step_ms=1.0,
+            )
+        )
+
+        self.checkpoint_cache_entries = checkpoint_cache_entries
+        self.checkpoint_cache_bytes = checkpoint_cache_bytes
+
+        self._replay_batch = replay_batch
+        self._replay_factory = replay_factory
+        self._replay_step = replay_step
+        self.training_state = training_state
+        if self.training_state is None and replay_step is not None:
+            self.training_state = TrainingState()
+        self._source = _BatchSource(replay_batch, before_step)
+
+        self._budget = max_replayed_steps
+        self._policy = failure_policy
+
+        self._root_config = root_cause_config
+        self._counter_config = counterfactual_config
+
         self._stack = ExitStack()
         self._phase = "new"
+
         self._last_checkpoint = 0
+        self._last_checkpoint_requested = 0
+        self._pending_checkpoints: deque[tuple[int, Future[Path]]] = deque()
+        self._checkpoint_errors: list[dict] = []
+        self._step_seconds: float | None = None
+        self._save_seconds: float | None = None
+        self._observing = False
+        self._used_observer = False
+
         self._selected_checkpoint: str | None = None
+
         self._stages: list[dict] = []
-        self._recent_anomalies: deque[AnomalyReport] = deque(maxlen=64)
+
+        self._recent_anomalies: deque[AnomalyReport] = deque(
+            maxlen=64
+        )
+
         self._replay: ReplayEngine | None = None
+
         self.last_completed_step = 0
+
         self.latest_metrics: TrainingMetrics | None = None
+        self.latest_attempt: TrainingStep | None = None
+
         self.report: DiagnosticReport | None = None
+
         self.diagnosis_seconds: float | None = None
 
     def __enter__(self) -> Self:
+
         if self._phase != "new":
-            raise RuntimeError("A TrainBisect session can only be started once")
-        self.run_dir.mkdir(parents=True, exist_ok=True)
-        for name in ("metrics.jsonl", "anomalies.jsonl", "diagnostic.json", "status.json"):
+            raise RuntimeError(
+                "A TrainBisect session can only be started once"
+            )
+
+        self.run_dir.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+
+        for name in (
+            "metrics.jsonl",
+            "anomalies.jsonl",
+            "diagnostic.json",
+            "status.json",
+        ):
+
             if (self.run_dir / name).exists():
-                raise ValueError("Use a fresh output directory for each run")
-        if self.checkpoints is None:
-            self.checkpoints = CheckpointManager(self.run_dir / "checkpoints", interval=self.checkpoint_interval)
-        if any(self.checkpoints.checkpoint_dir.glob("checkpoint_*.pt")):
-            raise ValueError("Use a fresh checkpoint directory for each run")
-
-        factory = self._replay_factory
-        if self._replay_batch is not None:
-            template = deepcopy((self.model, self.optimizer, self.loss_fn, self.scheduler))
-            source = _BatchSource(self._replay_batch, self._before_step)
-
-            def factory() -> ReplayContext:
-                model, optimizer, criterion, scheduler = deepcopy(template)
-                if scheduler is not None:
-                    # Optimizer copies drop PyTorch's per-instance step wrapper.
-                    # Install it on the isolated optimizer before checkpoint restore.
-                    torch.optim.lr_scheduler.LRScheduler.__init__(scheduler, optimizer)
-                return ReplayContext(
-                    model, optimizer, AnomalyDetector(self.detector.config), source, criterion,
-                    self.run_id, scheduler=scheduler,
+                raise ValueError(
+                    "Use a fresh output directory for each run"
                 )
 
+        if self.checkpoints is None:
+
+            self.checkpoints = CheckpointManager(
+                self.run_dir / "checkpoints",
+                interval=self.checkpoint_interval,
+                cache_max_entries=self.checkpoint_cache_entries,
+                cache_max_bytes=self.checkpoint_cache_bytes,
+                **self._checkpoint_options,
+            )
+
+        if any(
+            self.checkpoints.checkpoint_dir.glob(
+                "checkpoint_*.pt"
+            )
+        ):
+            raise ValueError(
+                "Use a fresh checkpoint directory for each run"
+            )
+
+        factory = self._replay_factory
+
+        if self._replay_batch is not None:
+            factory = cpu_replay_factory(self._live_context())
+
         if factory is not None:
+            live_modules = {id(module) for module in self.model.modules()}
+            live_tensors = {id(tensor) for tensor in (*self.model.parameters(), *self.model.buffers())}
+
             def isolated_context() -> ReplayContext:
+
                 context = factory()
-                if context.model is self.model or context.optimizer is self.optimizer or context.detector is self.detector:
-                    raise ValueError("Replay contexts must own separate model, optimizer, and detector instances")
+
+                if (
+                    context.model is self.model
+                    or context.optimizer is self.optimizer
+                    or context.detector is self.detector
+                ):
+                    raise ValueError(
+                        "Replay contexts must own separate "
+                        "model, optimizer, and detector instances"
+                    )
+                if any(id(module) in live_modules for module in context.model.modules()) or any(
+                    id(tensor) in live_tensors
+                    for tensor in (*context.model.parameters(), *context.model.buffers())
+                ):
+                    raise ValueError("Replay must own separate model modules and tensors")
+                if any(id(parameter) in live_tensors for group in context.optimizer.param_groups for parameter in group["params"]):
+                    raise ValueError("Replay optimizer must own separate parameters")
+                if self.training_state is not None and context.training_state is not None:
+                    if context.training_state is self.training_state or (
+                        _training_component_ids(context.training_state) & _training_component_ids(self.training_state)
+                    ):
+                        raise ValueError("Replay must own separate training state objects")
+                if context.scheduler is not None and context.scheduler.optimizer is not context.optimizer:
+                    raise ValueError("Replay scheduler must be attached to the replay optimizer")
+                if context.replay_step is None:
+                    context.replay_step = self._replay_step
+                if self._used_observer and context.replay_step is None:
+                    raise ReplayBoundaryError("Caller-owned attempts require a replay_step callback for replay")
+
                 return context
 
-            self._replay = ReplayEngine(
-                self.checkpoints, isolated_context, failure_policy=self._policy,
-                max_replayed_steps=self._budget, checkpoint_selected=self._checkpoint_selected,
+            self._replay = InstrumentedReplayEngine(
+                self.checkpoints,
+                isolated_context,
+                failure_policy=self._policy,
+                max_replayed_steps=self._budget,
+                checkpoint_selected=self._checkpoint_selected,
             )
 
         try:
-            # Claim the run before saving any checkpoints or replacing metadata.
-            self._metrics = self._stack.enter_context((self.run_dir / "metrics.jsonl").open("x", encoding="utf-8"))
-            self._events = self._stack.enter_context((self.run_dir / "anomalies.jsonl").open("x", encoding="utf-8"))
+
+            if self._owns_checkpoints:
+                self._stack.callback(self.checkpoints.close, raise_errors=False)
+            self._metrics = self._stack.enter_context(
+                (self.run_dir / "metrics.jsonl").open(
+                    "x",
+                    encoding="utf-8",
+                )
+            )
+
+            self._events = self._stack.enter_context(
+                (self.run_dir / "anomalies.jsonl").open(
+                    "x",
+                    encoding="utf-8",
+                )
+            )
+
             config_path = self.run_dir / "config.json"
+
+            cache = self.checkpoints.cache_statistics()
+
+            replay_configuration = {
+                "replay_strategy": self.replay_strategy.value,
+
+                "replay_cost_model": asdict(
+                    self.replay_cost_model
+                ),
+
+                "checkpoint_cache_entries": cache["max_entries"],
+
+                "checkpoint_cache_bytes": cache["max_bytes"],
+                "adaptive_checkpointing": (
+                    asdict(self._adaptive_checkpointing) if self._adaptive_checkpointing is not None else None
+                ),
+                "max_replay_distance": self.checkpoints.max_replay_distance,
+                "checkpoint_storage_budget_bytes": self.checkpoints.storage_budget_bytes,
+                "max_checkpoints": self.checkpoints.max_checkpoints,
+                "checkpoint_async_queue_size": self.checkpoints.async_queue_size,
+            }
+
             if not config_path.exists():
-                self._write_json(config_path, {
-                    "detector": asdict(self.detector.config),
-                    "checkpoint_interval": self.checkpoints.interval,
-                    "max_replayed_steps": self._budget,
-                })
-            self._save_checkpoint(0, None)
-            self._monitor = self._stack.enter_context(TrainingMonitor(self.model, self.run_id, retain_history=False))
+
+                self._write_json(
+                    config_path,
+                    {
+                        "detector": asdict(self.detector.config),
+
+                        "checkpoint_interval": (
+                            self.checkpoints.interval
+                        ),
+
+                        "max_replayed_steps": self._budget,
+
+                        **replay_configuration,
+                    },
+                )
+
+            else:
+
+                # Preserve externally supplied run metadata.
+                configuration = json.loads(
+                    config_path.read_text(encoding="utf-8")
+                )
+
+                if not isinstance(configuration, dict):
+                    raise ValueError(
+                        "config.json must contain a JSON object"
+                    )
+
+                configuration.update(replay_configuration)
+
+                self._write_json(
+                    config_path,
+                    configuration,
+                )
+
+            self._save_checkpoint(0, None, required=True)
+
+            self._monitor = self._stack.enter_context(
+                TrainingMonitor(
+                    self.model,
+                    self.run_id,
+                    retain_history=False,
+                )
+            )
+
             self._phase = "running"
+
             self._write_status()
+
         except BaseException:
+
             self._stack.close()
+
             self._phase = "failed"
+
             raise
+
         return self
 
-    def __exit__(self, exc_type, _exc, _traceback) -> None:
+    def __exit__(
+        self,
+        exc_type,
+        _exc,
+        _traceback,
+    ) -> None:
+
         try:
+            self._collect_checkpoints(wait=True)
+
             if exc_type is not None:
+
                 self._phase = "failed"
+
             elif self._phase == "running":
-                if self.last_completed_step != self._last_checkpoint:
-                    self._save_checkpoint(self.last_completed_step, self.latest_metrics.epoch)
+
+                if self.last_completed_step != self._last_checkpoint_requested:
+
+                    self._save_checkpoint(
+                        self.last_completed_step,
+                        self.latest_metrics.epoch,
+                    )
+                    self._collect_checkpoints(wait=True)
+
                 self._phase = "completed"
+
             self._metrics.flush()
             self._events.flush()
+
             self._write_status()
+
         finally:
+
             self._stack.close()
+
+    def _live_context(self) -> ReplayContext:
+        return ReplayContext(
+            self.model, self.optimizer, self.detector, self._source, self.loss_fn, self.run_id,
+            scheduler=self.scheduler, training_state=self.training_state, replay_step=self._replay_step,
+        )
+
+    def _require_running(self) -> None:
+        if self._phase != "running":
+            raise RuntimeError("Training attempts require an active, running TrainBisect session")
+        if self._observing:
+            raise RuntimeError("Finish the open attempt before starting another")
+
+    @contextmanager
+    def observe_step(
+        self,
+        inputs: Tensor,
+        targets: Tensor,
+        *,
+        epoch: int = 1,
+        batch_id: int | str | None = None,
+        sample_ids: Tensor | Sequence[int] | None = None,
+        micro_batch_id: int | str | None = None,
+    ) -> Iterator[StepObserver]:
+        """Observe a micro-batch in a caller-owned training loop.
+
+        Enter before forward and call the yielded observer once before an
+        optimizer update. Honor its stop decision and finish any permitted
+        scaler, optimizer and scheduler work before leaving the context.
+        """
+        self._require_running()
+        self._observing = self._used_observer = True
+        step = self.last_completed_step + 1
+        batch = ReplayBatch(inputs, targets, sample_ids, epoch, batch_id, micro_batch_id)
+        started = perf_counter()
+        try:
+            self._source.before_step(step, self.optimizer)
+            with StepObserver(
+                batch, step, self.detector, self._monitor, optimizer=self.optimizer, loss_fn=self.loss_fn,
+                training_state=self.training_state, failure_policy=self._policy,
+            ) as observe:
+                try:
+                    yield observe
+                except BaseException as error:
+                    self._log_interrupted_attempt(observe, error)
+                    raise
+                observation = observe.observation
+            if self.training_state is not None and not observation.should_stop:
+                self.training_state.advance(observation.metrics)
+            self._finish_attempt(observation, started)
+        except BaseException:
+            if self._phase in {"running", "investigating"}:
+                self._phase = "failed"
+            raise
+        finally:
+            self._observing = False
 
     def step(
         self,
@@ -197,109 +627,389 @@ class TrainBisect:
         epoch: int = 1,
         batch_id: int | str | None = None,
         sample_ids: Tensor | Sequence[int] | None = None,
+        micro_batch_id: int | str | None = None,
     ) -> TrainingStep:
-        if self._phase != "running":
-            raise RuntimeError("Training attempts require an active, running TrainBisect session")
+        self._require_running()
+        started = perf_counter()
         step = self.last_completed_step + 1
-        if self._before_step is not None:
-            self._before_step(step, self.optimizer)
+        batch = ReplayBatch(inputs, targets, sample_ids, epoch, batch_id, micro_batch_id)
+        self._source.before_step(step, self.optimizer)
+        if self._replay_step is not None or self.training_state is not None:
+            self._observing = True
+            try:
+                observation = run_training_attempt(
+                    self._live_context(), batch, step, self._monitor, failure_policy=self._policy,
+                    on_interruption=self._log_interrupted_attempt,
+                )
+            except BaseException:
+                self._phase = "failed"
+                raise
+            finally:
+                self._observing = False
+            return self._finish_attempt(observation, started)
+
         self.optimizer.zero_grad(set_to_none=True)
         observation = observe_batch(
-            ReplayBatch(inputs, targets, sample_ids, epoch, batch_id), step, self.model, self.loss_fn,
-            self.detector, self._monitor, optimizer=self.optimizer,
+            batch,
+            step,
+            self.model,
+            self.loss_fn,
+            self.detector,
+            self._monitor,
+            optimizer=self.optimizer,
         )
+        return self._finish_attempt(observation, started, update=self._legacy_update)
+
+    def _legacy_update(self) -> None:
+        self.optimizer.step()
+        if self.scheduler is not None:
+            self.scheduler.step()
+
+    def _log_observation(self, observation: StepObservation) -> bool:
         self.latest_metrics = observation.metrics
-        self._metrics.write(json.dumps(observation.metrics.to_dict(), allow_nan=False) + "\n")
-        stop = False
-        for anomaly in observation.anomalies:
-            stopping = self._policy(anomaly)
-            self._events.write(json.dumps({**anomaly.to_dict(), "stopping": stopping}, allow_nan=False) + "\n")
-            stop |= stopping
+
+        self._metrics.write(
+            json.dumps(
+                observation.metrics.to_dict(),
+                allow_nan=False,
+            ) + "\n"
+        )
+
+        stopping_flags = observation.stopping
+        if stopping_flags is None:
+            stopping_flags = tuple(self._policy(anomaly) for anomaly in observation.anomalies)
+        for anomaly, stopping in zip(observation.anomalies, stopping_flags, strict=True):
+            self._events.write(
+                json.dumps(
+                    {
+                        **anomaly.to_dict(),
+                        "stopping": stopping,
+                    },
+                    allow_nan=False,
+                ) + "\n"
+            )
+        return any(stopping_flags)
+
+    def _log_interrupted_attempt(self, observe: StepObserver, error: BaseException) -> None:
+        try:
+            observation = observe.observation
+        except RuntimeError:
+            return
+        observation.metrics.optimizer_updated = None
+        observation.metrics.optimizer_updates = None
+        try:
+            self._log_observation(observation)
+        except Exception as log_error:
+            error.add_note(f"Could not persist the interrupted observation: {log_error}")
+
+    def _finish_attempt(
+        self, observation: StepObservation, started: float, *, update: Callable[[], None] | None = None,
+    ) -> TrainingStep:
+        stop = self._log_observation(observation)
+        step = observation.metrics.step
 
         if stop:
+
             self._metrics.flush()
             self._events.flush()
+
             self._phase = "investigating"
+
             self._mark("anomaly_detected")
+            self._collect_checkpoints(wait=True)
+            if self._last_checkpoint:
+                try:
+                    self.checkpoints.protect(self._last_checkpoint)
+                except (OSError, ValueError) as error:
+                    self._record_checkpoint_error(self._last_checkpoint, error)
+
             started = perf_counter()
+
+            # Forward public replay configuration.
             self.report = diagnose_stop(
-                self._replay, observation, root_cause_config=self._root_config,
-                counterfactual_config=self._counter_config, progress=self._mark,
+                self._replay,
+                observation,
+                root_cause_config=self._root_config,
+                counterfactual_config=self._counter_config,
+                progress=self._mark,
+                replay_strategy=self.replay_strategy,
+                replay_cost_model=self.replay_cost_model,
+                checkpoint_interval=self._checkpoint_interval(),
             )
+
             self.report.preceding_anomalies = [
-                anomaly for anomaly in self._recent_anomalies
-                if step - anomaly.step <= 5 and anomaly.anomaly_type == "learning_rate_shift"
+                anomaly
+                for anomaly in self._recent_anomalies
+                if (
+                    step - anomaly.step <= 5
+                    and anomaly.anomaly_type == "learning_rate_shift"
+                )
             ]
-            self.diagnosis_seconds = perf_counter() - started
-            self._write_json(self.run_dir / "diagnostic.json", self.report.to_dict())
+
+            self.diagnosis_seconds = (
+                perf_counter() - started
+            )
+
+            self._write_json(
+                self.run_dir / "diagnostic.json",
+                self.report.to_dict(),
+            )
+
             self._phase = "stopped"
+
             self._mark("investigation_finished")
+
         else:
-            self._recent_anomalies.extend(observation.anomalies)
-            self.optimizer.step()
-            if self.scheduler is not None:
-                self.scheduler.step()
+
+            self._recent_anomalies.extend(
+                observation.anomalies
+            )
+
+            if update is not None:
+                update()
             self.last_completed_step = step
-            if step % self.checkpoints.interval == 0:
-                self._save_checkpoint(step, epoch)
+            if self._adaptive_checkpointing is not None:
+                self._step_seconds = self._update_average(self._step_seconds, perf_counter() - started)
+            self._collect_checkpoints()
+
+            if step - self._last_checkpoint_requested >= self._checkpoint_interval():
+
+                self._save_checkpoint(
+                    step,
+                    observation.metrics.epoch,
+                )
+
                 self._metrics.flush()
                 self._events.flush()
+
                 self._write_status()
 
-        return TrainingStep(observation.metrics, observation.anomalies, stop, self.report)
+        self.latest_attempt = TrainingStep(
+            observation.metrics,
+            observation.anomalies,
+            stop,
+            self.report,
+        )
+        return self.latest_attempt
 
-    def _save_checkpoint(self, step: int, epoch: int | None) -> None:
+    def replay_self_test(self, target_step: int, *, compare_live: bool = False) -> ReplayFidelityResult:
+        """Compare two isolated replays and optionally the current live state."""
+        if self._observing:
+            raise RuntimeError("Finish the open attempt before testing replay fidelity")
+        if self._replay is None:
+            return ReplayFidelityResult("inconclusive", "No replay batch source or factory was supplied.", 0)
+        if compare_live and (self._phase not in {"running", "completed"} or target_step != self.last_completed_step):
+            raise ValueError("Live comparison requires the last completed attempt in a healthy session")
+        self._collect_checkpoints(wait=True)
+        try:
+            expected = fingerprint_replay_context(self._live_context()) if compare_live else None
+        except (RuntimeError, ValueError, TypeError) as error:
+            return ReplayFidelityResult("inconclusive", str(error), 0)
+        return self_test_replay(
+            self.checkpoints, self._replay.context_factory, target_step, failure_policy=self._policy,
+            max_replayed_steps=self._budget, expected_state=expected,
+        )
+
+    def _save_checkpoint(
+        self,
+        step: int,
+        epoch: int | None,
+        *,
+        required: bool = False,
+    ) -> None:
+
         options = {}
+
         if self.scheduler is not None:
             options["scheduler"] = self.scheduler
+
         if epoch is not None:
             options["epoch"] = epoch
-        self.checkpoints.save(self.model, self.optimizer, self.detector, step, None, **options)
-        self._last_checkpoint = step
+        if self.training_state is not None:
+            options["training_state"] = self.training_state
 
-    def _checkpoint_selected(self, path: Path) -> None:
+        args = (self.model, self.optimizer, self.detector, step, None)
+        self._last_checkpoint_requested = step
+        try:
+            if self.checkpoints.async_queue_size and not required:
+                if len(self._pending_checkpoints) >= self.checkpoints.async_queue_size:
+                    self._consume_checkpoint()
+                future = self.checkpoints.save_async(*args, **options)
+                self._pending_checkpoints.append((step, future))
+            else:
+                self.checkpoints.save(*args, **options)
+                self._checkpoint_written(step)
+        except CheckpointBudgetError as error:
+            self._record_checkpoint_error(step, error)
+            if required:
+                raise
+
+    def _checkpoint_written(self, step: int) -> None:
+        self._last_checkpoint = step
+        if self._adaptive_checkpointing is not None:
+            stats = self.checkpoints.last_checkpoint_stats
+            if stats.get("step") == step:
+                cost = stats["capture_seconds"] + stats["persistence_seconds"]
+                self._save_seconds = self._update_average(self._save_seconds, cost)
+
+    @staticmethod
+    def _update_average(average: float | None, observation: float) -> float:
+        return observation if average is None else average * 0.8 + observation * 0.2
+
+    def _checkpoint_interval(self) -> int:
+        distance = self.checkpoints.max_replay_distance
+        interval = self.checkpoints.interval
+        if self._adaptive_checkpointing is not None:
+            return self._adaptive_checkpointing.interval(
+                initial_interval=interval, step_seconds=self._step_seconds, save_seconds=self._save_seconds,
+                replay_step_ms=self.replay_cost_model.step_ms, max_replay_distance=distance,
+            )
+        return interval if distance is None else min(interval, max(1, distance))
+
+    def _consume_checkpoint(self) -> None:
+        step, future = self._pending_checkpoints.popleft()
+        try:
+            future.result()
+        except Exception as error:
+            self._record_checkpoint_error(step, error)
+        else:
+            self._checkpoint_written(step)
+        finally:
+            self.checkpoints.acknowledge(future)
+
+    def _collect_checkpoints(self, *, wait: bool = False) -> None:
+        while self._pending_checkpoints and (wait or self._pending_checkpoints[0][1].done()):
+            self._consume_checkpoint()
+
+    def _record_checkpoint_error(self, step: int, error: Exception) -> None:
+        self._checkpoint_errors.append({"step": step, "error": type(error).__name__, "message": str(error)})
+
+    def _checkpoint_selected(
+        self,
+        path: Path,
+    ) -> None:
+
         first = self._selected_checkpoint is None
+
         self._selected_checkpoint = path.name
+
         if first:
+
             self._mark("checkpoint_selected")
             self._mark("replay_started")
             self._mark("localizing")
 
-    def _mark(self, stage: str) -> None:
-        self._stages.append({"stage": stage, "step": self.latest_metrics.step})
+    def _mark(
+        self,
+        stage: str,
+    ) -> None:
+
+        self._stages.append({
+            "stage": stage,
+            "step": self.latest_metrics.step,
+        })
+
         self._write_status()
 
     def _write_status(self) -> None:
-        self._write_json(self.run_dir / "status.json", {
-            "run_id": self.run_id,
-            "phase": self._phase,
-            "detector_mode": self.detector.config.mode,
-            "last_completed_step": self.last_completed_step,
-            "current_step": self.latest_metrics.step if self.latest_metrics is not None else 0,
-            "current_epoch": self.latest_metrics.epoch if self.latest_metrics is not None else None,
-            "detected_step": self.latest_metrics.step if self._stages else None,
-            "diagnosis_seconds": self.diagnosis_seconds,
-            "localization_status": self.report.localization_status if self.report is not None else None,
-            "diagnosis_status": self.report.diagnosis_status if self.report is not None else None,
-            "selected_checkpoint": self._selected_checkpoint,
-            "investigation_stages": self._stages,
-            "checkpoints": sorted(
-                path.relative_to(self.run_dir).as_posix() if path.is_relative_to(self.run_dir) else path.name
-                for path in self.checkpoints.checkpoint_dir.glob("checkpoint_*.pt")
-            ),
-        })
+
+        self._write_json(
+            self.run_dir / "status.json",
+            {
+                "run_id": self.run_id,
+
+                "phase": self._phase,
+
+                "detector_mode": self.detector.config.mode,
+
+                "last_completed_step": self.last_completed_step,
+
+                "current_step": (
+                    self.latest_metrics.step
+                    if self.latest_metrics is not None
+                    else 0
+                ),
+
+                "current_epoch": (
+                    self.latest_metrics.epoch
+                    if self.latest_metrics is not None
+                    else None
+                ),
+
+                "detected_step": (
+                    self.latest_metrics.step
+                    if self._stages
+                    else None
+                ),
+
+                "diagnosis_seconds": self.diagnosis_seconds,
+
+                "localization_status": (
+                    self.report.localization_status
+                    if self.report is not None
+                    else None
+                ),
+
+                "diagnosis_status": (
+                    self.report.diagnosis_status
+                    if self.report is not None
+                    else None
+                ),
+
+                "selected_checkpoint": self._selected_checkpoint,
+
+                "investigation_stages": self._stages,
+                "checkpoint_errors": self._checkpoint_errors,
+
+                "checkpoints": sorted(
+                    path.relative_to(self.run_dir).as_posix()
+                    if path.is_relative_to(self.run_dir)
+                    else path.name
+
+                    for path in self.checkpoints.checkpoint_dir.glob(
+                        "checkpoint_*.pt"
+                    )
+                ),
+            },
+        )
 
     @staticmethod
-    def _write_json(path: Path, payload: dict) -> None:
-        with NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete=False) as stream:
+    def _write_json(
+        path: Path,
+        payload: dict,
+    ) -> None:
+
+        with NamedTemporaryFile(
+            dir=path.parent,
+            mode="w",
+            encoding="utf-8",
+            delete=False,
+        ) as stream:
+
             temporary = Path(stream.name)
+
             try:
-                stream.write(json.dumps(payload, indent=2, allow_nan=False) + "\n")
+
+                stream.write(
+                    json.dumps(
+                        payload,
+                        indent=2,
+                        allow_nan=False,
+                    ) + "\n"
+                )
+
             except BaseException:
+
                 stream.close()
+
                 temporary.unlink(missing_ok=True)
+
                 raise
+
         try:
+
             temporary.replace(path)
+
         finally:
+
             temporary.unlink(missing_ok=True)

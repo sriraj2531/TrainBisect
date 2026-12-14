@@ -42,6 +42,7 @@ class ReplayProbe:
         return ProbeResult(
             failure_found=result.failed,
             replayed_steps=result.replayed_steps,
+            restored_step=target_step - result.replayed_steps if not result.failed else None,
         )
 
     @staticmethod

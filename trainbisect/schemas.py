@@ -85,6 +85,15 @@ class TrainingMetrics:
     learning_rates: list[float] | None = None
     input_roughness: list[float | None] | None = None
     target_labels: list[int | None] | None = None
+    micro_batch_id: int | str | None = None
+    optimizer_update_boundary: bool | None = None
+    optimizer_updated: bool | None = None
+    amp_skipped: bool | None = None
+    amp_overflow_pending: bool | None = None
+    accumulation_step: int | None = None
+    optimizer_updates: int | None = None
+    pre_clip_grad_norm: float | None = None
+    post_clip_grad_norm: float | None = None
 
     @property
     def loss_is_finite(self) -> bool:
@@ -96,7 +105,9 @@ class TrainingMetrics:
         # Keep the original payload shape when no batch metadata was supplied.
         for name in (
             "batch_id", "sample_ids", "input_rows", "sample_losses", "learning_rates",
-            "input_roughness", "target_labels",
+            "input_roughness", "target_labels", "micro_batch_id", "optimizer_update_boundary",
+            "optimizer_updated", "amp_skipped", "amp_overflow_pending", "accumulation_step", "optimizer_updates",
+            "pre_clip_grad_norm", "post_clip_grad_norm",
         ):
             if values[name] is None:
                 del values[name]

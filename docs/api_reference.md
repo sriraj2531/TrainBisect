@@ -17,17 +17,38 @@ Use `TrainBisect(model, optimizer, loss_fn, *, ...)` as a context manager. It ac
 | `detector` | Defaults to `"v3"`. Accepts `"v1"`, `"v2"`, `"v3"`, `"v5"`, a `DetectorConfig`, or an `AnomalyDetector` |
 | `run_dir` | Fresh output directory. Omit it to create a unique run under `runs/` |
 | `checkpoint_interval` | Save every 25 completed steps by default, with an initial checkpoint and a final checkpoint when needed |
-| `replay_batch` | Callable mapping a one-based step to `ReplayBatch(inputs, targets, sample_ids=None, epoch=1, batch_id=None)`. Pass the same `epoch` and `batch_id` used during training when supplied |
+| `replay_batch` | Callable mapping a one-based attempt to `ReplayBatch(inputs, targets, sample_ids=None, epoch=1, batch_id=None, micro_batch_id=None)`. Reproduce the original batch order and identifiers |
 | `scheduler` | Optional PyTorch scheduler attached to the same optimizer and stepped without arguments after a completed update |
 | `before_step` | Optional deterministic callback receiving `(step, optimizer)` to reproduce a caller-owned schedule in training and replay |
 | `replay_factory` | Alternative to `replay_batch` for creating a fresh `ReplayContext` with its own model, optimizer, detector, and relevant scheduler and data adapter |
+| `replay_step` | Optional callback `(context, batch, step, observe)` for reproducing the training attempt. When passed to the session, `step()` also uses it for live training |
+| `training_state` | Optional `TrainingState` containing the GradScaler, named generators, sampler, custom components, and accumulation/update counters |
+| `adaptive_checkpointing` | Optional `AdaptiveCheckpointConfig` for measured checkpoint spacing within configurable bounds |
+| `checkpoint_storage_budget_bytes`, `max_checkpoints` | Optional committed checkpoint limits. The initial anchor and pinned diagnostic evidence take precedence over admitting new checkpoints |
+| `checkpoint_async_queue_size` | Maximum pending checkpoint writes. Zero uses synchronous saves |
+| `max_replay_distance` | Maximum attempts a replay can advance from its restored checkpoint, including initial-anchor verification |
 | `max_replayed_steps` | Maximum replayed training attempts for an investigation, default 10,000. Batch time and per-sample analysis time depend on the model |
 | `failure_policy` | Predicate shared by live training and replay. The default stops on error and critical events |
 | `root_cause_config`, `counterfactual_config` | Optional settings for sample and counterfactual analysis |
 
-`TrainingStep` exposes `metrics`, `anomalies`, `should_stop`, and `report`. `session.last_completed_step` is the last successful optimizer update. Export `session.report.to_dict()` or `session.report.save(path)` when a report exists. The same report is saved automatically in `diagnostic.json`. Metrics and events reach the dashboard when writer buffers flush at checkpoints, on a stop, or when the session exits. The backend reads the artifacts through the shared run directory.
+`TrainingStep` exposes `metrics`, `anomalies`, `should_stop`, and `report`. `session.last_completed_step` counts completed attempts, including accumulation micro-batches and expected AMP skips when using a custom loop. Read `training_state.optimizer_updates` for the number of applied updates. Export `session.report.to_dict()` or `session.report.save(path)` when a report exists. The same report is saved automatically in `diagnostic.json`. Metrics and events reach the dashboard when writer buffers flush at checkpoints, on a stop, or when the session exits.
 
-Supply equivalent preprocessing, batch order, epoch and batch IDs, RNG behavior, and caller-owned state in replay. A scheduler requiring validation metrics, gradient accumulation, AMP scaler state, and distributed training are outside the supported public step contract. Use a fresh replay factory for objects that cannot be copied or whose state needs to be rebuilt explicitly. Replay problems yield a diagnostic report that retains the observed anomaly and describes the limitation. [Checkpoint behavior](checkpointing.md)
+### Caller-owned training loops
+
+Enter `with session.observe_step(inputs, targets, micro_batch_id=...) as observe:` before forward. After backward and any unscale or clipping, call `observe(loss, ...)` once. It returns a `StepObservation` with metrics, anomalies and `should_stop`. Apply the permitted updates inside the context, then inspect `session.latest_attempt` for the finalized result. The optional `before_step` schedule runs at entry.
+
+- Set `optimizer_update=False` for a micro-batch that accumulates gradients. At a boundary, use `optimizer_update=True`, and pass `amp_skipped=True` when an enabled scaler detects non-finite gradients and skips the update. Complete the scaler update so the next checkpoint records its new scale. Advance the scheduler only according to your loop's update policy.
+- Pass `gradient_scale=scaler.get_scale()` when measuring still-scaled gradients during accumulation. Keep the default scale of 1 for gradients already unscaled. Pass `pre_clip_grad_norm` and `post_clip_grad_norm` for the unscaled measurements around the clipping operation. `gradient_norm(model)` measures the current global L2 norm.
+- Register the scaler and other stateful objects in `TrainingState`. Provide a replay callback that uses the isolated objects on `ReplayContext` and reproduces the same forward, backward, update, clipping and accumulation operations. Honor `observe(...).should_stop` in both paths. When a replay factory is supplied, it must construct its own registered objects and scheduler.
+- Use the same preprocessing, batch order, RNG behavior, and metadata in live training and replay. Stateful adapters and custom accelerator objects can be constructed with `replay_factory`. Framework and distributed coordination remain caller responsibilities.
+
+`session.replay_self_test(target_step, compare_live=False)` compares the observation trajectory, first failure boundary and terminal state from two initial-anchor replays. Pass `compare_live=True` immediately after the last completed attempt to compare with the paused live state. The separate self-test uses the configured replay budget across both executions. Its result can be verified, mismatched or inconclusive. [Checkpoint behavior](checkpointing.md)
+
+### Verified localization
+
+`localize_verified` offers binary checkpoint probing, sequential anchor replay, and automatic cost-based selection. The estimate uses actual indexed checkpoint spacing when available. An ordinary saved checkpoint can guide the search. The final boundary requires replay from step zero or a previously certified healthy prefix. A probe that starts after the verified failure cannot rule out that failure.
+
+Advanced callers can pass a `CertifiedPrefixReplayEngine` and `use_trusted_prefix=True` to reuse a prefix registered through independent anchored replay. Certificate validation binds the replay configuration and environment to the checkpoint and checks the restored state. If no eligible prefix can be reused, localization attempts verification from step zero within the remaining configured budget.
 
 ## Training and investigations
 
@@ -59,7 +80,7 @@ Set `TRAINBISECT_RUNS_DIR` before starting the backend to serve runs from an alt
 
 For known legacy experiments, bisection uses the existing registered contexts. Newly generated digit runs persist a declared experiment, CPU model settings, ordered sample IDs, and a replay recipe where needed. The service reconstructs that fixed context with the saved stopping policy and checks the recorded batch order. For MNIST it uses locally cached data. The server uses trusted local run artifacts and checkpoints. Replay recipes contain only inputs needed to reproduce the schedule. Evaluation ground truth is not an input to detection or replay.
 
-The backend serves reports already produced by external scripts. The manual `/bisect` route needs a registered or supported digit context, because an external Python callback is local to the training process. The automatic investigation reports `verified`, `not_reproduced`, `inconsistent_replay`, `unavailable`, `replay_budget_exhausted`, or `investigation_error` for localization. A verified window can coexist with `diagnosis_status` of `unavailable`, `partial`, or `failed` when later sample analysis cannot finish. Optional fields are omitted or returned as null. Tensor and NumPy values are converted to JSON-native values. Non-finite numbers use null with JSON Pointer markers or the specialized loss and gradient flags.
+The backend serves reports already produced by external scripts. The manual `/bisect` route needs a registered or supported digit context, because an external Python callback is local to the training process. Automatic investigation records an explicit localization status and retains the observed anomaly when replay evidence is incomplete. A verified window can coexist with `diagnosis_status` of `unavailable`, `partial`, or `failed` when later sample analysis cannot finish. Optional fields are omitted or returned as null. Tensor and NumPy values are converted to JSON-native values. Non-finite numbers use null with JSON Pointer markers or the specialized loss and gradient flags.
 
 `investigation.estimated_failure_origin` is the first reproducible stopping anomaly when one is verified. It can be later than the original cause. `cause_evidence` expresses qualitative support and `corrective_actions` lists actions a reviewer can take. The endpoint reports results already produced by training.
 

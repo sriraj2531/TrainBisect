@@ -98,12 +98,67 @@ On the held-out CPU controls, calibrated V3 raised stop precision from 88.9% to
 configurations detected all 24 planned stop-policy faults and had zero false
 stops across 24 healthy trials. Eight detections took one to three additional
 attempts under calibration. All 24 calibrated stops reproduced a verified replay
-boundary. The configurations remain opt-in while the GPU evaluation is pending.
+boundary. The configurations were carried forward as opt-in candidates for GPU evaluation.
 [Held-out detection and replay](results/day10_cpu_benchmark.md#held-out-detection-and-replay)
 
 The optimized notebook pins b8635298c909c85f8832fced7de2a3c72032b865. The local
 offline bundle is artifacts/day10_kaggle/trainbisect_day10_optimized_source.zip.
-Run it on a Tesla T4 and return the executed notebook and
-trainbisect_day10_gpu_optimized_results.zip. GPU speed, stop recall, healthy
-false stops and the 36 replay controls remain acceptance gates for the returned run.
+The notebook exercises GPU speed, stop recall, healthy false stops, and
+36 replay controls on the same Tesla T4 instance.
 [Optimized notebook](../notebooks/day10_gpu_optimized.ipynb) · [Execution instructions](results/day10/gpu/README.md#run-the-optimized-comparison)
+
+## Checkpoint 3. Verified GPU results and Day 10 handoff
+
+The returned Colab ZIP matches the hash printed by the executed notebook.
+All 68 file hashes, 117 timing trials, 39 CUDA traces and 1,071 detection
+scenarios were verified. The five notebook code cells match the version
+published on feature/detection at 9f0c8c7. The frozen source is af078425 and
+the tested optimized source is b863529. The checkpoint and replay integration
+base is Member 2's main merge at beb10e0.
+[Verification and artifact locations](results/day10/gpu/optimized/README.md)
+
+| GPU model | Same-session frozen V3 | Optimized full | Speedup | Full GPU overhead |
+| --- | ---: | ---: | ---: | ---: |
+| MLP | 221.30 ms | 153.69 ms | 1.44× | 549.4% |
+| CNN | 213.56 ms | 137.35 ms | 1.55× | 349.9% |
+| ResNet-18 | 3,735.78 ms | 3,247.66 ms | 1.15× | 1,116.5% |
+
+In the ResNet-18 trace, device-to-host copies fell from 3,270 to 590 and CUDA
+runtime synchronizations from 3,276 to 596 with full mode. ResNet-18's live
+checkpoint saves accounted for a median 2.50 s in the 3.25 s full-mode run.
+The timed P95 increased from 356.10 to 785.52 ms against the same-session frozen
+run, even as median step latency fell from 124.97 to 46.30 ms.
+[GPU bottleneck analysis](results/day10/gpu/optimized/README.md#profiler-results-and-remaining-costs)
+
+Full, lightweight and adaptive V3 preserved the frozen run's stop timing,
+warnings and localization on all 153 cases per arm. Each had 94.0% stop precision,
+94.9% stop recall, 94.5% stop F1 and zero false stops across 18 healthy trials.
+The historical 96.0% recall reflects one extra severe learning-rate stop which
+the frozen rerun also missed. Calibration raised precision to 98.9% and reduced
+recall to 88.9% by removing five false stops and losing six matched stops.
+Mean delay rose from 0.11 to 0.40 steps among matched stops.
+[Detection, missed faults and replay](results/day10/gpu/optimized/README.md#detection-and-replay)
+
+| Acceptance gate | Outcome |
+| --- | --- |
+| CPU overhead below 50% stretch target | Reached only by adaptive ResNet-18 at 33.6%. |
+| GPU overhead below 50%, stretch below 30% | Missed on all three models. |
+| CPU healthy false stops below 5% | Observed 0/24 under V3 across each tested mode. |
+| Preserve approximately 96% GPU stop recall | Full, lightweight and adaptive matched the same-session 94/99 reference. Historical Day 9 reached 95/99. Calibrated V3 fell to 88/99. |
+| Preserve zero GPU healthy false stops | Passed at 0/18 per arm. |
+| Preserve 36/36 GPU replay boundaries | Passed for frozen and optimized full, separately. |
+| Numerical and regression checks | Passed 99 GPU timing fingerprints, 21 GPU differential fixtures and two CUDA AMP tests. The full local regression had 1,163 Python passes, two CUDA skips and 237 frontend passes. |
+
+The implementation covers scalar batching, guarded accumulation, activation
+capture, bounded logging, four monitoring modes and optional V3 calibration.
+CPU and T4 measurements, separate profiler captures and fault records support
+the comparison. The profiling and correctness work for Day 10 is complete.
+Use uncalibrated V3 as the default. Optimized full mode is the opt-in candidate
+when the workload calls for full activation evidence. Calibration and sampling
+remain experimental options.
+
+For Day 11 planning, carry forward the verified baseline and keep the unmet
+GPU overhead target and calibration recall trade-off open for joint review.
+Member 2 owns checkpoint and replay optimization. The next measurement should
+isolate storage cost and quantify remaining per-activation CUDA synchronization.
+[Monitoring modes](monitoring_modes.md) · [Shared contracts](contracts.md)

@@ -1,0 +1,13 @@
+{
+  "reference": {
+    "revision": "af078425b31dedad0c3287d091ed4fefaadc5050",
+    "method": "git_checkout"
+  },
+  "candidate": {
+    "revision": "b8635298c909c85f8832fced7de2a3c72032b865",
+    "method": "git_checkout"
+  },
+  "fixtures": 21,
+  "matches": true,
+  "mismatches": []
+}

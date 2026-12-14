@@ -41,6 +41,9 @@ using either source. Python with CUDA PyTorch, compatible Torchvision, and psuti
 
 ## Run the optimized comparison
 
+The optimized Colab run has been verified. It covers all 117 timing trials,
+39 CUDA traces, and 1,071 detection scenarios. [Optimized GPU results](optimized/README.md)
+
 1. Open the [optimized notebook](../../../../notebooks/day10_gpu_optimized.ipynb) in a
    fresh Kaggle or Colab session and select a Tesla T4.
 2. Enable Internet for the default setup. For an offline run, attach

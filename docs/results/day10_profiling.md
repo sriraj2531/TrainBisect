@@ -77,3 +77,12 @@ EMA. All three flagged the 15 injected positive outliers at the default score
 threshold. These are Python process CPU times over seven repetitions after
 warm-up. The held-out MNIST results use the robust V3 reference.
 [Reference method timings](day10/cpu/optimized/calibration_method_cost.json)
+
+## Optimized CUDA profiling
+
+The returned optimized T4 run showed fewer item calls, device-to-host copies,
+and CUDA runtime synchronizations in every optimized full-mode trace. On
+ResNet-18 the observer range fell from 626.33 to 250.13 ms of inclusive CPU time
+across four profiled steps when compared with current V3 in the same candidate
+process. Checkpoint saves dominated the wall-clock ResNet-18 run.
+[CUDA counts, wall times, and checkpoint analysis](day10/gpu/optimized/README.md#profiler-results-and-remaining-costs)

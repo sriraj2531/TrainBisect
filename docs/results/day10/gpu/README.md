@@ -1,4 +1,4 @@
-# Day 10 Kaggle baseline handoff
+# Day 10 GPU benchmarks
 
 The frozen baseline was executed on a Colab Tesla T4 and verified from the returned archive.
 The run includes 45 timing trials and 15 independent CPU/CUDA traces on MLP, CNN and ResNet-18.
@@ -38,3 +38,26 @@ The offline bundle includes the exact prior Day 9 Git archive and the two profil
 from commit 823a35dc695685ad0187d06fa02cd9eedfdaa585. Its SHA-256 is
 35e794c644c4811c002a8d68803341cd90a5be2f98e2bba1caf505e4c042216f. The notebook verifies it before
 using either source. Python with CUDA PyTorch, compatible Torchvision, and psutil are required.
+
+## Run the optimized comparison
+
+1. Open the [optimized notebook](../../../../notebooks/day10_gpu_optimized.ipynb) in a
+   fresh Kaggle or Colab session and select a Tesla T4.
+2. Enable Internet for the default setup. For an offline run, attach
+   artifacts/day10_kaggle/trainbisect_day10_optimized_source.zip and set SOURCE_BUNDLE
+   to its mounted path. Attach an unpacked MNIST IDX cache and set MNIST_ROOT to the
+   folder above MNIST/raw.
+3. Run all cells. The full comparison includes 117 timing trials and 39 traces across
+   both sources, with 36 replay controls per source, the historical fault campaign, 21 differential
+   fixtures and two mixed-precision tests. The notebook prints the replay and AMP
+   outcomes and writes the raw evidence and checksums to the ZIP.
+4. Download trainbisect_day10_gpu_optimized_results.zip from Kaggle Output or Colab
+   Files. In Colab the archive is directly under /content. Save the ZIP and executed
+   notebook under artifacts/day10_kaggle before closing the runtime.
+
+The optimized source is pinned to b8635298c909c85f8832fced7de2a3c72032b865. The
+offline source bundle SHA-256 is
+ef337a03a703e7771ef19593cd152c71a47c8dc35c58c8f23efbb1116c154daf.
+The notebook reruns the frozen and optimized arms on the same runtime so overhead
+can be compared within that session. The completed baseline verification above comes
+from the separate Colab run.

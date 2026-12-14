@@ -53,3 +53,27 @@ correctness case for the optimization phase.
 Full Chrome traces and their ZIP are in the local runs/day10-cpu-baseline directory and its
 adjacent results ZIP. Profiler result files use different units from the timing tables. The
 archive scope contains complete CPU captures. [Day 10 CUDA operator counts](day10/gpu/baseline/profiler_counts.csv)
+
+## Optimized CPU profiling
+
+| Model | Current V3 item calls | Optimized full item calls | Adaptive item calls |
+| --- | ---: | ---: | ---: |
+| MLP | 320 | 8 | 8 |
+| CNN | 344 | 8 | 8 |
+| ResNet-18 | 2,960 | 28 | 28 |
+
+The counts cover all operators from four profiled steps. On CPU, ResNet-18
+monitor collection fell from 834.45 ms per trace in current V3 to 30.61 ms in full
+mode. Inclusive hook time was 1,109.29 ms in current V3, 818.35 ms in full mode,
+and 414.89 ms in adaptive mode. Hook time includes its nested reductions. Checkpoint,
+serialization and status ranges remain independently available.
+[Candidate operator counts](day10/cpu/optimized/candidate_profiler_counts.csv) ·
+[Candidate component times](day10/cpu/optimized/candidate_profiler_components.csv)
+
+On a synthetic development stream of 4,096 observations using seed 411 and a
+16-observation window, rolling reference plus score plus update took a median
+7.63 microseconds per observation for median/MAD, 64.85 for z-score and 68.67 for
+EMA. All three flagged the 15 injected positive outliers at the default score
+threshold. These are Python process CPU times over seven repetitions after
+warm-up. The held-out MNIST results use the robust V3 reference.
+[Reference method timings](day10/cpu/optimized/calibration_method_cost.json)

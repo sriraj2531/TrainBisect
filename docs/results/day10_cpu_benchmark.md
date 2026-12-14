@@ -57,3 +57,100 @@ candidate.
 [Structured summary](day10_cpu_benchmark.json) · [Raw timing records](day10/cpu/timing_raw.json) ·
 [Profiler breakdown](day10_profiling.md). The raw Chrome traces and a checksummed full ZIP are
 available locally at runs/day10-cpu-baseline/traces/ and runs/day10-cpu-baseline_results.zip.
+
+## Paired optimized candidate
+
+The rerun used the standard Day 9 MNIST workload with eight examples per batch,
+four warm-up steps, sixteen timed steps and three repetitions per arm. MLP and CNN
+ran all 11 candidate arms and the two frozen arms. ResNet-18 ran the five candidate
+arms shown below and both frozen arms. Profiler traces use separate four-step trials.
+
+The modern V3 arm uses the synchronized Member 2 code with the reference collector.
+The candidate source for these timings is f6e232651b616751d71d5b1fc0a104318358cb05.
+The GPU notebook source adds a standalone differential comparison fix on top of it.
+
+| Arm | MLP total ms | CNN total ms | ResNet-18 total ms |
+| --- | ---: | ---: | ---: |
+| Bare PyTorch, frozen process | 10.54 | 28.55 | 5,804.62 |
+| Frozen Day 9 V3 | 116.74 | 146.52 | 14,118.50 |
+| Bare PyTorch, candidate process | 9.09 | 25.98 | 6,020.64 |
+| Current V3, reference collection | 150.92 | 200.05 | 14,836.99 |
+| Scalar batching only | 133.87 | 187.65 | |
+| FP32 norm accumulation only | 134.02 | 209.11 | |
+| Fast activation hooks only | 152.61 | 189.33 | |
+| Buffered logs and throttled status only | 148.48 | 209.80 | |
+| Optimized full | 126.43 | 183.60 | 10,338.80 |
+| Lightweight | 115.79 | 145.43 | 9,666.53 |
+| Adaptive | 114.61 | 143.12 | 8,120.17 |
+| Optimized full with calibrated V3 | 117.75 | 181.90 | |
+| V5 opt-in | 166.13 | 205.01 | |
+
+| Model | Frozen paired overhead | Full paired overhead | Adaptive paired overhead | Adaptive speedup over frozen |
+| --- | ---: | ---: | ---: | ---: |
+| MLP | 1,017.6% | 1,215.1% | 1,158.5% | 1.02× |
+| CNN | 404.1% | 536.4% | 468.9% | 1.02× |
+| ResNet-18 | 143.2% | 71.7% | 33.6% | 1.74× |
+
+Full mode reduced median ResNet-18 time by 26.8% against frozen Day 9 and adaptive
+reduced it by 42.5%. Against current V3, full mode was faster on all three models.
+MLP and CNN were slower in full mode against frozen Day 9. The two faster sampled
+arms brought those totals close to frozen Day 9.
+
+Median checkpoint time in the current V3 MLP and CNN arms was 77.72 ms and
+80.64 ms, compared with 22.20 ms and 19.38 ms in the frozen runs. Checkpoint
+measurements include the save call and can fluctuate with file-system activity.
+The small standalone timing arms show mixed effects across models and repetitions.
+The CSV records sample throughput, high-water RSS and the full latency distributions.
+[Comparison](day10/cpu/optimized/comparison.csv)
+
+All 81 candidate timing rows matched the frozen training-state fingerprint, seed,
+batch size, step count and sample count. The independent differential comparison
+covered 21 numerical, detector and replay fixtures. The FP64 overflow case was
+compared with a scaled mathematical norm. [Healthy parity](day10/cpu/optimized/parity.json)
+
+The raw timing rows and profiler event summaries are in the optimized CPU results
+folder. Full CPU traces remain under runs/day10-cpu-paired-frozen/traces and
+runs/day10-cpu-paired-candidate/traces. [Raw candidate timings](day10/cpu/optimized/candidate_timing_raw.json)
+
+### Held-out detection and replay
+
+Each arm ran 24 healthy MLP and CNN controls and 32 injected scenarios at up
+to 26 attempts. Healthy cases covered both clean and scheduled training at seeds
+419, 431, 449, 463, 479 and 491. Fault cases used the first two held-out seeds and
+the severe level of eight preselected categories. Calibration settings were fixed
+before running these workloads. The separate synthetic statistics benchmark used seed 411.
+
+| Detector and monitoring | Healthy false stops | Stop precision | Executed stop recall | Planned stop recall | Stop F1 | Warning precision | Mean delay, steps | Verified localizations |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Frozen V3 | 0/24 | 88.9% | 100% | 100% | 94.1% | 7.2% | 0.00 | 27/27 |
+| Current V3, full, lightweight and adaptive, each | 0/24 | 88.9% | 100% | 100% | 94.1% | 7.2% | 0.00 | 27/27 |
+| Optimized full with calibrated V3 | 0/24 | 100% | 100% | 100% | 100% | 7.1% | 0.42 | 24/24 |
+| V5 | 4/24 | 77.4% | 100% | 100% | 87.3% | 6.0% | 0.00 | 31/31 |
+
+All 32 planned faults executed in each arm. All 24 planned stop-policy faults
+were observable and detected within the Day 9 match window. This includes every
+observable single-attempt stop-policy fault. Warning precision counts matched
+warning-policy episodes over all warning episodes, using the Day 9 definition.
+The 0/24 healthy rate meets the observed 5% target for V3. Its two-sided 95% Wilson
+interval extends to 13.8%.
+
+Calibration removed three out-of-policy stops on activation-shift trials. It
+delayed four loss-spike stops by one step and four intermittent-fault stops by
+one to three steps. The hard nonfinite cases kept zero delay. Warning precision
+was similar across the V3 arms. The CUDA fault and replay comparisons are still required.
+[Frozen detection](day10/cpu/optimized/frozen_detection_summary.json) ·
+[Candidate detection](day10/cpu/optimized/candidate_detection_summary.json)
+
+The complete local evaluation archive is
+runs/day10-cpu-optimized-evidence.zip. It holds the raw detection rows, timing records,
+compressed profiler traces and their checksums.
+
+### Reproduce the paired CPU timings
+
+```powershell
+$frozen = "af078425b31dedad0c3287d091ed4fefaadc5050"
+$timingCandidate = "f6e232651b616751d71d5b1fc0a104318358cb05"
+git archive --format=zip --prefix=TrainBisect/ --output=runs/day10-candidate-repro.zip $timingCandidate
+.\venv\Scripts\python.exe experiments/day10_optimized.py --source artifacts/day9_kaggle/trainbisect_day9_source.zip --revision $frozen --device cpu --data data --arm frozen --timing-only --output runs/day10-frozen-timing-repro
+.\venv\Scripts\python.exe experiments/day10_optimized.py --source runs/day10-candidate-repro.zip --revision $timingCandidate --device cpu --data data --arm candidate --timing-only --output runs/day10-candidate-timing-repro
+```

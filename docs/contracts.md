@@ -134,10 +134,10 @@ Shared:
 
 Full checkpoint and replay functionality will be implemented and tested on subsequent days.
 
-## 12. Day 10 joint integration proposal
+## 12. Day 10 integration
 
-**Status:** Draft for Member 1 and Member 2 review. The Phase A profiler and parity harness use the
-existing interfaces. The fields and modes below are proposals for later implementation.
+The monitoring changes integrate with the observer and replay interfaces merged by Member 2
+in PR #17 at beb10e093fda9f25d9a6f4be4405a0fd3bd4d887.
 
 ### Existing boundary
 
@@ -154,34 +154,35 @@ existing interfaces. The fields and modes below are proposals for later implemen
   Missing gradients have a null norm. Numerical NaN and infinity are represented using the
   existing non-finite flags and JSON pointer markers. These meanings must survive collection changes.
 
-### Proposed monitoring and observer interface
+### Monitoring and observer interface
 
-| Topic | Proposed contract |
+| Topic | Contract |
 | --- | --- |
-| Configuration | An additive, versioned monitor configuration carries mode, sampling interval, escalation persistence, cooldown, and evidence limits. Legacy configuration selects full collection. |
+| Configuration | DetectorConfig.monitoring carries mode, sampling interval, escalation persistence, cooldown and independent optimization toggles. Legacy configuration selects the reference collector. |
 | Full mode | Collect the same signals as the reference. The differential harness checks numeric observations, categorical decisions, and training and replay outcomes. |
 | Lightweight mode | Check essential finite signals on every attempt and collect detailed statistics on a configured schedule. Keep this mode opt-in. |
 | Adaptive mode | Record transitions from low-cost monitoring to investigation and back after persistence and cooldown. The last completed attempt and prior collected evidence determine the schedule. Keep this mode opt-in. |
 | Investigation mode | Increase evidence collection within configured limits. Model, gradient, optimizer, and learning-rate updates remain under the existing training-loop owner. |
-| Signal availability | Expose availability separately from the value. Suggested reason categories are sampled out, unsupported, inactive, and unavailable after a skipped backward pass. A sampled-out or unavailable value remains absent or null. A measured zero remains a numeric zero. |
-| Observer decision | Extend existing results additively where needed with effective mode, availability, and evidence. Hard failures stop immediately. Warnings indicate observations that can escalate collection. A warning or heuristic confidence label does not imply a calibrated probability of failure. |
+| Signal availability | TrainingMetrics.activation_details_sampled describes sampled activation details and monitoring_mode records the effective mode. Unavailable values remain null or absent. The full collector uses the original payload shape. |
+| Observer decision | Existing severity and stopping fields describe warnings and stops. Calibration evidence can include a persistence count and a confidence label for soft signals. |
 | Report | Preserve existing metrics, anomalies, report and localization keys and their consumers. New mode, availability, and evidence fields are optional for readers of older runs. |
 
-### Proposed checkpoint and optimizer-update interface
+### Checkpoint and optimizer-update interface
 
-- Persist an optional versioned monitoring state with effective mode, sampling position,
-  streak and cooldown counters, and any detector state needed to reproduce decisions. Restore it
-  before running the next replay attempt. Older checkpoints use the compatible default for the
-  recorded configuration. Member 2 owns checkpoint serialization, restore validation, and the
-  replay wiring. Member 1 owns the semantics and test fixtures for monitoring state.
-- Distinguish the attempted training step, the accumulation micro-batch index, and whether the
-  optimizer update actually applied. Accumulation produces multiple micro-batches for one
-  update boundary. Replay must reproduce the grouping and update-skipped decisions. Localization
-  coordinates need an explicit convention before either branch adds these counters publicly.
-- An AMP scaler skip records why the update did not apply. The training-loop integration owns
-  scaler updates and counter semantics. Available gradient evidence should identify whether it
-  came from before or after unscale and clipping. Hard finite checks must remain active in the
-  ordinary precision path. An expected scheduler transition can inform soft-signal handling.
+- The detector state stores the optional monitoring schedule and calibration state through
+  state_dict and load_state_dict. A snapshot without these optional keys restores the
+  recorded detector configuration and starts the corresponding optional counters at their
+  initial values. The checkpoint manager owns serialization and restore.
+- The global attempt step is the coordinate used by the monitor, replay and localization.
+  micro_batch_id and accumulation_step describe within-update progress. optimizer_update_boundary
+  marks the caller's update boundary. optimizer_updated and optimizer_updates record applied
+  updates. Replay restores and reproduces those fields through TrainingState.
+- The caller owns gradient unscale, clipping, GradScaler and scheduler execution.
+  StepObserver divides measured gradients by gradient_scale when supplied, and the optional
+  pre_clip_grad_norm and post_clip_grad_norm carry the caller's measured unscaled values.
+  AMP skipped and pending overflow flags preserve the observation in metrics and exclude
+  those gradients from detector references. Ordinary-precision nonfinite observations
+  retain their immediate stopping behavior.
 
 ### Ownership and dependency
 
@@ -191,6 +192,5 @@ existing interfaces. The fields and modes below are proposals for later implemen
 | `replay.py` and checkpoint implementation | Member 2 owns mechanics and compatibility. Member 1 owns parity fixtures for replaying monitoring and detector evidence. |
 | `session.py`, `schemas.py`, `contracts.py` | Joint review for any API, attempt counter, decision schema, or serialized payload change. |
 
-At the Phase A sync, the teammate branch contained replay profiling and checkpoint-index work.
-The accumulation, AMP-skip, and clipping observer interfaces need agreement before the dependent
-monitoring and calibration changes can be tested. This draft records the proposed boundary for that review.
+The optimized monitoring regression uses the existing replay fixture for mixed precision,
+clipping, partial accumulation, dropout, BatchNorm and a skipped update. [Monitoring configuration](monitoring_modes.md)

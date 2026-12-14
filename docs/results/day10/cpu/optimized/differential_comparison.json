@@ -1,0 +1,15 @@
+{
+  "reference": {
+    "revision": "af078425b31dedad0c3287d091ed4fefaadc5050",
+    "method": "git_archive",
+    "archive_sha256": "6a696af44290fdf92b2e218cda7a5cf2a54e645b1dd1a93418b520f02c2641bf"
+  },
+  "candidate": {
+    "revision": "b8635298c909c85f8832fced7de2a3c72032b865",
+    "method": "git_archive",
+    "archive_sha256": "2f662848d0391b3f9ab10a04506b6f6de2c84d1c9d1779e6ecba2acbe71cf146"
+  },
+  "fixtures": 21,
+  "matches": true,
+  "mismatches": []
+}

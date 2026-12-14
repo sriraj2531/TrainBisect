@@ -4,7 +4,8 @@ from collections.abc import Callable
 from dataclasses import replace
 import logging
 
-from .bisect import BisectionEngine, BisectionResult, ProbeResult
+from .bisect import BisectionResult
+from .checkpoint import CheckpointIntegrityError, CheckpointReplayDistanceError
 from .measured_localization import measure_localization
 from .counterfactual import (
     CounterfactualAnalyzer,
@@ -17,8 +18,6 @@ from .replay import (
     ReplayEngine,
     StepObservation,
 )
-
-from .replay_probe import ReplayProbe
 
 from .replay_strategy import (
     ReplayCostModel,
@@ -35,90 +34,6 @@ from .root_cause import (
 )
 
 
-def _localize_binary(
-    replay: ReplayEngine,
-    observed: StepObservation,
-    progress: Callable[[str], None] | None = None,
-) -> tuple[BisectionResult, str, str | None]:
-    """Preserve the original verified bisection workflow."""
-
-    step = observed.metrics.step
-
-    probe = ReplayProbe(replay)
-
-    outcomes: dict[int, bool] = {}
-
-    def track_probe(target: int) -> ProbeResult:
-
-        result = probe(target)
-
-        outcomes[target] = result.failure_found
-
-        return result
-
-    try:
-
-        localization = BisectionEngine(
-            track_probe
-        ).bisect(0, step)
-
-    except ValueError:
-
-        if not outcomes.get(0):
-            raise
-
-        return (
-            BisectionResult(
-                False,
-                replay_count=1,
-            ),
-            "inconsistent_replay",
-            "Bisection was stopped because replay "
-            "marked checkpoint 0 as failing.",
-        )
-
-    # Independently verify the first failure from
-    # the original checkpoint.
-    if progress is not None:
-        progress("verifying_replay")
-
-    anchored = replay.replay_to(
-        step,
-        from_initial=True,
-    )
-
-    first = anchored.first_anomaly
-
-    if first is None and not localization.failure_found:
-
-        return (
-            localization,
-            "not_reproduced",
-            "Neither bisection nor replay from checkpoint "
-            "zero reproduced the observed failure.",
-        )
-
-    if (
-        first != step
-        or localization.first_failing_step != first
-        or any(
-            outcome != (
-                first is not None and target >= first
-            )
-            for target, outcome in outcomes.items()
-        )
-    ):
-
-        return (
-            localization,
-            "inconsistent_replay",
-            "Observed training and replay disagreed "
-            "on the first failing step or a bisection probe.",
-        )
-
-    return localization, "verified", None
-
-
 def investigate_failure(
     replay: ReplayEngine,
     observed: StepObservation,
@@ -129,6 +44,7 @@ def investigate_failure(
     replay_strategy: ReplayStrategy | str = ReplayStrategy.BINARY,
     replay_cost_model: ReplayCostModel | None = None,
     checkpoint_interval: int = 25,
+    use_trusted_prefix: bool = False,
 ) -> DiagnosticReport:
 
     """Localize and investigate a reproducible training failure."""
@@ -146,30 +62,32 @@ def investigate_failure(
         )
     )
 
-    def execute_localization():
-
-        if strategy == ReplayStrategy.BINARY:
-
-            return _localize_binary(
-                replay,
-                observed,
-                progress,
-            )
-
+    def mark_verification():
         if progress is not None:
-
             progress("verifying_replay")
 
+    def execute_localization():
         result = localize_verified(
             replay,
             step,
             checkpoint_interval=checkpoint_interval,
             cost_model=cost_model,
             strategy=strategy,
+            use_trusted_prefix=use_trusted_prefix,
+            on_verification=mark_verification,
         )
 
+        localization = result.localization
+        if strategy == ReplayStrategy.BINARY:
+            # The existing report counts binary probes here. Instrumentation
+            # separately reports the combined search and verification work.
+            localization = replace(
+                localization,
+                replay_count=result.binary_probe_restorations,
+                replayed_steps=result.binary_probe_steps,
+            )
         return (
-            result.localization,
+            localization,
             result.status,
             result.note,
         )
@@ -257,6 +175,13 @@ def investigate_failure(
             )
 
             attach_performance(report)
+
+            if prepared.context.replay_step is not None:
+                report.diagnosis_status = "unavailable"
+                report.localization_note = (
+                    "Replay verified the boundary. Per-sample attribution requires the default training step."
+                )
+                return report
 
             if progress is not None:
 
@@ -361,6 +286,11 @@ def investigate_failure(
         status = "inconsistent_replay"
         note = str(error)
 
+    except (CheckpointIntegrityError, CheckpointReplayDistanceError) as error:
+
+        status = "inconclusive"
+        note = str(error)
+
     except ReplayBudgetExceeded as error:
 
         status = "replay_budget_exhausted"
@@ -409,6 +339,7 @@ def diagnose_stop(
     replay_strategy: ReplayStrategy | str = ReplayStrategy.BINARY,
     replay_cost_model: ReplayCostModel | None = None,
     checkpoint_interval: int = 25,
+    use_trusted_prefix: bool = False,
 ) -> DiagnosticReport:
     """Retain detection evidence when investigation cannot finish."""
 
@@ -432,6 +363,7 @@ def diagnose_stop(
             replay_strategy=replay_strategy,
             replay_cost_model=replay_cost_model,
             checkpoint_interval=checkpoint_interval,
+            use_trusted_prefix=use_trusted_prefix,
         )
 
     except FileNotFoundError:

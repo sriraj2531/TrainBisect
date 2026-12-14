@@ -1,11 +1,15 @@
 """Replay strategy selection and verified localization."""
 
+from bisect import bisect_right
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from math import ceil, isfinite, log2
 
-from .bisect import BisectionEngine, BisectionResult
-from .replay import ReplayEngine
+from .bisect import BisectionEngine, BisectionResult, ProbeResult
+from .checkpoint import CheckpointIntegrityError, CheckpointReplayDistanceError
+from .prefix_replay import CertifiedPrefixReplayEngine
+from .replay import ReplayBoundaryError, ReplayBudgetExceeded, ReplayEngine
 from .replay_probe import ReplayProbe
 
 
@@ -78,6 +82,9 @@ class VerifiedLocalization:
 
     restorations: int
     replayed_steps: int
+    trusted_prefix_step: int | None = None
+    binary_probe_restorations: int = 0
+    binary_probe_steps: int = 0
 
     @property
     def verified(self) -> bool:
@@ -89,6 +96,8 @@ def select_strategy(
     checkpoint_interval: int,
     cost_model: ReplayCostModel,
     requested: ReplayStrategy | str = ReplayStrategy.AUTO,
+    *,
+    checkpoint_steps: Sequence[int] | None = None,
 ) -> StrategyDecision:
     """Select a strategy including anchored verification cost."""
 
@@ -110,11 +119,14 @@ def select_strategy(
     # Two endpoint probes plus estimated midpoint probes.
     probes = 2 + ceil(log2(target_step))
 
-    # Approximation assuming regularly spaced checkpoints.
-    average_distance = min(
-        target_step,
-        (checkpoint_interval - 1) / 2,
-    )
+    if checkpoint_steps is None:
+        average_distance = min(target_step, (checkpoint_interval - 1) / 2)
+    else:
+        # Estimate uniform probe cost from the sorted index, including retention gaps.
+        end = bisect_right(checkpoint_steps, target_step)
+        boundaries = (0, *checkpoint_steps[:end], target_step + 1)
+        gaps = (right - left for left, right in zip(boundaries, boundaries[1:]))
+        average_distance = sum(gap * (gap - 1) for gap in gaps) / (2 * (target_step + 1))
 
     binary_steps = ceil(
         probes * average_distance
@@ -171,145 +183,115 @@ def localize_verified(
     checkpoint_interval: int,
     cost_model: ReplayCostModel,
     strategy: ReplayStrategy | str = ReplayStrategy.AUTO,
+    use_trusted_prefix: bool = False,
+    on_verification: Callable[[], None] | None = None,
 ) -> VerifiedLocalization:
-    """Localize a failure without trusting later checkpoints."""
-
+    """Verify a candidate from the initial anchor or an independently certified prefix."""
+    if use_trusted_prefix and not isinstance(replay, CertifiedPrefixReplayEngine):
+        raise TypeError("Trusted-prefix localization requires a CertifiedPrefixReplayEngine")
+    manager = getattr(replay, "checkpoint_manager", None)
     decision = select_strategy(
-        target_step,
-        checkpoint_interval,
-        cost_model,
-        strategy,
+        target_step, checkpoint_interval, cost_model, strategy,
+        checkpoint_steps=getattr(manager, "checkpoint_steps", None),
     )
 
-    outcomes: dict[int, bool] = {}
-
+    outcomes: dict[int, ProbeResult] = {}
     restorations = 0
     replayed_steps = 0
+    binary_probe_steps = 0
+    candidate = None
+    trusted_prefix_step = None
 
-    localization = BisectionResult(False)
-
-    if decision.selected == ReplayStrategy.BINARY:
-
-        probe = ReplayProbe(replay)
-
-        def track_probe(target):
-            nonlocal restorations, replayed_steps
-
-            result = probe(target)
-
-            outcomes[target] = result.failure_found
-
-            restorations += 1
-            replayed_steps += result.replayed_steps
-
-            return result
-
-        try:
-            localization = BisectionEngine(
-                track_probe
-            ).bisect(0, target_step)
-
-        except ValueError:
-            if not outcomes.get(0):
-                raise
-
-            return VerifiedLocalization(
-                localization=BisectionResult(
-                    False,
-                    replay_count=restorations,
-                    replayed_steps=replayed_steps,
-                ),
-                decision=decision,
-                status="inconsistent_replay",
-                note="Checkpoint zero was reported as failing.",
-                restorations=restorations,
-                replayed_steps=replayed_steps,
-            )
-
-    # Mandatory anchored replay for both strategies.
-    anchored = replay.replay_to(
-        target_step,
-        from_initial=True,
-    )
-
-    ReplayProbe._validate_result(
-        anchored,
-        target_step,
-    )
-
-    restorations += 1
-    replayed_steps += anchored.replayed_steps
-
-    first = anchored.first_anomaly
-
-    def finish(
-        status,
-        note,
-        failure_found=False,
-    ):
+    def finish(status, note, first=None):
         return VerifiedLocalization(
             localization=BisectionResult(
-                failure_found=failure_found,
-
-                first_failing_step=(
-                    first if failure_found else None
-                ),
-
-                last_healthy_step=(
-                    first - 1 if failure_found else None
-                ),
-
-                iterations=localization.iterations,
+                failure_found=first is not None,
+                first_failing_step=first,
+                last_healthy_step=first - 1 if first is not None else None,
+                iterations=candidate.iterations if candidate is not None else 0,
                 replay_count=restorations,
                 replayed_steps=replayed_steps,
             ),
-
             decision=decision,
             status=status,
             note=note,
             restorations=restorations,
             replayed_steps=replayed_steps,
+            trusted_prefix_step=trusted_prefix_step,
+            binary_probe_restorations=len(outcomes),
+            binary_probe_steps=binary_probe_steps,
         )
 
     if decision.selected == ReplayStrategy.BINARY:
+        probe = ReplayProbe(replay)
 
-        if any(
-            outcome != (
-                first is not None and target >= first
-            )
-            for target, outcome in outcomes.items()
+        def track_probe(target):
+            nonlocal restorations, replayed_steps, binary_probe_steps
+            result = probe(target)
+            outcomes[target] = result
+            restorations += 1
+            replayed_steps += result.replayed_steps
+            binary_probe_steps += result.replayed_steps
+            return result
+
+        try:
+            candidate = BisectionEngine(track_probe).bisect(0, target_step)
+        except ReplayBudgetExceeded as error:
+            return finish("replay_budget_exhausted", str(error))
+        except (CheckpointIntegrityError, CheckpointReplayDistanceError, FileNotFoundError, ReplayBoundaryError):
+            # Candidate probes are optional when independent verification is still possible.
+            pass
+        except ValueError:
+            if 0 not in outcomes or not outcomes[0].failure_found:
+                raise
+            return finish("inconsistent_replay", "Checkpoint zero was reported as failing.")
+
+    if on_verification is not None:
+        on_verification()
+    verified_replay = None
+    if use_trusted_prefix:
+        suffix = replay.replay_from_prefix(target_step)
+        restorations += suffix.checkpoint_restorations
+        replayed_steps += suffix.replayed_steps
+        if suffix.completed:
+            verified_replay = suffix.replay_result
+            trusted_prefix_step = suffix.reused_steps
+        elif suffix.status == "replay_budget_exhausted":
+            return finish(suffix.status, suffix.note or "The replay step budget was exhausted.")
+
+    if verified_replay is None:
+        try:
+            verified_replay = replay.replay_to(target_step, from_initial=True)
+        except ReplayBudgetExceeded as error:
+            return finish("replay_budget_exhausted", str(error))
+        except (CheckpointIntegrityError, CheckpointReplayDistanceError, ReplayBoundaryError) as error:
+            return finish("inconclusive", str(error))
+        except FileNotFoundError:
+            return finish("unavailable", "A checkpoint or replay input was unavailable.")
+        restorations += 1
+        replayed_steps += verified_replay.replayed_steps
+
+    ReplayProbe._validate_result(verified_replay, target_step)
+    first = verified_replay.first_anomaly
+    for target, probe in outcomes.items():
+        expected_failure = first is not None and target >= first
+        if probe.failure_found and not expected_failure:
+            return finish("inconsistent_replay", "Binary probes disagreed with independent replay.")
+        if expected_failure and not probe.failure_found and (
+            not isinstance(replay, ReplayEngine) or probe.restored_step is None or probe.restored_step < first
         ):
-            return finish(
-                "inconsistent_replay",
-                "Binary probes disagreed with anchored replay.",
-            )
-
-        if localization.first_failing_step != first:
-            return finish(
-                "inconsistent_replay",
-                "Binary and anchored boundaries differed.",
-            )
-
+            return finish("inconsistent_replay", "An executed binary probe disagreed with independent replay.")
+    if candidate is not None and candidate.failure_found and candidate.first_failing_step != first:
+        return finish("inconsistent_replay", "Binary and independently replayed boundaries differed.")
     if first is None:
-        return finish(
-            "not_reproduced",
-            "Anchored replay did not reproduce the failure.",
-        )
-
+        return finish("not_reproduced", "Independent replay did not reproduce the failure.")
     if first != target_step:
-        return finish(
-            "inconsistent_replay",
-            "Replay failed at a different step than observed.",
-        )
+        return finish("inconsistent_replay", "Replay failed at a different step than observed.")
+    if verified_replay.last_completed_step != first - 1:
+        return finish("inconsistent_replay", "Replay returned an invalid healthy boundary.")
 
-    if anchored.last_completed_step != first - 1:
-        return finish(
-            "inconsistent_replay",
-            "Replay returned an invalid healthy boundary.",
-        )
-
-    return finish(
-        "verified",
-        "Anchored replay verified the failure boundary.",
-        failure_found=True,
+    note = (
+        "A certified prefix and its replayed suffix verified the failure boundary."
+        if trusted_prefix_step is not None else "Anchored replay verified the failure boundary."
     )
+    return finish("verified", note, first)

@@ -7,7 +7,10 @@ import statistics
 from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event, Thread
 from time import perf_counter
+
+import psutil
 
 from examples.bisection_demo import (
     CHECKPOINT_INTERVAL,
@@ -16,7 +19,8 @@ from examples.bisection_demo import (
 )
 
 from trainbisect.checkpoint import CheckpointManager
-from trainbisect.replay import ReplayEngine
+from trainbisect.replay import ReplayEngine, is_failure
+from trainbisect.replay_fidelity import self_test_replay
 
 from trainbisect.replay_strategy import (
     ReplayCostModel,
@@ -65,19 +69,31 @@ def profile_strategy(
             step_ms=step_ms,
         )
 
+        process = psutil.Process()
+        baseline_rss = peak_rss = process.memory_info().rss
+        stopped = Event()
+
+        def measure_memory():
+            nonlocal peak_rss
+            while not stopped.wait(0.002):
+                peak_rss = max(peak_rss, process.memory_info().rss)
+
+        sampler = Thread(target=measure_memory)
+        sampler.start()
         start = perf_counter()
-
-        result = localize_verified(
-            replay,
-            observed_failure,
-            checkpoint_interval=CHECKPOINT_INTERVAL,
-            cost_model=cost_model,
-            strategy=strategy,
-        )
-
-        elapsed_ms = (
-            perf_counter() - start
-        ) * 1000
+        try:
+            result = localize_verified(
+                replay,
+                observed_failure,
+                checkpoint_interval=CHECKPOINT_INTERVAL,
+                cost_model=cost_model,
+                strategy=strategy,
+            )
+        finally:
+            elapsed_ms = (perf_counter() - start) * 1000
+            stopped.set()
+            sampler.join()
+        peak_rss = max(peak_rss, process.memory_info().rss)
 
         if not result.verified:
             raise RuntimeError(
@@ -87,6 +103,11 @@ def profile_strategy(
         boundary_error = abs(
             result.localization.first_failing_step
             - observed_failure
+        )
+        cache_stats = manager.cache_statistics()
+        fidelity = self_test_replay(
+            manager, create_context, observed_failure, failure_policy=is_failure,
+            max_replayed_steps=2 * observed_failure,
         )
 
         return {
@@ -109,10 +130,15 @@ def profile_strategy(
             "restorations": result.restorations,
 
             "replayed_steps": result.replayed_steps,
+            "replay_invocations": result.localization.replay_count,
+            "baseline_rss_bytes": baseline_rss,
+            "sampled_peak_rss_bytes": peak_rss,
+            "checkpoint_storage_bytes": manager.storage_statistics()["bytes"],
+            "fidelity": asdict(fidelity),
 
             "decision": asdict(result.decision),
 
-            "cache": manager.cache_statistics(),
+            "cache": cache_stats,
         }
 
 
@@ -133,6 +159,13 @@ def summarize(records):
             record["replayed_steps"]
             for record in records
         ),
+        "median_replay_invocations": statistics.median(record["replay_invocations"] for record in records),
+        "max_sampled_peak_rss_bytes": max(record["sampled_peak_rss_bytes"] for record in records),
+        "max_sampled_rss_growth_bytes": max(
+            record["sampled_peak_rss_bytes"] - record["baseline_rss_bytes"] for record in records
+        ),
+        "median_checkpoint_storage_bytes": statistics.median(record["checkpoint_storage_bytes"] for record in records),
+        "fidelity_verified_runs": sum(record["fidelity"]["status"] == "verified" for record in records),
 
         "verified_runs": sum(
             record["verified"]

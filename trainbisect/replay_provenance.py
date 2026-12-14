@@ -34,6 +34,7 @@ REQUIRED_STATE_FIELDS = frozenset({
 OPTIONAL_STATE_FIELDS = frozenset({
     "scheduler_state_dict",
     "cuda_rng_state",
+    "training_state",
 })
 
 
@@ -82,6 +83,9 @@ def collect_replay_state(
         state["scheduler_state_dict"] = (
             context.scheduler.state_dict()
         )
+
+    if getattr(context, "training_state", None) is not None:
+        state["training_state"] = context.training_state.state_dict(context.model)
 
     if torch.cuda.is_initialized():
 
@@ -148,6 +152,10 @@ def checkpoint_replay_state(
 
         for key in REQUIRED_STATE_FIELDS
     }
+
+    numpy_rng = state["numpy_rng_state"]
+    if isinstance(numpy_rng[1], (list, tuple)):
+        state["numpy_rng_state"] = (numpy_rng[0], np.asarray(numpy_rng[1], dtype=np.uint32), *numpy_rng[2:])
 
     for key in OPTIONAL_STATE_FIELDS:
 

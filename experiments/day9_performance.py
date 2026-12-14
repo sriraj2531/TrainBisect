@@ -341,7 +341,7 @@ def verify_device(output, device):
             restored_opt = torch.optim.SGD(restored.parameters(), lr=0.025, momentum=0.9)
             restored_detector = AnomalyDetector(session.detector.config)
             path = manager.nearest_checkpoint(2)
-            saved = torch.load(path, map_location="cpu", weights_only=False)
+            saved = manager.read(path)
             rng_key = "cuda_rng_state" if device == "cuda" else "torch_rng_state"
             sampled["checkpoint_contains_device_rng"] = rng_key in saved
             restored_step, _ = manager.restore(path, restored, restored_opt, restored_detector)

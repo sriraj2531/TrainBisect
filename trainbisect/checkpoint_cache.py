@@ -167,7 +167,12 @@ class CheckpointCache:
         ):
             return snapshot
 
-        size = estimate_size(snapshot)
+        try:
+            size = estimate_size(snapshot)
+        except (NotImplementedError, RuntimeError):
+            # Some tensor layouts have no single storage to count.
+            # They remain usable without retaining them in the cache.
+            return snapshot
 
         # Oversized checkpoints are loaded normally
         # without being retained in the cache.

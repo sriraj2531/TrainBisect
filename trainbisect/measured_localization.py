@@ -50,6 +50,7 @@ def measure_localization(
         checkpoint_interval=checkpoint_interval,
         cost_model=cost_model,
         requested=strategy,
+        checkpoint_steps=getattr(getattr(replay, "checkpoint_manager", None), "checkpoint_steps", None),
     )
 
     measurement_factory = getattr(

@@ -1,5 +1,5 @@
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from collections.abc import Callable
 
 
@@ -21,6 +21,7 @@ class ProbeResult:
 
     failure_found: bool
     replayed_steps: int = 0
+    restored_step: int | None = field(default=None, compare=False)
 
     def __post_init__(self):
         if type(self.failure_found) is not bool:
@@ -34,7 +35,11 @@ class ProbeResult:
 
 
 class BisectionEngine:
-    """Locate the first failing training step."""
+    """Find a candidate on a failure-by-step predicate.
+
+    A checkpoint-assisted probe can miss events before its checkpoint.
+    Publish boundaries through independent replay verification.
+    """
 
     def __init__(
         self,

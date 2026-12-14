@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 from .contracts import DetectorState
-
+from .checkpoint_index import CheckpointIndex
 
 class CheckpointManager:
     """Save, restore and locate training checkpoints."""
@@ -32,6 +32,10 @@ class CheckpointManager:
             parents=True,
             exist_ok=True
         )
+        
+        self._index = CheckpointIndex(
+                            self.checkpoint_dir
+                        )
 
     def save(
         self,
@@ -111,7 +115,9 @@ class CheckpointManager:
 
         finally:
             temp_path.unlink(missing_ok=True)
-
+            
+        self._index.register(step, path)
+        
         return path
 
     def restore(
@@ -224,46 +230,14 @@ class CheckpointManager:
         return step, first_anomaly
 
     def nearest_checkpoint(
-        self,
-        target_step: int
-    ) -> Path:
-        """Find the latest checkpoint at or before a step."""
+            self,
+            target_step: int
+        ) -> Path:
+        """Find the latest indexed checkpoint at or before a step."""
 
-        if target_step < 0:
-            raise ValueError(
-                "Target step cannot be negative"
-            )
+        return self._index.nearest(target_step)
 
-        candidates = []
+    def refresh_index(self) -> None:
+        """Refresh the index after external checkpoint changes."""
 
-        for path in self.checkpoint_dir.glob(
-            "checkpoint_*.pt"
-        ):
-            if not path.is_file():
-                continue
-
-            match = re.fullmatch(
-                r"checkpoint_(\d+)\.pt",
-                path.name
-            )
-
-            if match is None:
-                continue
-
-            step = int(match.group(1))
-
-            if step <= target_step:
-                candidates.append((step, path))
-
-        if not candidates:
-            raise FileNotFoundError(
-                f"No checkpoint at or before step "
-                f"{target_step}"
-            )
-
-        _, nearest_path = max(
-            candidates,
-            key=lambda item: item[0]
-        )
-
-        return nearest_path
+        self._index.refresh()

@@ -70,9 +70,7 @@ def differences(reference, candidate):
                 candidate.get("optimized") and name == "huge_finite_fp64" and field == "observations"
                 and value["norm"] is None and not value["has_nan"] and not value["has_inf"]
             ):
-                from trainbisect.schemas import json_payload
-
-                value = json_payload({"norm": math.hypot(1e300, 1e300), "has_nan": False, "has_inf": False})
+                value = {"norm": math.hypot(1e300, 1e300), "has_nan": False, "has_inf": False, "non_finite_values": {}}
             compare(value, actual[field], f"{name}/{field}", tolerance)
     return issues
 

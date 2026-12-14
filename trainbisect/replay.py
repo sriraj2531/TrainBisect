@@ -236,6 +236,10 @@ class ReplayEngine:
             context.optimizer.zero_grad(set_to_none=True)
             yield PreparedStep(context, step, batch, self.failure_policy)
 
+    def _on_replayed_step(self) -> None:
+        """Hook called after a replay observation completes."""
+        pass
+    
     def _advance(
         self, context: ReplayContext, start_step: int, first_anomaly: int | None, target_step: int,
     ) -> ReplayResult:
@@ -256,6 +260,7 @@ class ReplayEngine:
                         batch, step, context.model, context.loss_fn, context.detector, monitor, optimizer=context.optimizer,
                     )
                     replayed_steps += 1
+                    self._on_replayed_step()
                     if any(self.failure_policy(report) for report in observation.anomalies):
                         first_anomaly = step
                         break

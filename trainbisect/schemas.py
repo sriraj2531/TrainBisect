@@ -94,6 +94,8 @@ class TrainingMetrics:
     optimizer_updates: int | None = None
     pre_clip_grad_norm: float | None = None
     post_clip_grad_norm: float | None = None
+    monitoring_mode: str | None = None
+    activation_details_sampled: bool | None = None
 
     @property
     def loss_is_finite(self) -> bool:
@@ -107,7 +109,7 @@ class TrainingMetrics:
             "batch_id", "sample_ids", "input_rows", "sample_losses", "learning_rates",
             "input_roughness", "target_labels", "micro_batch_id", "optimizer_update_boundary",
             "optimizer_updated", "amp_skipped", "amp_overflow_pending", "accumulation_step", "optimizer_updates",
-            "pre_clip_grad_norm", "post_clip_grad_norm",
+            "pre_clip_grad_norm", "post_clip_grad_norm", "monitoring_mode", "activation_details_sampled",
         ):
             if values[name] is None:
                 del values[name]

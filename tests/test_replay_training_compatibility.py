@@ -96,15 +96,22 @@ def _amp_accumulation_step(context, batch, step, observe):
         state.custom["examples"].value += len(batch.inputs)
 
 
-def _context(device, *, replay_step=_amp_accumulation_step):
+def _context(device, *, replay_step=_amp_accumulation_step, optimized=False):
     model = torch.nn.Sequential(
         torch.nn.Linear(2, 3), torch.nn.BatchNorm1d(3), torch.nn.ReLU(),
         torch.nn.Dropout(0.25), torch.nn.Linear(3, 1),
     ).to(device)
     optimizer = torch.optim.SGD(model.parameters(), lr=0.05, momentum=0.9)
     adapter = Stream(device)
+    config = DetectorConfig(mode="v1")
+    if optimized:
+        from trainbisect import CalibrationConfig, MonitoringConfig
+
+        config = DetectorConfig(
+            mode="v3", monitoring=MonitoringConfig(mode="adaptive"), v3_calibration=CalibrationConfig(),
+        )
     return ReplayContext(
-        model, optimizer, AnomalyDetector(DetectorConfig(mode="v1")), adapter,
+        model, optimizer, AnomalyDetector(config), adapter,
         torch.nn.MSELoss(), "amp-accumulation", scheduler=torch.optim.lr_scheduler.StepLR(optimizer, 1, 0.95),
         training_state=TrainingState(
             scaler=torch.amp.GradScaler(device.type, init_scale=32, growth_interval=1),
@@ -135,9 +142,10 @@ class RecordingReplay(ReplayEngine):
     "cpu",
     pytest.param("cuda", marks=pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA unavailable")),
 ])
-def test_amp_clipping_dropout_batchnorm_and_partial_accumulation_replay(tmp_path, device_name):
+@pytest.mark.parametrize("optimized", [False, True], ids=["reference", "optimized"])
+def test_amp_clipping_dropout_batchnorm_and_partial_accumulation_replay(tmp_path, device_name, optimized):
     device = torch.device(device_name)
-    live = _context(device)
+    live = _context(device, optimized=optimized)
     manager = CheckpointManager(tmp_path, cache_max_entries=2)
     _save(manager, live, 0)
     observations = []
@@ -153,7 +161,7 @@ def test_amp_clipping_dropout_batchnorm_and_partial_accumulation_replay(tmp_path
                 assert any(parameter.grad is not None for parameter in live.model.parameters())
                 expected = fingerprint_replay_context(live)
                 with preserve_cpu_rng():
-                    restored = _context(device)
+                    restored = _context(device, optimized=optimized)
                     assert manager.restore(
                         path, restored.model, restored.optimizer, restored.detector,
                         scheduler=restored.scheduler, training_state=restored.training_state,
@@ -178,7 +186,7 @@ def test_amp_clipping_dropout_batchnorm_and_partial_accumulation_replay(tmp_path
     contexts = []
 
     def factory():
-        context = _context(device)
+        context = _context(device, optimized=optimized)
         contexts.append(context)
         return context
 

@@ -13,6 +13,8 @@ import torch
 from torch import Tensor, nn
 from torch.utils.hooks import RemovableHandle
 
+from .metric_collection import activation_reading, resolve_activations, tensor_norms
+from .monitoring import MonitoringConfig
 from .schemas import ActivationStats, ParameterMetrics, TrainingMetrics
 
 
@@ -22,7 +24,9 @@ class _ActiveStep:
     epoch: int
     batch_id: int | str | None
     sample_ids: list[int] | None
-    activations: dict[str, ActivationStats] = field(default_factory=dict)
+    detailed: bool = True
+    mode: str | None = None
+    activations: dict[str, ActivationStats | Tensor] = field(default_factory=dict)
 
 
 class TrainingMonitor:
@@ -40,12 +44,14 @@ class TrainingMonitor:
     complex, sparse, and quantized activation outputs are skipped.
     """
 
-    def __init__(self, model: nn.Module, run_id: str, *, retain_history: bool = True) -> None:
+    def __init__(self, model: nn.Module, run_id: str, *, retain_history: bool = True,
+                 config: MonitoringConfig | None = None) -> None:
         if not run_id:
             raise ValueError("run_id must be non-empty")
         self._model = model
         self._run_id = run_id
         self._retain_history = retain_history
+        self.config = config
         self._handles: list[RemovableHandle] = []
         self._active_step: _ActiveStep | None = None
         self._history: list[TrainingMetrics] = []
@@ -94,6 +100,8 @@ class TrainingMonitor:
         *,
         batch_id: int | str | None = None,
         sample_ids: Sequence[int] | Tensor | None = None,
+        detailed: bool = True,
+        mode: str | None = None,
     ) -> None:
         """Start an optimizer attempt with positive step and epoch numbers.
 
@@ -107,7 +115,7 @@ class TrainingMonitor:
             raise RuntimeError("Collect or cancel the active step before starting another")
         if step < 1 or epoch < 1:
             raise ValueError("step and epoch must be positive")
-        self._active_step = _ActiveStep(step, epoch, batch_id, _copy_sample_ids(sample_ids))
+        self._active_step = _ActiveStep(step, epoch, batch_id, _copy_sample_ids(sample_ids), detailed, mode)
 
     def cancel_step(self) -> None:
         """Discard uncollected activation statistics for the current step."""
@@ -125,21 +133,31 @@ class TrainingMonitor:
         if active_step is None:
             raise RuntimeError("Start a step before collecting metrics")
         loss_value = _scalar_loss(loss)
-        parameters = {
-            name: _parameter_metrics(
-                parameter, parameter.grad if gradients_computed and parameter.requires_grad else None
-            )
+        pairs = (
+            (name, parameter, parameter.grad if gradients_computed and parameter.requires_grad else None)
             for name, parameter in self._model.named_parameters()
-        }
+        )
+        config = self.config
+        parameters = (
+            _collect_parameter_metrics(list(pairs), config)
+            if config and (config.batch_scalar_transfers or config.fast_norms) else
+            {name: _parameter_metrics(parameter, gradient) for name, parameter, gradient in pairs}
+        )
+        activations = (
+            resolve_activations(active_step.activations, config.batch_scalar_transfers)
+            if config is not None else active_step.activations
+        )
         metrics = TrainingMetrics(
             run_id=self._run_id,
             step=active_step.step,
             epoch=active_step.epoch,
             loss=loss_value,
             parameters=parameters,
-            activations=active_step.activations,
+            activations=activations,
             batch_id=active_step.batch_id,
             sample_ids=active_step.sample_ids,
+            monitoring_mode=active_step.mode,
+            activation_details_sampled=active_step.detailed if active_step.mode else None,
         )
         if self._retain_history:
             self._history.append(metrics)
@@ -184,7 +202,20 @@ class TrainingMonitor:
             or output.is_meta
         ):
             return
-        active_step.activations[name] = _activation_stats(output)
+        config = self.config
+        current = (
+            activation_reading(output, active_step.detailed)
+            if (config and config.fast_activation_hooks) or not active_step.detailed else _activation_stats(output)
+        )
+        if config is not None:
+            previous = active_step.activations.get(name)
+            if isinstance(previous, ActivationStats) and (previous.has_nan or previous.has_inf):
+                if isinstance(current, ActivationStats) and (current.has_nan or current.has_inf):
+                    current.has_nan |= previous.has_nan
+                    current.has_inf |= previous.has_inf
+                else:
+                    current = previous
+        active_step.activations[name] = current
 
 
 def _copy_sample_ids(sample_ids: Sequence[int] | Tensor | None) -> list[int] | None:
@@ -219,6 +250,17 @@ def _parameter_metrics(parameter: Tensor, gradient: Tensor | None) -> ParameterM
             tensor_norm_and_flags(gradient)
         )
     return metrics
+
+
+def _collect_parameter_metrics(pairs, config: MonitoringConfig) -> dict[str, ParameterMetrics]:
+    values = [tensor for _, weight, gradient in pairs for tensor in (weight, gradient) if tensor is not None]
+    norms = iter(tensor_norms(values, fast=config.fast_norms, batch=config.batch_scalar_transfers))
+    parameters = {}
+    for name, _, gradient in pairs:
+        weight_norm, weight_nan, weight_inf = next(norms)
+        grad_norm, grad_nan, grad_inf = next(norms) if gradient is not None else (None, False, False)
+        parameters[name] = ParameterMetrics(weight_norm, grad_norm, weight_nan, weight_inf, grad_nan, grad_inf)
+    return parameters
 
 
 def tensor_norm_and_flags(tensor: Tensor) -> tuple[float, bool, bool]:

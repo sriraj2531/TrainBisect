@@ -3,7 +3,9 @@
 from .adaptive import AdaptiveConfig
 
 from .anomaly_detector import DetectorConfig
+from .calibration import CalibrationConfig
 from .checkpoint_schedule import AdaptiveCheckpointConfig
+from .monitoring import MonitoringConfig
 
 from .replay import (
     ReplayBatch,
@@ -14,6 +16,7 @@ from .replay import (
     gradient_norm,
 )
 from .replay_fidelity import ReplayFidelityResult
+from .run_logging import RunLogConfig
 
 from .replay_strategy import (
     ReplayCostModel,
@@ -30,13 +33,16 @@ from .training_state import TrainingState
 __all__ = [
     "AdaptiveConfig",
     "AdaptiveCheckpointConfig",
+    "CalibrationConfig",
     "DetectorConfig",
+    "MonitoringConfig",
     "ReplayBatch",
     "ReplayContext",
     "ReplayCostModel",
     "ReplayFidelityResult",
     "ReplayStep",
     "ReplayStrategy",
+    "RunLogConfig",
     "StepObservation",
     "StepObserver",
     "TrainBisect",

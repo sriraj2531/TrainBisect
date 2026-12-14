@@ -45,6 +45,7 @@ from .replay_strategy import (
 
 from .report import DiagnosticReport
 from .root_cause import RootCauseConfig
+from .run_logging import BufferedMetrics, RunLogConfig
 from .schemas import AnomalyReport, TrainingMetrics
 from .training_state import TrainingState
 
@@ -125,6 +126,7 @@ class TrainBisect:
         counterfactual_config: CounterfactualConfig | None = None,
         checkpoint_manager: CheckpointManager | None = None,
         run_id: str | None = None,
+        logging: RunLogConfig | None = None,
 
         # Replay optimization configuration.
         replay_strategy: ReplayStrategy | str = ReplayStrategy.BINARY,
@@ -137,6 +139,10 @@ class TrainBisect:
         max_replay_distance: int | None = None,
         checkpoint_async_queue_size: int = 0,
     ) -> None:
+        if logging is not None and not isinstance(logging, RunLogConfig):
+            raise TypeError("logging must be a RunLogConfig")
+        self._logging = logging
+        self._last_status_step = 0
 
         if (
             type(max_replayed_steps) is not int
@@ -437,6 +443,8 @@ class TrainBisect:
                     encoding="utf-8",
                 )
             )
+            if self._logging is not None and self._logging.buffer_bytes:
+                self._metrics = BufferedMetrics(self._metrics, self._logging.buffer_bytes)
 
             self._events = self._stack.enter_context(
                 (self.run_dir / "anomalies.jsonl").open(
@@ -473,7 +481,7 @@ class TrainBisect:
                 self._write_json(
                     config_path,
                     {
-                        "detector": asdict(self.detector.config),
+                        "detector": self.detector.config.to_dict(),
 
                         "checkpoint_interval": (
                             self.checkpoints.interval
@@ -531,37 +539,29 @@ class TrainBisect:
     def __exit__(
         self,
         exc_type,
-        _exc,
+        exc,
         _traceback,
     ) -> None:
 
         try:
-            self._collect_checkpoints(wait=True)
-
-            if exc_type is not None:
-
-                self._phase = "failed"
-
-            elif self._phase == "running":
-
-                if self.last_completed_step != self._last_checkpoint_requested:
-
-                    self._save_checkpoint(
-                        self.last_completed_step,
-                        self.latest_metrics.epoch,
-                    )
-                    self._collect_checkpoints(wait=True)
-
-                self._phase = "completed"
-
-            self._metrics.flush()
-            self._events.flush()
-
-            self._write_status()
-
-        finally:
-
-            self._stack.close()
+            try:
+                self._metrics.flush()
+                self._events.flush()
+                self._collect_checkpoints(wait=True)
+                if exc_type is not None:
+                    self._phase = "failed"
+                elif self._phase == "running":
+                    if self.last_completed_step != self._last_checkpoint_requested:
+                        self._save_checkpoint(self.last_completed_step, self.latest_metrics.epoch)
+                        self._collect_checkpoints(wait=True)
+                    self._phase = "completed"
+                self._write_status()
+            finally:
+                self._stack.close()
+        except BaseException as error:
+            if exc is None:
+                raise
+            exc.add_note(f"TrainBisect cleanup failed: {error}")
 
     def _live_context(self) -> ReplayContext:
         return ReplayContext(
@@ -782,7 +782,9 @@ class TrainBisect:
                 self._metrics.flush()
                 self._events.flush()
 
-                self._write_status()
+                interval = self._logging.status_interval if self._logging is not None else 0
+                if step - self._last_status_step >= interval:
+                    self._write_status()
 
         self.latest_attempt = TrainingStep(
             observation.metrics,
@@ -913,6 +915,7 @@ class TrainBisect:
 
     def _write_status(self) -> None:
 
+        self._last_status_step = self.last_completed_step
         self._write_json(
             self.run_dir / "status.json",
             {

@@ -153,9 +153,12 @@ class StepObserver:
                 self._roughness = summarize_spatial_roughness(batch.inputs, self._input_rows)
             if config.adaptive.target_history_size and batch.sample_ids is not None:
                 self._target_labels = observed_class_targets(batch.targets, self.loss_fn, len(batch.sample_ids))
+        mode, detailed = self.detector.monitoring_collection(self.step)
+        if config.monitoring is not None or self.monitor.config is not None:
+            self.monitor.config = config.monitoring
         self.monitor.start_step(
             self.step, epoch=batch.epoch, batch_id=self.step if batch.batch_id is None else batch.batch_id,
-            sample_ids=batch.sample_ids,
+            sample_ids=batch.sample_ids, mode=mode, detailed=detailed,
         )
         return self
 
@@ -205,15 +208,6 @@ class StepObserver:
         if amp_skipped and not overflow:
             raise ValueError("An AMP skip requires measured non-finite gradients")
         pending_overflow = overflow and not optimizer_update
-        detector_metrics = metrics
-        if amp_skipped or pending_overflow:
-            # Keep the overflow in the observed metrics. Exclude skipped
-            # or pending overflow gradients from detector references.
-            detector_metrics = replace(metrics, parameters={
-                name: replace(row, gradient_norm=None, gradient_has_nan=False, gradient_has_inf=False)
-                for name, row in metrics.parameters.items()
-            })
-
         if self.record_execution:
             metrics.optimizer_update_boundary = optimizer_update
             metrics.amp_skipped = amp_skipped
@@ -222,6 +216,15 @@ class StepObserver:
             metrics.post_clip_grad_norm = float(post_clip_grad_norm) if post_clip_grad_norm is not None else None
             if state is not None:
                 metrics.accumulation_step = state.accumulation_step + 1
+
+        detector_metrics = metrics
+        if amp_skipped or pending_overflow:
+            # Keep the overflow in the observed metrics. Exclude skipped
+            # or pending overflow gradients from detector references.
+            detector_metrics = replace(metrics, parameters={
+                name: replace(row, gradient_norm=None, gradient_has_nan=False, gradient_has_inf=False)
+                for name, row in metrics.parameters.items()
+            })
 
         anomalies = self.detector.detect(detector_metrics)
         stopping = tuple(bool(self.failure_policy(report)) for report in anomalies) if self.failure_policy is not None else None

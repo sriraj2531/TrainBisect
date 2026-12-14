@@ -33,6 +33,7 @@ class AdaptiveSignals:
 
     def detect(
         self, metrics: TrainingMetrics, *, hybrid: bool, hard_failure: bool, consecutive: bool,
+        use_pre_clip_norm: bool = False,
     ) -> list[AnomalyReport]:
         available = {
             name: row.gradient_norm for name, row in metrics.parameters.items()
@@ -41,6 +42,10 @@ class AdaptiveSignals:
         values = {"loss": metrics.loss}
         if available:
             values["gradient"] = math.hypot(*available.values())
+        pre_clip = metrics.pre_clip_grad_norm
+        if (use_pre_clip_norm and available and not (metrics.amp_skipped or metrics.amp_overflow_pending)
+                and pre_clip is not None and math.isfinite(pre_clip) and pre_clip >= 0):
+            values["gradient"] = pre_clip
 
         reports = []
         data_reports, input_values = self._input_reports(metrics) if hybrid else ([], {})

@@ -108,6 +108,12 @@ def component_ranges(context):
         (TrainBisect, "_write_status", "status"),
         (TrainBisect, "_save_checkpoint", "checkpoint"),
     )
+    if hasattr(monitor, "tensor_norms"):
+        methods += (
+            (monitor, "tensor_norms", "parameters.batched_norms"),
+            (monitor, "activation_reading", "activations.fast_stats"),
+            (monitor, "resolve_activations", "activations.transfer"),
+        )
     with ExitStack() as stack:
         for obj, attr, label in methods:
             stack.enter_context(patch.object(obj, attr, scoped(getattr(obj, attr), label)))
@@ -122,7 +128,7 @@ def sync(device):
         torch.cuda.synchronize()
 
 
-def run_training(context, config, batches, mode, directory, *, instrument=False, timed=False):
+def run_training(context, config, batches, mode, directory, *, instrument=False, timed=False, log_config=None):
     from experiments.day9_performance import SynchronizedCheckpoints
     from trainbisect import TrainBisect, replay, session
     from trainbisect.monitor import TrainingMonitor
@@ -133,9 +139,10 @@ def run_training(context, config, batches, mode, directory, *, instrument=False,
     resource = nullcontext()
     if mode == "frozen_v3":
         manager = SynchronizedCheckpoints(directory / "checkpoints", config["checkpoint_interval"], device)
+        log_options = {"logging": log_config} if log_config is not None else {}
         resource = TrainBisect(context.model, context.optimizer, context.loss_fn, detector=context.detector,
                                run_dir=directory, run_id=run_id, checkpoint_manager=manager,
-                               failure_policy=lambda _: False)
+                               failure_policy=lambda _: False, **log_options)
     elif mode != "pytorch":
         resource = TrainingMonitor(context.model, run_id, retain_history=False)
 
@@ -231,7 +238,7 @@ def rss_high_water(process):
     return peak if sys.platform == "darwin" else peak * 1024
 
 
-def measure_trial(context, config, batches, mode, directory):
+def measure_trial(context, config, batches, mode, directory, *, log_config=None):
     import psutil
     import torch
 
@@ -244,7 +251,7 @@ def measure_trial(context, config, batches, mode, directory):
         torch.cuda.reset_peak_memory_stats()
     samples = sum(batch.inputs.shape[0] for batch in batches)
     seconds, elapsed, losses, would_stop, manager = run_training(
-        context, config, batches, mode, directory, timed=True,
+        context, config, batches, mode, directory, timed=True, log_config=log_config,
     )
     rss_after = process.memory_info().rss
     peak_rss = rss_high_water(process)
@@ -263,11 +270,11 @@ def measure_trial(context, config, batches, mode, directory):
     }
 
 
-def aggregate_trials(rows):
+def aggregate_trials(rows, modes=MODES):
     pytorch = {(row["architecture"], row["rep"]): row["total_seconds"] for row in rows if row["mode"] == "pytorch"}
     summary = []
     for arch in dict.fromkeys(row["architecture"] for row in rows):
-        for mode in MODES:
+        for mode in modes:
             group = [row for row in rows if row["architecture"] == arch and row["mode"] == mode]
             if not group:
                 continue
@@ -307,7 +314,7 @@ def trace_counts(trace, device):
     }
 
 
-def profile_trial(context, config, batches, mode, directory, trace, architecture):
+def profile_trial(context, config, batches, mode, directory, trace, architecture, *, label=None, log_config=None):
     import torch
 
     activities = [torch.profiler.ProfilerActivity.CPU]
@@ -316,7 +323,7 @@ def profile_trial(context, config, batches, mode, directory, trace, architecture
     sync(config["device"])
     with component_ranges(context):
         with torch.profiler.profile(activities=activities) as profiler:
-            run_training(context, config, batches, mode, directory, instrument=True)
+            run_training(context, config, batches, mode, directory, instrument=True, log_config=log_config)
     raw = trace.with_suffix("")
     profiler.export_chrome_trace(str(raw))
     with raw.open("rb") as source, gzip.open(trace, "wb", compresslevel=6) as target:
@@ -330,14 +337,14 @@ def profile_trial(context, config, batches, mode, directory, trace, architecture
                 "aten::to", "aten::_to_copy", "aten::copy_"} or event.key.removeprefix("aten::") in REDUCTIONS):
             continue
         rows.append({
-            "architecture": architecture, "mode": mode, "steps_profiled": len(batches),
+            "architecture": architecture, "mode": label or mode, "steps_profiled": len(batches),
             "event": event.key, "count": event.count, "cpu_total_ms": event.cpu_time_total / 1000,
             "cpu_self_ms": event.self_cpu_time_total / 1000,
             "device_total_ms": event.device_time_total / 1000 if config["device"] == "cuda" else None,
         })
     counters = {event.key: event.count for event in all_operators}
     count_summary = {
-        "architecture": architecture, "mode": mode, "steps_profiled": len(batches), "trace": trace.name,
+        "architecture": architecture, "mode": label or mode, "steps_profiled": len(batches), "trace": trace.name,
         "aten_item_calls": counters.get("aten::item", 0), "aten_scalar_dense_calls": counters.get("aten::_local_scalar_dense", 0),
         "reduction_calls": sum(counters.get("aten::" + operation, 0) for operation in REDUCTIONS),
         "monitor_forward_hook_invocations": counters.get("day10::hooks.forward", 0),

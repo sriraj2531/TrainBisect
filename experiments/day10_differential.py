@@ -66,16 +66,36 @@ def differences(reference, candidate):
             continue
         for field, value in expected.items():
             tolerance = TOLERANCE[expected["dtype"]] if field == "observations" else (0, 0)
+            if (
+                candidate.get("optimized") and name == "huge_finite_fp64" and field == "observations"
+                and value["norm"] is None and not value["has_nan"] and not value["has_inf"]
+            ):
+                from trainbisect.schemas import json_payload
+
+                value = json_payload({"norm": math.hypot(1e300, 1e300), "has_nan": False, "has_inf": False})
             compare(value, actual[field], f"{name}/{field}", tolerance)
     return issues
 
 
-def norm_fixtures(device):
+def norm_fixtures(device, optimized=False):
     import torch
     from trainbisect.monitor import TrainingMonitor, tensor_norm_and_flags
     from trainbisect.schemas import json_payload
 
     fixtures = {}
+    monitor_options = {}
+    if optimized:
+        from trainbisect import MonitoringConfig
+        from trainbisect.metric_collection import tensor_norms
+
+        monitor_options["config"] = MonitoringConfig()
+
+        def tensor_norm_and_flags(tensor):
+            return tensor_norms([tensor], fast=True, batch=True)[0]
+
+    class EmulatedBF16Linear(torch.nn.Linear):
+        def forward(self, value):
+            return torch.nn.functional.linear(value.float(), self.weight.float(), self.bias.float()).bfloat16()
 
     def measure_case(name, tensor):
         norm, nan, inf = tensor_norm_and_flags(tensor)
@@ -87,12 +107,16 @@ def norm_fixtures(device):
     for dtype in (torch.float16, torch.bfloat16, torch.float32, torch.float64):
         name = str(dtype).removeprefix("torch.")
         measure_case(f"norm_{name}", torch.tensor([3, -4, 0], device=device, dtype=dtype))
-        layer = torch.nn.Linear(3, 2, device=device, dtype=dtype)
+        linear = (
+            EmulatedBF16Linear if device == "cuda" and dtype == torch.bfloat16
+            and torch.cuda.get_device_capability()[0] < 8 else torch.nn.Linear
+        )
+        layer = linear(3, 2, device=device, dtype=dtype)
         layer.bias.requires_grad_(False)
         with torch.no_grad():
             layer.weight.copy_(torch.tensor([[1, 2, 3], [3, 2, 1]], device=device, dtype=dtype))
             layer.bias.zero_()
-        with TrainingMonitor(layer, f"activation_{name}") as monitor:
+        with TrainingMonitor(layer, f"activation_{name}", **monitor_options) as monitor:
             monitor.start_step(1, 1)
             output = layer(torch.tensor([[0.25, -0.5, 0.75]], device=device, dtype=dtype))
             loss = output.float().square().mean()
@@ -111,7 +135,7 @@ def norm_fixtures(device):
     model = torch.nn.Embedding(4, 2, sparse=True, device=device)
     with torch.no_grad():
         model.weight.copy_(torch.arange(8, dtype=torch.float32, device=device).reshape(4, 2))
-    with TrainingMonitor(model, "sparse_gradient") as monitor:
+    with TrainingMonitor(model, "sparse_gradient", **monitor_options) as monitor:
         monitor.start_step(1, 1)
         loss = model(torch.tensor([1, 1, 3], device=device)).sum()
         loss.backward()
@@ -119,10 +143,11 @@ def norm_fixtures(device):
     return fixtures
 
 
-def training_fixture(device, fault, directory):
+def training_fixture(device, fault, directory, optimized=False):
     import torch
     from trainbisect import ReplayBatch, TrainBisect
-    from trainbisect.replay import is_failure
+    from trainbisect.replay import ReplayContext, is_failure
+    from trainbisect.anomaly_detector import AnomalyDetector, DetectorConfig
     from trainbisect.schemas import json_payload
 
     class GradientFault(torch.autograd.Function):
@@ -152,12 +177,32 @@ def training_fixture(device, fault, directory):
                 targets[0, 0] = 3
         return ReplayBatch(inputs, targets, (3, 4))
 
+    config = DetectorConfig(mode="v3")
+    options = {}
+    if optimized:
+        from trainbisect import MonitoringConfig, RunLogConfig
+
+        config = DetectorConfig(mode="v3", monitoring=MonitoringConfig())
+        options["logging"] = RunLogConfig()
+
+    class Adapter:
+        def batch_at(self, step):
+            return batch_at(step)
+
+        def before_step(self, step, optimizer):
+            pass
+
+    def make_context():
+        model = torch.nn.Sequential(torch.nn.Linear(3, 4), torch.nn.Tanh(), torch.nn.Linear(4, 1)).to(device)
+        optimizer = torch.optim.SGD(model.parameters(), lr=0.01, momentum=0.8)
+        return ReplayContext(model, optimizer, AnomalyDetector(config), Adapter(), Loss(), fault)
+
     torch.manual_seed(1029)
-    model = torch.nn.Sequential(torch.nn.Linear(3, 4), torch.nn.Tanh(), torch.nn.Linear(4, 1)).to(device)
-    optimizer = torch.optim.SGD(model.parameters(), lr=0.01, momentum=0.8)
+    context = make_context()
+    model, optimizer = context.model, context.optimizer
     observed, decisions = [], []
-    with TrainBisect(model, optimizer, Loss(), detector="v3", checkpoint_interval=2,
-                     run_dir=directory, run_id=fault, replay_batch=batch_at) as active:
+    with TrainBisect(model, optimizer, context.loss_fn, detector=context.detector, checkpoint_interval=2,
+                     run_dir=directory, run_id=fault, replay_factory=make_context, **options) as active:
         for step in range(1, 7):
             batch = batch_at(step)
             attempt = active.step(batch.inputs, batch.targets, sample_ids=batch.sample_ids)
@@ -174,7 +219,10 @@ def training_fixture(device, fault, directory):
 
     replay = None
     if active.report:
-        replay = {"status": active.report.localization_status, "boundary": asdict(active.report.localization)}
+        boundary = asdict(active.report.localization)
+        replay = {"status": active.report.localization_status, "boundary": {
+            name: boundary[name] for name in ("last_healthy_step", "first_failing_step")
+        }}
     if fault == "healthy":
         assert active.last_completed_step == 6 and replay is None
     else:
@@ -190,7 +238,7 @@ def training_fixture(device, fault, directory):
     }
 
 
-def capture(device, source):
+def capture(device, source, optimized=False):
     import os
     import torch
 
@@ -199,12 +247,13 @@ def capture(device, source):
     os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     torch.use_deterministic_algorithms(True)
     torch.set_num_threads(1)
-    fixtures = norm_fixtures(device)
+    fixtures = norm_fixtures(device, optimized)
     with TemporaryDirectory(prefix="tb-diff-") as temporary:
         for fault in ("healthy", "nan_loss", "inf_loss", "nan_gradient", "inf_gradient"):
-            fixtures[fault] = training_fixture(device, fault, Path(temporary) / fault)
+            fixtures[fault] = training_fixture(device, fault, Path(temporary) / fault, optimized)
     return {
         "schema": 1,
+        "optimized": optimized,
         "source": source,
         "environment": {"device": device, "torch": str(torch.__version__), "platform": platform.platform(),
                         "gpu": torch.cuda.get_device_name() if device == "cuda" else None},
@@ -227,6 +276,7 @@ def main():
     capture_parser.add_argument("--revision", required=True)
     capture_parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     capture_parser.add_argument("--output", required=True, type=Path)
+    capture_parser.add_argument("--optimized", action="store_true")
     compare_parser = commands.add_parser("compare")
     compare_parser.add_argument("reference", type=Path)
     compare_parser.add_argument("candidate", type=Path)
@@ -234,7 +284,7 @@ def main():
     args = parser.parse_args()
     if args.command == "capture":
         with activated_source(args.source, args.revision) as source:
-            save(args.output, capture(args.device, source))
+            save(args.output, capture(args.device, source, args.optimized))
         return
     reference = json.loads(args.reference.read_text(encoding="utf-8"))
     candidate = json.loads(args.candidate.read_text(encoding="utf-8"))

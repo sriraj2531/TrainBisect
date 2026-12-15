@@ -261,7 +261,11 @@ function RunDetails({
 
       <BisectionPanel
         key={`${run.run_id}-${maximumStep}`}
-        run={run}
+        run={{
+          ...run,
+          has_metrics: run.has_metrics || metrics.length > 0,
+          checkpoint_count: status?.checkpoint_count ?? run.checkpoint_count,
+        }}
         maximumStep={maximumStep}
         experimentSupported={experimentSupported}
       />

@@ -88,3 +88,29 @@ The backend serves reports already produced by external scripts. The manual `/bi
 Invoke-RestMethod 'http://127.0.0.1:8000/api/runs'
 Invoke-RestMethod 'http://127.0.0.1:8000/api/benchmarks/day7'
 ```
+## Phase 2 detection and runtime options
+
+```python
+from trainbisect import AdaptiveCheckpointConfig, DetectorConfig, HybridMonitoringConfig, RuleConfig, TrainBisect
+
+detector = DetectorConfig(
+    mode="v7",
+    rules=RuleConfig(monitoring_interval=4, warning_persistence=2),
+    hybrid_monitoring=HybridMonitoringConfig(statistics_interval=4),
+)
+with TrainBisect(
+    model, optimizer, loss_fn, detector=detector, replay_batch=batch_at,
+    checkpoint_interval=25, checkpoint_async_queue_size=2,
+    adaptive_checkpointing=AdaptiveCheckpointConfig(min_interval=4, max_interval=50, prioritize_suspicion=True),
+    checkpoint_storage_budget_bytes=512 * 1024**2, max_checkpoints=12,
+    diagnostic_mode="on_demand", measure_runtime=True,
+) as session:
+    for batch in batches:
+        if session.step(batch.inputs, batch.targets, sample_ids=batch.sample_ids).should_stop:
+            break
+    stats = session.runtime_statistics()
+```
+
+`diagnostic_mode="localization"` verifies the replay boundary and skips expensive root-cause diagnosis. Use `checkpoint_snapshot_budget_bytes` to limit owned snapshot tensor payload. Rule configuration, state, event output, and runtime measurement are described in the [detection guide](detection_v6_v7.md) and [runtime guide](runtime_optimization.md).
+
+`POST /api/runs` starts a bounded synthetic CPU run and returns HTTP 202 with a `run_id`. The request accepts a built-in `mlp` or `cnn`, detector, nested monitoring options, checkpoint strategy and budgets, replay strategy and budget, and diagnostic mode. Supported detector IDs are `v1`, `v2`, `v3`, `v5`, `v6` and `v7`. Use `GET /api/runs/{run_id}/status` for phase, monitoring mode and runtime metrics. `GET /api/runs/{run_id}/anomalies` returns the raw events, including their severity and rule evidence when available. The existing bisection endpoint accepts managed runs as well.

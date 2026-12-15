@@ -8,6 +8,29 @@ A training run may end with a non-finite loss long after a weight, gradient, or 
 
 ## Architecture and status
 
+### Phase 2 detection and checkpointing
+
+V3 remains the stable default. Select `detector="v6"` for sampled rules or `detector="v7"` for periodic V3 statistics with adaptive monitoring. The public session and the dashboard expose configurable checkpoint timing, retention, replay and diagnostic intensity. See the [Phase 2 report](docs/day12_report.md) and the [CPU benchmark report](docs/final_benchmark_report.md).
+
+```mermaid
+flowchart LR
+    A[PyTorch training attempt] --> B[Scalar metric collection]
+    B --> C{Detector}
+    C --> D[V6 numerical and sampled rules]
+    C --> E[V7 rules and periodic V3 statistics]
+    C --> F[V1, V2, V3, V5]
+    D --> G{Warning or confirmed failure}
+    E --> G
+    F --> G
+    G -->|Warning| H[More monitoring and closer checkpoints]
+    G -->|Confirmed| I[Verified replay and on-demand diagnosis]
+    A --> J[Owned CPU checkpoint snapshot]
+    J --> K[Bounded writer and committed checkpoint index]
+    K --> I
+    B --> L[Run artifacts and dashboard]
+    I --> L
+```
+
 ```mermaid
 flowchart LR
     Training[PyTorch training loop] --> Monitor[Training monitor]

@@ -43,11 +43,11 @@ class ActivationStats:
 
 @dataclass
 class InputRow:
-    mean: float
-    variance: float
+    mean: float | None
+    variance: float | None
     minimum: float
     maximum: float
-    rms: float
+    rms: float | None
 
     @property
     def finite(self) -> bool:
@@ -96,6 +96,8 @@ class TrainingMetrics:
     post_clip_grad_norm: float | None = None
     monitoring_mode: str | None = None
     activation_details_sampled: bool | None = None
+    relu_zero_fractions: dict[str, float] | None = None
+    parameter_update_ratio: float | None = None
 
     @property
     def loss_is_finite(self) -> bool:
@@ -110,6 +112,7 @@ class TrainingMetrics:
             "input_roughness", "target_labels", "micro_batch_id", "optimizer_update_boundary",
             "optimizer_updated", "amp_skipped", "amp_overflow_pending", "accumulation_step", "optimizer_updates",
             "pre_clip_grad_norm", "post_clip_grad_norm", "monitoring_mode", "activation_details_sampled",
+            "relu_zero_fractions", "parameter_update_ratio",
         ):
             if values[name] is None:
                 del values[name]

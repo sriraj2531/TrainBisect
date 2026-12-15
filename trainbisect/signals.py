@@ -12,6 +12,19 @@ from .schemas import InputRow, SampleLossStats
 
 
 @torch.no_grad()
+def input_bounds(inputs: Tensor) -> list[InputRow] | None:
+    """Compute per-row bounds for rules without collecting distribution statistics."""
+    if (inputs.ndim == 0 or not inputs.numel() or inputs.layout != torch.strided or
+        inputs.is_complex() or inputs.is_quantized or inputs.is_meta or inputs.is_nested):
+        return None
+    rows = inputs.detach().reshape(len(inputs), -1)
+    if rows.dtype == torch.bool:
+        rows = rows.to(torch.uint8)
+    low, high = torch.aminmax(rows, dim=1)
+    return [InputRow(None, None, lo, hi, None) for lo, hi in torch.stack((low, high), dim=1).tolist()]
+
+
+@torch.no_grad()
 def summarize_inputs(inputs: object, size: int) -> list[InputRow] | None:
     """Summarize real dense tensors whose first dimension is the sample axis."""
     if (

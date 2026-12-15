@@ -26,7 +26,9 @@ class _ActiveStep:
     sample_ids: list[int] | None
     detailed: bool = True
     mode: str | None = None
+    rule_sample: bool | None = None
     activations: dict[str, ActivationStats | Tensor] = field(default_factory=dict)
+    relu_records: dict[str, Tensor] = field(default_factory=dict)
 
 
 class TrainingMonitor:
@@ -45,13 +47,14 @@ class TrainingMonitor:
     """
 
     def __init__(self, model: nn.Module, run_id: str, *, retain_history: bool = True,
-                 config: MonitoringConfig | None = None) -> None:
+                 config: MonitoringConfig | None = None, measure_runtime: bool = False) -> None:
         if not run_id:
             raise ValueError("run_id must be non-empty")
         self._model = model
         self._run_id = run_id
         self._retain_history = retain_history
         self.config = config
+        self.measure_runtime = measure_runtime
         self._handles: list[RemovableHandle] = []
         self._active_step: _ActiveStep | None = None
         self._history: list[TrainingMetrics] = []
@@ -102,6 +105,7 @@ class TrainingMonitor:
         sample_ids: Sequence[int] | Tensor | None = None,
         detailed: bool = True,
         mode: str | None = None,
+        rule_sample: bool | None = None,
     ) -> None:
         """Start an optimizer attempt with positive step and epoch numbers.
 
@@ -115,7 +119,7 @@ class TrainingMonitor:
             raise RuntimeError("Collect or cancel the active step before starting another")
         if step < 1 or epoch < 1:
             raise ValueError("step and epoch must be positive")
-        self._active_step = _ActiveStep(step, epoch, batch_id, _copy_sample_ids(sample_ids), detailed, mode)
+        self._active_step = _ActiveStep(step, epoch, batch_id, _copy_sample_ids(sample_ids), detailed, mode, rule_sample)
 
     def cancel_step(self) -> None:
         """Discard uncollected activation statistics for the current step."""
@@ -147,6 +151,19 @@ class TrainingMonitor:
             resolve_activations(active_step.activations, config.batch_scalar_transfers)
             if config is not None else active_step.activations
         )
+        relu_fractions = None
+        if active_step.relu_records:
+            groups = {}
+            for name, record in active_step.relu_records.items():
+                groups.setdefault(record.device, []).append(name)
+            relu_fractions = {}
+            for names in groups.values():
+                readings = torch.stack([active_step.relu_records[name] for name in names]).tolist()
+                for name, (zeros, has_nan, has_inf) in zip(names, readings, strict=True):
+                    if has_nan or has_inf:
+                        activations.setdefault(name, ActivationStats(has_nan=bool(has_nan), has_inf=bool(has_inf)))
+                    else:
+                        relu_fractions[name] = zeros
         metrics = TrainingMetrics(
             run_id=self._run_id,
             step=active_step.step,
@@ -158,6 +175,7 @@ class TrainingMonitor:
             sample_ids=active_step.sample_ids,
             monitoring_mode=active_step.mode,
             activation_details_sampled=active_step.detailed if active_step.mode else None,
+            relu_zero_fractions=relu_fractions,
         )
         if self._retain_history:
             self._history.append(metrics)
@@ -194,6 +212,9 @@ class TrainingMonitor:
         active_step = self._active_step
         if active_step is None or not isinstance(output, Tensor):
             return
+        relu_sample = active_step.rule_sample and isinstance(_module, (nn.ReLU, nn.ReLU6))
+        if active_step.rule_sample is not None and not (active_step.detailed or relu_sample):
+            return
         if (
             output.layout != torch.strided
             or output.is_complex()
@@ -201,6 +222,17 @@ class TrainingMonitor:
             or output.is_nested
             or output.is_meta
         ):
+            return
+        if relu_sample and output.numel():
+            value = output.detach()
+            zeros = (value == 0).sum(dtype=torch.float32) / value.numel()
+            lo, hi = torch.aminmax(value)
+            flags = torch.stack((zeros, lo.isnan().float(), (lo.isinf() | hi.isinf()).float()))
+            previous = active_step.relu_records.get(name)
+            if previous is not None:
+                flags = torch.cat((flags[:1], torch.maximum(previous[1:], flags[1:])))
+            active_step.relu_records[name] = flags
+        if active_step.rule_sample is not None and not active_step.detailed:
             return
         config = self.config
         current = (

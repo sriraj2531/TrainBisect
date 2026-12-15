@@ -55,3 +55,19 @@ class MonitoringSchedule:
         self.last_step = step
         if hard_failure or self.warning_streak >= config.escalation_steps:
             self.intensive_until = step + config.cooldown_steps
+
+
+@dataclass(frozen=True)
+class HybridMonitoringConfig:
+    statistics_interval: int = 4
+    adaptive: bool = True
+    cooldown_steps: int = 4
+    recovery_steps: int = 4
+
+    def __post_init__(self) -> None:
+        for name in ("statistics_interval", "cooldown_steps", "recovery_steps"):
+            value = getattr(self, name)
+            if type(value) is not int or value < 1:
+                raise ValueError(f"{name} must be a positive integer")
+        if type(self.adaptive) is not bool:
+            raise ValueError("adaptive must be boolean")

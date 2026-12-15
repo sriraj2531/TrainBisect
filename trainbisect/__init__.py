@@ -5,7 +5,8 @@ from .adaptive import AdaptiveConfig
 from .anomaly_detector import DetectorConfig
 from .calibration import CalibrationConfig
 from .checkpoint_schedule import AdaptiveCheckpointConfig
-from .monitoring import MonitoringConfig
+from .monitoring import HybridMonitoringConfig, MonitoringConfig
+from .rule_detection import RuleConfig, RuleDetector, TaskContract
 
 from .replay import (
     ReplayBatch,
@@ -35,6 +36,7 @@ __all__ = [
     "AdaptiveCheckpointConfig",
     "CalibrationConfig",
     "DetectorConfig",
+    "HybridMonitoringConfig",
     "MonitoringConfig",
     "ReplayBatch",
     "ReplayContext",
@@ -43,9 +45,12 @@ __all__ = [
     "ReplayStep",
     "ReplayStrategy",
     "RunLogConfig",
+    "RuleConfig",
+    "RuleDetector",
     "StepObservation",
     "StepObserver",
     "TrainBisect",
+    "TaskContract",
     "TrainingStep",
     "TrainingState",
     "gradient_norm",

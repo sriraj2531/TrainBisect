@@ -1,6 +1,7 @@
 """Build a checksummed offline source bundle and its matching Kaggle notebook."""
 
 import argparse
+from base64 import b64encode
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -49,11 +50,11 @@ def code(name, source):
             "source": textwrap.dedent(source).lstrip().splitlines(keepends=True)}
 
 
-def notebook(revision, archive_hash):
+def notebook(revision, archive_hash, source_bytes):
     intro = {
         "cell_type": "markdown", "id": "instructions", "metadata": {}, "source": [
             "# TrainBisect Day 12 GPU benchmark\n",
-            "Set a Tesla T4 GPU accelerator, attach the matching source ZIP as a Kaggle dataset, and run all cells. "
+            "Set a Tesla T4 GPU accelerator and run all cells. The verified source ZIP is embedded. "
             "The full profile runs a bounded pilot first. Keep the executed notebook and download the result ZIP.\n",
         ],
     }
@@ -62,7 +63,7 @@ def notebook(revision, archive_hash):
         import os
 
         PROFILE = "full"  # "pilot" executes only the small campaign.
-        SOURCE_ZIP = None  # Set an explicit path only if multiple versions are mounted.
+        SOURCE_ZIP = None  # Optional path to an external copy of the verified source ZIP.
         WHEELHOUSE = None  # Optional local directory containing missing dependency wheels.
         INSTALL_WITH_INTERNET = False
         ALLOW_CPU_SMOKE = False  # Leave false on Kaggle.
@@ -99,19 +100,40 @@ def notebook(revision, archive_hash):
         if PROFILE not in {"pilot", "full"}:
             raise ValueError("Select pilot or full")
     """)
+    encoded = b64encode(source_bytes).decode("ascii")
+    chunks = (encoded[start:start + 512] for start in range(0, len(encoded), 512))
+    embedded = code("embedded-source", "EMBEDDED_SOURCE = (\n" + "".join(f'    "{chunk}"\n' for chunk in chunks) + ")\n")
+    embedded["metadata"] = {"jupyter": {"source_hidden": True}}
     source = code("source-validation", f"""
-        matches = sorted(INPUT.rglob("{SOURCE_NAME}")) if SOURCE_ZIP is None else [Path(SOURCE_ZIP)]
-        if len(matches) != 1:
-            raise RuntimeError(f"Expected exactly one attached source ZIP, got {{matches}}")
-        source_zip = matches[0]
-        if sha256(source_zip.read_bytes()).hexdigest() != SOURCE_SHA256:
-            raise RuntimeError("Source ZIP SHA-256 mismatch")
+        from base64 import b64decode
+        from io import BytesIO
+
+        if SOURCE_ZIP is not None:
+            source_zip = Path(SOURCE_ZIP)
+            if not source_zip.is_file():
+                raise FileNotFoundError(f"SOURCE_ZIP does not point to a file: {{source_zip}}")
+            source_bytes = source_zip.read_bytes()
+            source_description = str(source_zip)
+        else:
+            source_bytes = None
+            for source_zip in sorted(INPUT.rglob("{SOURCE_NAME}")):
+                if source_zip.is_file():
+                    payload = source_zip.read_bytes()
+                    if sha256(payload).hexdigest() == SOURCE_SHA256:
+                        source_bytes = payload
+                        source_description = str(source_zip)
+                        break
+            if source_bytes is None:
+                source_bytes = b64decode(EMBEDDED_SOURCE, validate=True)
+                source_description = "embedded source ZIP"
+        if sha256(source_bytes).hexdigest() != SOURCE_SHA256:
+            raise RuntimeError(f"Source ZIP SHA-256 mismatch for {{source_description}}")
         WORKING.mkdir(parents=True, exist_ok=True)
         workspace = Path(mkdtemp(prefix="trainbisect-day12-", dir=WORKING))
         checkout = workspace / "source"
         output = workspace / "results"
         output.mkdir()
-        with ZipFile(source_zip) as archive:
+        with ZipFile(BytesIO(source_bytes)) as archive:
             manifest = json.loads(archive.read("source_manifest.json"))
             if (manifest["candidate_revision"], manifest["baseline_revision"]) != (SOURCE_REVISION, BASELINE_REVISION):
                 raise RuntimeError("Source revision mismatch")
@@ -129,7 +151,7 @@ def notebook(revision, archive_hash):
         candidate = checkout / "candidate"
         baseline = checkout / "baseline"
         (output / "source_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-        print(f"Verified candidate {{SOURCE_REVISION}} and frozen Day 10 {{BASELINE_REVISION}}")
+        print(f"Verified candidate {{SOURCE_REVISION}} and frozen Day 10 {{BASELINE_REVISION}} from {{source_description}}")
     """)
     gpu = code("device-check", """
         import platform
@@ -244,7 +266,7 @@ def notebook(revision, archive_hash):
         "nbformat": 4, "nbformat_minor": 5,
         "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
                      "language_info": {"name": "python"}},
-        "cells": [intro, settings, setup, source, gpu, correctness, run, export],
+        "cells": [intro, settings, setup, embedded, source, gpu, correctness, run, export],
     }
 
 
@@ -257,7 +279,8 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     archive = args.output / SOURCE_NAME
     revision, archive_hash = pack(archive, args.revision)
-    args.notebook.write_text(json.dumps(notebook(revision, archive_hash), indent=2) + "\n", encoding="utf-8")
+    args.notebook.write_text(json.dumps(notebook(revision, archive_hash, archive.read_bytes()), indent=2) + "\n",
+                             encoding="utf-8")
     print(f"Candidate {revision}\nBaseline {BASELINE}\nSource {archive}\nSHA-256 {archive_hash}\nNotebook {args.notebook}")
 
 

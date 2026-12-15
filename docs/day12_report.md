@@ -17,7 +17,7 @@ The fetched `origin/main` was `beb10e093fda9f25d9a6f4be4405a0fd3bd4d887` and alr
 
 ## Execute on Kaggle
 
-1. Import [day12_gpu_benchmark.ipynb](../notebooks/day12_gpu_benchmark.ipynb) and upload `artifacts/day12_kaggle/trainbisect_day12_source.zip` as a Kaggle dataset. Attach that dataset to the notebook without unpacking the ZIP.
+1. Import [day12_gpu_benchmark.ipynb](../notebooks/day12_gpu_benchmark.ipynb). The notebook includes the verified source ZIP. Leave `SOURCE_ZIP=None` to use the embedded copy or a matching ZIP already attached to the notebook.
 2. In notebook settings, select a Tesla T4 GPU accelerator. A two-T4 allocation can be used with a single GPU. The campaign uses one device. Keep `ALLOW_CPU_SMOKE=False`.
 3. Use `PROFILE="pilot"` for the device preflight, compatibility tests and 120 planned trials. Use `PROFILE="full"` to run that pilot followed by 1,068 full trials. The runner explicitly records V4 as unavailable, which accounts for 14 pilot trials and 112 full trials. No credentials or dataset download are required.
 4. Run all cells. The default uses Kaggle's PyTorch environment and installed dependencies. If the notebook reports missing auxiliary modules, attach a compatible wheelhouse and set `WHEELHOUSE`, or enable internet and set `INSTALL_WITH_INTERNET=True`.
@@ -36,4 +36,4 @@ CUDA and GPU mixed-precision results remain pending receipt and validation of th
 .\venv\Scripts\python.exe -m experiments.day12_handoff --revision dcd0bf2cd8ce8f8f22c28c92cb85641689c404ab
 ```
 
-The generator archives committed sources only. It records the frozen and candidate revisions, computes file-level SHA-256 validation data and embeds the expected ZIP digest in the notebook. The source ZIP SHA-256 is `95d2fe6909210f491b1ee467aa629354d8869983fbd5d894ce93da2ff9721d52`.
+The generator archives committed sources only. It records the frozen and candidate revisions, computes file-level SHA-256 validation data and embeds both the ZIP and its expected digest in the notebook. The source ZIP SHA-256 is `95d2fe6909210f491b1ee467aa629354d8869983fbd5d894ce93da2ff9721d52`.

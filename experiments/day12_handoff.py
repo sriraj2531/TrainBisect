@@ -219,6 +219,8 @@ def notebook(revision, archive_hash):
                 "missing": sorted(expected - set(observed)), "unexpected": sorted(set(observed) - expected),
                 "duplicates": len(observed) - len(set(observed)),
             }
+            if len(observed) == manifest["expected_count"]:
+                run_stage(f"{profile}_audit", ["-m", "experiments.day12_analysis", "--campaign", run_dir])
         (output / "execution_manifest.json").write_text(json.dumps({
             "device": device, "source_sha256": SOURCE_SHA256, "candidate_revision": SOURCE_REVISION,
             "baseline_revision": BASELINE_REVISION, "requested_profile": PROFILE, "stages": execution,

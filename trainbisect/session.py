@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile, mkdtemp
-from time import perf_counter
+from time import perf_counter, sleep
 from typing import Literal, Self
 
 import torch
@@ -1100,7 +1100,15 @@ class TrainBisect:
 
         try:
 
-            temporary.replace(path)
+            for attempt in range(6):
+                try:
+                    temporary.replace(path)
+                    break
+                except PermissionError as error:
+                    # A Windows dashboard reader can briefly lock the previous file.
+                    if getattr(error, "winerror", None) not in {5, 32, 33} or attempt == 5:
+                        raise
+                    sleep(0.002 * 2**attempt)
 
         finally:
 

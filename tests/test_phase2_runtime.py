@@ -6,7 +6,7 @@ import torch
 from fastapi.testclient import TestClient
 
 from backend.main import app
-from trainbisect import AdaptiveCheckpointConfig
+from trainbisect import AdaptiveCheckpointConfig, TrainBisect
 from trainbisect.anomaly_detector import AnomalyDetector
 from trainbisect.checkpoint import CheckpointBudgetError, CheckpointManager
 
@@ -91,3 +91,23 @@ def test_launcher_rejects_invalid_detector_configuration(tmp_path, monkeypatch):
         response = client.post("/api/runs", json={"detector": "v6", "rules": {"warning_persistence": 0}})
     assert response.status_code == 422
     assert not list(tmp_path.iterdir())
+
+
+def test_status_publication_retries_a_transient_windows_reader_lock(tmp_path, monkeypatch):
+    destination = tmp_path / "status.json"
+    destination.write_text('{"phase": "running"}', encoding="utf-8")
+    original = type(destination).replace
+    attempts = []
+
+    def replace(source, target):
+        attempts.append(source)
+        if len(attempts) == 1:
+            error = PermissionError("The previous status file is open")
+            error.winerror = 32
+            raise error
+        return original(source, target)
+
+    monkeypatch.setattr(type(destination), "replace", replace)
+    TrainBisect._write_json(destination, {"phase": "completed"})
+    assert len(attempts) == 2
+    assert json.loads(destination.read_text(encoding="utf-8")) == {"phase": "completed"}

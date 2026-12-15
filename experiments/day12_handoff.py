@@ -194,6 +194,10 @@ def notebook(revision, archive_hash):
             ])
 
         pilot_passed = correctness_ok and run_campaign("pilot")
+        if pilot_passed:
+            run_stage("operator_profile", [
+                "-m", "experiments.day12_profiler", "--device", device, "--output", output / "operator_profile.csv",
+            ])
         if PROFILE == "full" and pilot_passed:
             pilot_execution = json.loads((output / "pilot" / "execution.json").read_text(encoding="utf-8"))
             if pilot_execution["errors"]:

@@ -158,6 +158,22 @@ def notebook(revision, archive_hash, source_bytes):
         import torch
         import torchvision
 
+        def check_fp16_autocast(device):
+            inputs = torch.ones((4, 4), device=device, dtype=torch.float32, requires_grad=True)
+            with torch.autocast(device, dtype=torch.float16):
+                product = inputs @ inputs
+            if product.dtype != torch.float16:
+                raise RuntimeError(f"Expected torch.float16 from autocast matmul on {device}, got {product.dtype}")
+
+            # CUDA autocast promotes reductions such as sum to FP32.
+            loss = product.sum(dtype=torch.float32)
+            loss.backward()
+            gradient = inputs.grad
+            if gradient is None:
+                raise RuntimeError(f"Autocast smoke check on {device} produced no input gradient")
+            torch.testing.assert_close(gradient, torch.full_like(inputs, 8.0), rtol=0, atol=0)
+            return {"matmul_dtype": str(product.dtype), "loss_dtype": str(loss.dtype)}
+
         if not torch.cuda.is_available() and not ALLOW_CPU_SMOKE:
             raise RuntimeError("CUDA is unavailable. Select a GPU accelerator and restart the notebook.")
         device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -170,13 +186,8 @@ def notebook(revision, archive_hash, source_bytes):
                             for i in range(torch.cuda.device_count())],
         }
         if device == "cuda":
-            inputs = torch.ones((4, 4), device=device, requires_grad=True)
-            with torch.autocast("cuda", dtype=torch.float16):
-                result = (inputs @ inputs).sum()
-            result.backward()
+            hardware["fp16_autocast"] = check_fp16_autocast(device)
             torch.cuda.synchronize()
-            if result.dtype != torch.float16 or not torch.isfinite(inputs.grad).all().item():
-                raise RuntimeError("CUDA autocast smoke check failed")
         (output / "hardware.json").write_text(json.dumps(hardware, indent=2), encoding="utf-8")
         print(json.dumps(hardware, indent=2))
     """)

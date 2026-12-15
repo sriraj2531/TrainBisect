@@ -13,6 +13,7 @@ data/
 runs/
 artifacts/day9_kaggle/
 artifacts/day10_kaggle/
+artifacts/day12_kaggle/
 run-*/
 
 # Model checkpoints

@@ -12,6 +12,7 @@ class AdaptiveCheckpointConfig:
     max_interval: int = 100
     max_overhead_fraction: float = 0.05
     target_replay_ms: float = 100.0
+    prioritize_suspicion: bool = False
 
     def __post_init__(self) -> None:
         if (
@@ -33,6 +34,7 @@ class AdaptiveCheckpointConfig:
         save_seconds: float | None,
         replay_step_ms: float,
         max_replay_distance: int | None = None,
+        suspicious: bool = False,
     ) -> int:
         """Estimate a spacing, prioritizing the replay bound when costs conflict."""
         upper = self.max_interval
@@ -41,6 +43,8 @@ class AdaptiveCheckpointConfig:
         if max_replay_distance is not None:
             upper = min(upper, max(1, max_replay_distance))
         lower = min(self.min_interval, upper)
+        if self.prioritize_suspicion and suspicious:
+            return lower
         desired = initial_interval
         if step_seconds and save_seconds is not None:
             ratio = (1 - self.max_overhead_fraction) / self.max_overhead_fraction

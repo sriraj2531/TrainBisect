@@ -5,11 +5,12 @@ from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import Future
 from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile, mkdtemp
 from time import perf_counter
-from typing import Self
+from typing import Literal, Self
 
 import torch
 from torch import Tensor, nn
@@ -138,7 +139,21 @@ class TrainBisect:
         max_checkpoints: int | None = None,
         max_replay_distance: int | None = None,
         checkpoint_async_queue_size: int = 0,
+        checkpoint_snapshot_budget_bytes: int | None = None,
+        measure_runtime: bool = False,
+        diagnostic_mode: Literal["on_demand", "localization"] = "on_demand",
     ) -> None:
+        if diagnostic_mode not in {"on_demand", "localization"}:
+            raise ValueError("diagnostic_mode must be on_demand or localization")
+        if type(measure_runtime) is not bool:
+            raise TypeError("measure_runtime must be boolean")
+        self._measure_runtime = measure_runtime
+        self._diagnostic_mode = diagnostic_mode
+        self._runtime = {name: 0.0 for name in ("metric_seconds", "detector_seconds", "logging_seconds",
+                                                "checkpoint_blocking_seconds")}
+        self._suspicion_anchor = None
+        self._suspicious = False
+        self._interval_changes = deque(maxlen=256)
         if logging is not None and not isinstance(logging, RunLogConfig):
             raise TypeError("logging must be a RunLogConfig")
         self._logging = logging
@@ -230,6 +245,7 @@ class TrainBisect:
             or max_checkpoints is not None
             or max_replay_distance is not None
             or checkpoint_async_queue_size != 0
+            or checkpoint_snapshot_budget_bytes is not None
         ):
             raise ValueError(
                 "Configure storage and replay distance directly on the supplied "
@@ -277,6 +293,8 @@ class TrainBisect:
             "max_checkpoints": max_checkpoints,
             "max_replay_distance": max_replay_distance,
             "async_queue_size": checkpoint_async_queue_size,
+            "snapshot_budget_bytes": checkpoint_snapshot_budget_bytes,
+            "measure_runtime": measure_runtime,
         }
         self._adaptive_checkpointing = adaptive_checkpointing
 
@@ -475,6 +493,11 @@ class TrainBisect:
                 "max_checkpoints": self.checkpoints.max_checkpoints,
                 "checkpoint_async_queue_size": self.checkpoints.async_queue_size,
             }
+            if self._measure_runtime or self.checkpoints.snapshot_budget_bytes is not None or self._diagnostic_mode != "on_demand":
+                replay_configuration.update(
+                    checkpoint_snapshot_budget_bytes=self.checkpoints.snapshot_budget_bytes,
+                    diagnostic_mode=self._diagnostic_mode, measure_runtime=self._measure_runtime,
+                )
 
             if not config_path.exists():
 
@@ -519,6 +542,7 @@ class TrainBisect:
                     self.model,
                     self.run_id,
                     retain_history=False,
+                    measure_runtime=self._measure_runtime,
                 )
             )
 
@@ -557,6 +581,7 @@ class TrainBisect:
                     self._phase = "completed"
                 self._write_status()
             finally:
+                self._release_suspicion_anchor()
                 self._stack.close()
         except BaseException as error:
             if exc is None:
@@ -666,6 +691,7 @@ class TrainBisect:
             self.scheduler.step()
 
     def _log_observation(self, observation: StepObservation) -> bool:
+        started = perf_counter() if self._measure_runtime else 0.0
         self.latest_metrics = observation.metrics
 
         self._metrics.write(
@@ -679,15 +705,28 @@ class TrainBisect:
         if stopping_flags is None:
             stopping_flags = tuple(self._policy(anomaly) for anomaly in observation.anomalies)
         for anomaly, stopping in zip(observation.anomalies, stopping_flags, strict=True):
+            metadata = {}
+            if self.detector.config.rules is not None:
+                metadata = {
+                    "detector_version": self.detector.config.mode,
+                    "detected_at": datetime.now(timezone.utc).isoformat(),
+                    "triggered_rules": [(anomaly.details or {}).get("rule_id", anomaly.anomaly_type)],
+                    "monitoring_mode": observation.metrics.monitoring_mode,
+                }
             self._events.write(
                 json.dumps(
                     {
                         **anomaly.to_dict(),
                         "stopping": stopping,
+                        **metadata,
                     },
                     allow_nan=False,
                 ) + "\n"
             )
+        if started:
+            self._runtime["metric_seconds"] += observation.metric_seconds
+            self._runtime["detector_seconds"] += observation.detector_seconds
+            self._runtime["logging_seconds"] += perf_counter() - started
         return any(stopping_flags)
 
     def _log_interrupted_attempt(self, observe: StepObserver, error: BaseException) -> None:
@@ -707,6 +746,17 @@ class TrainBisect:
     ) -> TrainingStep:
         stop = self._log_observation(observation)
         step = observation.metrics.step
+        if self._adaptive_checkpointing is not None and self._adaptive_checkpointing.prioritize_suspicion:
+            mode, _ = self.detector.monitoring_collection(step + 1)
+            suspicious = bool(observation.anomalies) or mode in {"investigation", "recovery"}
+            if suspicious and not self._suspicious:
+                for candidate in reversed(self.checkpoints.checkpoint_steps):
+                    if self.checkpoints.hold(candidate):
+                        self._suspicion_anchor = candidate
+                        break
+            elif not suspicious and self._suspicious:
+                self._release_suspicion_anchor()
+            self._suspicious = suspicious
 
         if stop:
 
@@ -735,6 +785,7 @@ class TrainBisect:
                 replay_strategy=self.replay_strategy,
                 replay_cost_model=self.replay_cost_model,
                 checkpoint_interval=self._checkpoint_interval(),
+                diagnose=self._diagnostic_mode == "on_demand",
             )
 
             self.report.preceding_anomalies = [
@@ -772,7 +823,10 @@ class TrainBisect:
                 self._step_seconds = self._update_average(self._step_seconds, perf_counter() - started)
             self._collect_checkpoints()
 
-            if step - self._last_checkpoint_requested >= self._checkpoint_interval():
+            checkpoint_interval = self._checkpoint_interval()
+            if self._measure_runtime and (not self._interval_changes or self._interval_changes[-1]["interval"] != checkpoint_interval):
+                self._interval_changes.append({"step": step, "interval": checkpoint_interval})
+            if step - self._last_checkpoint_requested >= checkpoint_interval:
 
                 self._save_checkpoint(
                     step,
@@ -785,6 +839,10 @@ class TrainBisect:
                 interval = self._logging.status_interval if self._logging is not None else 0
                 if step - self._last_status_step >= interval:
                     self._write_status()
+            elif self._logging is not None and step - self._last_status_step >= self._logging.status_interval:
+                self._metrics.flush()
+                self._events.flush()
+                self._write_status()
 
         self.latest_attempt = TrainingStep(
             observation.metrics,
@@ -832,10 +890,11 @@ class TrainBisect:
 
         args = (self.model, self.optimizer, self.detector, step, None)
         self._last_checkpoint_requested = step
+        started = perf_counter() if self._measure_runtime else 0.0
         try:
             if self.checkpoints.async_queue_size and not required:
-                if len(self._pending_checkpoints) >= self.checkpoints.async_queue_size:
-                    self._consume_checkpoint()
+                if len(self._pending_checkpoints) >= self.checkpoints.effective_async_capacity:
+                    self._consume_checkpoint(measure=False)
                 future = self.checkpoints.save_async(*args, **options)
                 self._pending_checkpoints.append((step, future))
             else:
@@ -845,6 +904,9 @@ class TrainBisect:
             self._record_checkpoint_error(step, error)
             if required:
                 raise
+        finally:
+            if started:
+                self._runtime["checkpoint_blocking_seconds"] += perf_counter() - started
 
     def _checkpoint_written(self, step: int) -> None:
         self._last_checkpoint = step
@@ -865,10 +927,12 @@ class TrainBisect:
             return self._adaptive_checkpointing.interval(
                 initial_interval=interval, step_seconds=self._step_seconds, save_seconds=self._save_seconds,
                 replay_step_ms=self.replay_cost_model.step_ms, max_replay_distance=distance,
+                suspicious=self._suspicious,
             )
         return interval if distance is None else min(interval, max(1, distance))
 
-    def _consume_checkpoint(self) -> None:
+    def _consume_checkpoint(self, *, measure: bool = True) -> None:
+        started = perf_counter() if measure and self._measure_runtime else 0.0
         step, future = self._pending_checkpoints.popleft()
         try:
             future.result()
@@ -878,6 +942,8 @@ class TrainBisect:
             self._checkpoint_written(step)
         finally:
             self.checkpoints.acknowledge(future)
+            if started:
+                self._runtime["checkpoint_blocking_seconds"] += perf_counter() - started
 
     def _collect_checkpoints(self, *, wait: bool = False) -> None:
         while self._pending_checkpoints and (wait or self._pending_checkpoints[0][1].done()):
@@ -885,6 +951,27 @@ class TrainBisect:
 
     def _record_checkpoint_error(self, step: int, error: Exception) -> None:
         self._checkpoint_errors.append({"step": step, "error": type(error).__name__, "message": str(error)})
+
+    def _release_suspicion_anchor(self) -> None:
+        if self._suspicion_anchor is not None:
+            self.checkpoints.release(self._suspicion_anchor)
+            self._suspicion_anchor = None
+
+    def runtime_statistics(self) -> dict:
+        storage = self.checkpoints.storage_statistics()
+        replay = self.report.replay_performance if self.report is not None else None
+        adaptive = self._adaptive_checkpointing is not None
+        asynchronous = bool(self.checkpoints.async_queue_size)
+        return {
+            **self._runtime, "checkpoint_storage": storage,
+            "checkpoint_writes": self.checkpoints.runtime_statistics(),
+            "checkpoint_interval": self._checkpoint_interval(),
+            "checkpoint_strategy": f"{'adaptive' if adaptive else 'fixed'}_{'async' if asynchronous else 'sync'}",
+            "pending_writes": sum(not future.done() for _, future in self._pending_checkpoints),
+            "interval_changes": list(self._interval_changes),
+            "replay": replay.to_dict() if replay is not None else None,
+            "diagnosis_seconds": self.diagnosis_seconds,
+        }
 
     def _checkpoint_selected(
         self,
@@ -963,6 +1050,8 @@ class TrainBisect:
 
                 "investigation_stages": self._stages,
                 "checkpoint_errors": self._checkpoint_errors,
+                **({"monitoring_mode": self.latest_metrics.monitoring_mode if self.latest_metrics else None,
+                    "runtime": self.runtime_statistics()} if self._measure_runtime else {}),
 
                 "checkpoints": sorted(
                     path.relative_to(self.run_dir).as_posix()

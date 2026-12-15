@@ -45,6 +45,7 @@ def investigate_failure(
     replay_cost_model: ReplayCostModel | None = None,
     checkpoint_interval: int = 25,
     use_trusted_prefix: bool = False,
+    diagnose: bool = True,
 ) -> DiagnosticReport:
 
     """Localize and investigate a reproducible training failure."""
@@ -175,6 +176,10 @@ def investigate_failure(
             )
 
             attach_performance(report)
+
+            if not diagnose:
+                report.diagnosis_status = "disabled"
+                return report
 
             if prepared.context.replay_step is not None:
                 report.diagnosis_status = "unavailable"
@@ -340,6 +345,7 @@ def diagnose_stop(
     replay_cost_model: ReplayCostModel | None = None,
     checkpoint_interval: int = 25,
     use_trusted_prefix: bool = False,
+    diagnose: bool = True,
 ) -> DiagnosticReport:
     """Retain detection evidence when investigation cannot finish."""
 
@@ -364,6 +370,7 @@ def diagnose_stop(
             replay_cost_model=replay_cost_model,
             checkpoint_interval=checkpoint_interval,
             use_trusted_prefix=use_trusted_prefix,
+            diagnose=diagnose,
         )
 
     except FileNotFoundError:

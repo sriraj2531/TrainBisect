@@ -19,6 +19,7 @@ _BENCHMARKS = {
     "detection-v3": ("Frozen V3 detector evaluation", "detection_hybrid.json"),
     "day7": ("Day 7 detector comparison", "day7_benchmark.json"),
     "day8": ("Day 8 integration verification", "day8_integration_results.json"),
+    "day12-cpu": ("Day 12 held-out CPU comparison", "day12/cpu/summary.json"),
 }
 _RESULTS = PROJECT_ROOT / "docs" / "results"
 _ERRORS = {404: {"model": ErrorResponse}, 500: {"model": ErrorResponse}}
@@ -94,7 +95,8 @@ def investigation_router(get_run_service: Callable[[], RunService]) -> APIRouter
     End = Annotated[int | None, Query(ge=1)]
     Limit = Annotated[int, Query(ge=1, le=5000)]
 
-    @router.get("/api/runs/{run_id}/status", response_model=RunStatus, tags=["Training Artifacts"], responses=_ERRORS)
+    @router.get("/api/runs/{run_id}/status", response_model=RunStatus, response_model_exclude_unset=True,
+                tags=["Training Artifacts"], responses=_ERRORS)
     def get_status(run_id: str, service: RunDependency) -> RunStatus:
         try:
             return RunStatus.model_validate(service.get_status(run_id))

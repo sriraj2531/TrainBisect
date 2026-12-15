@@ -18,6 +18,7 @@ from dataclasses import asdict
 
 from backend.registry import UnsupportedExperimentError
 from backend.investigation import investigation_router
+from backend.training import training_router
 
 from backend.schemas import (
     HealthResponse,
@@ -381,3 +382,4 @@ def get_dashboard(
 
 
 app.include_router(investigation_router(get_run_service))
+app.include_router(training_router(get_run_service))

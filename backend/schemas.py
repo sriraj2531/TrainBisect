@@ -173,3 +173,34 @@ class RunStatus(APIModel):
     diagnosis_status: str | None
     diagnosis_seconds: float | None
     has_report: bool
+    monitoring_mode: str | None = None
+    runtime: dict | None = None
+    fault_step: int | None = None
+    error: str | None = None
+
+
+class StartRunRequest(APIModel):
+    model: Literal["mlp", "cnn"] = "mlp"
+    detector: Literal["v1", "v2", "v3", "v5", "v6", "v7"] = "v3"
+    steps: int = Field(default=24, ge=4, le=150)
+    seed: int = Field(default=42, ge=0, le=2**32 - 2)
+    fault: Literal["nan", "inf", "abnormal"] | None = None
+    monitoring: dict | None = None
+    rules: dict | None = None
+    hybrid_monitoring: dict | None = None
+    checkpoint_strategy: Literal["fixed_sync", "fixed_async", "adaptive_sync", "adaptive_async"] = "fixed_sync"
+    checkpoint_interval: int = Field(default=8, ge=1, le=150)
+    checkpoint_min_interval: int = Field(default=1, ge=1, le=150)
+    checkpoint_max_interval: int = Field(default=25, ge=1, le=150)
+    checkpoint_max_count: int | None = Field(default=6, ge=2, le=150)
+    checkpoint_storage_bytes: int | None = Field(default=128 * 1024**2, gt=0, le=512 * 1024**2)
+    checkpoint_snapshot_bytes: int | None = Field(default=None, gt=0, le=512 * 1024**2)
+    writer_queue_size: int = Field(default=2, ge=1, le=4)
+    replay_strategy: Literal["binary", "sequential", "auto"] = "binary"
+    replay_max_distance: int | None = Field(default=None, gt=0, le=150)
+    replay_budget: int = Field(default=1000, ge=1, le=10000)
+    diagnostic_mode: Literal["on_demand", "localization"] = "on_demand"
+
+
+class StartedRun(APIModel):
+    run_id: str

@@ -17,7 +17,9 @@ def digit_replay(
     """Restore only known data, optimizer, model, and adapter configurations."""
     detector = manifest["detector"]
     adaptive = AdaptiveConfig(**detector.get("adaptive", {}))
-    settings = {item.name: manifest[item.name] for item in fields(MLPConfig) if item.name != "detector"}
+    settings = {item.name: manifest[item.name] for item in fields(MLPConfig)
+                if item.name not in {"detector", "model_name"}}
+    settings["model_name"] = manifest.get("model_name", "mlp")
     config = MLPConfig(**settings, detector=DetectorConfig(**{**detector, "adaptive": adaptive}))
     batches = recorded_batches["batches"]
     per_epoch = (config.samples + config.batch_size - 1) // config.batch_size

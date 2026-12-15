@@ -78,3 +78,12 @@ export function getGlobalGradientNorm(metric) {
   const norm = norms.length ? Math.hypot(...norms) : null
   return Number.isFinite(norm) ? norm : null
 }
+
+export const detectorDescriptions = {
+  v1: 'V1 · Legacy',
+  v2: 'V2 · Adaptive statistical',
+  v3: 'V3 · Stable',
+  v5: 'V5 · Experimental high recall',
+  v6: 'V6 · Lightweight rule-based',
+  v7: 'V7 · Adaptive hybrid',
+}

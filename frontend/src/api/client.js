@@ -33,6 +33,16 @@ export const trainBisectApi = {
     return response.data
   },
 
+  async startRun(configuration) {
+    const response = await api.post('/api/runs', configuration)
+    return response.data
+  },
+
+  async getBenchmark(benchmarkId) {
+    const response = await api.get(`/api/benchmarks/${encodeURIComponent(benchmarkId)}`)
+    return response.data
+  },
+
   async getMetrics(runId) {
     const response = await api.get(
       `${runPath(runId)}/metrics`

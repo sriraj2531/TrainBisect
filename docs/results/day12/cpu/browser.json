@@ -1,0 +1,35 @@
+{
+  "browser": "Chrome/159.0.8154.58",
+  "scenarios": [
+    {
+      "detector": "v6",
+      "model": "mlp",
+      "fault": "",
+      "phase": "completed",
+      "strategy": "fixed_async",
+      "run_id": "dashboard-j0fo1h_o",
+      "replay_step": null,
+      "checks": {
+        "timeline": true,
+        "visualization": true,
+        "evidence": true,
+        "report": true
+      }
+    },
+    {
+      "detector": "v7",
+      "model": "cnn",
+      "fault": "nan",
+      "phase": "stopped",
+      "strategy": "adaptive_async",
+      "run_id": "dashboard-tgo0kuo0",
+      "replay_step": 12,
+      "checks": {
+        "timeline": true,
+        "visualization": true,
+        "evidence": true,
+        "report": true
+      }
+    }
+  ]
+}

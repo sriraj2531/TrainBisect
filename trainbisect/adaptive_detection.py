@@ -98,18 +98,26 @@ class AdaptiveSignals:
         rates = metrics.learning_rates
         rate_shift = False
         if consecutive and rates is not None and self.last_rates is not None:
+            bound = self.refinement.max_learning_rate_jump if self.refinement is not None else None
             for index, (before, now) in enumerate(zip(self.last_rates, rates)):
-                if before > 0 and math.isfinite(now) and now > 2 * before:
-                    rate_shift = True
-                    bound = self.refinement.max_learning_rate_jump if self.refinement is not None else None
-                    excessive = bound is not None and refs["loss"] is not None and now / before > bound
-                    reports.append(_report(
-                        metrics, "learning_rate_shift", "learning_rate", now, before, (bound if excessive else 2) * before,
-                        now / before, "training_dynamics", "An optimizer group more than doubled its learning rate.",
-                        critical=excessive,
-                        **({"declared_max_jump": bound} if bound is not None else {}),
-                        optimizer_group=index,
-                    ))
+                if before <= 0 or not math.isfinite(now):
+                    continue
+                doubled = now > 2 * before
+                if not doubled and (bound is None or bound >= 2):
+                    continue
+                ratio = now / before
+                excessive = bound is not None and refs["loss"] is not None and ratio > bound
+                if not (doubled or excessive):
+                    continue
+                rate_shift |= doubled
+                explanation = ("An optimizer group more than doubled its learning rate." if doubled else
+                               "An optimizer group exceeded its declared learning-rate multiplier.")
+                reports.append(_report(
+                    metrics, "learning_rate_shift", "learning_rate", now, before, (bound if excessive else 2) * before,
+                    ratio, "training_dynamics", explanation, critical=excessive,
+                    **({"declared_max_jump": bound} if bound is not None else {}),
+                    optimizer_group=index,
+                ))
         self.last_rates = rates.copy() if rates is not None and all(map(math.isfinite, rates)) else None
         if joint or (rate_shift and scores["loss"] >= limit and scores["gradient"] >= limit * 0.75):
             reports.append(_report(

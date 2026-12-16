@@ -60,6 +60,13 @@ def test_refined_shock_and_rate_contract():
     assert not stops(detector, metrics(7, learning_rates=[2.0]))
 
 
+def test_declared_lr_multiplier_can_be_below_ordinary_warning_threshold():
+    config = DetectorConfig(mode="v3", v3_refinement=V3RefinementConfig(max_learning_rate_jump=1.5))
+    detector = AnomalyDetector(config)
+    warm(detector)
+    assert "learning_rate_shift" in stops(detector, metrics(7, learning_rates=[0.16]))
+
+
 def test_stable_target_contract_is_opt_in_and_bounded():
     config = DetectorConfig(mode="v3")
     config = replace(config, adaptive=replace(config.adaptive, target_history_size=2))

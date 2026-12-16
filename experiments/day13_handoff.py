@@ -17,8 +17,8 @@ PINS = {"day10": "3dbde12165be7c17292fae6add45129dd5864d6c",
 SOURCE_ZIP_NAME = "trainbisect_day13_source.zip"
 
 
-def pack(path, revision):
-    revisions = {"candidate": revision, **PINS}
+def pack(path, revision, *, pins=PINS):
+    revisions = {"candidate": revision, **pins}
     contents = {}
     for directory, pinned in revisions.items():
         if directory == "candidate":
@@ -37,7 +37,7 @@ def pack(path, revision):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def notebook(revision, archive_hash, source):
+def notebook(revision, archive_hash, source, *, pins=PINS):
     intro = {"cell_type": "markdown", "id": "instructions", "metadata": {}, "source": [
         "# TrainBisect Day 13 GPU benchmark\n",
         "Select a Tesla T4 GPU in Colab or Kaggle and run all cells. Keep the executed notebook and the results ZIP.\n",
@@ -55,7 +55,7 @@ def notebook(revision, archive_hash, source):
         ALLOW_CPU_SMOKE = False  # Local package validation only.
         DOWNLOAD_IN_COLAB = True
 
-        REVISIONS = {{"candidate": "{revision}", **{PINS!r}}}
+        REVISIONS = {{"candidate": "{revision}", **{pins!r}}}
         SOURCE_SHA256 = "{archive_hash}"
         os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
         os.environ["OMP_NUM_THREADS"] = "1"

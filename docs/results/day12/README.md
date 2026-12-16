@@ -10,4 +10,4 @@ The CPU campaign completed 956 of 1,068 planned trials with 112 V4 skips and zer
 - [Replay results](cpu/replay.csv), [diagnosis evidence](cpu/diagnosis.csv) and [campaign audit](cpu/diagnosis_summary.json)
 - [Verification record](cpu/verification.json), [Day 10 parity](cpu/day10_parity.json) and [Chrome verification](cpu/browser.json)
 
-Day 12 GPU evaluation is pending receipt of the executed notebook and results ZIP. The archived Day 9 and Day 10 GPU evidence retains its original scope and source pins.
+The Colab T4 campaign completed 956 of 1,068 full-profile trials with 112 V4 skips and zero errors. The GPU results include [raw full trials](gpu/full/raw.jsonl.gz), [raw pilot trials](gpu/pilot/raw.jsonl.gz), [runtime and delivery verification](gpu/verification.json), and [archived file checksums](gpu/checksums.json). The [GPU evaluation report](../../day12_gpu_report.md) covers both profiles and compares the outcomes with CPU. The archived Day 9 and Day 10 GPU evidence retains its original scope and source pins.

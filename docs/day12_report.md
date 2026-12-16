@@ -2,7 +2,7 @@
 
 The CPU campaign uses the pinned Day 10 baseline `3dbde12165be7c17292fae6add45129dd5864d6c` and candidate `9eda8ec57a8da9890ab861e9e605da3a551921af`. The Kaggle source package pins `dcd0bf2cd8ce8f8f22c28c92cb85641689c404ab`, which includes the Windows status retry, browser fixes, operator profile and raw replay scoring. Benchmark workloads and detector policies are the same across the two Phase 2 pins. V3 remains the stable default.
 
-See the [task-by-task implementation report](day11_report.md), [CPU benchmark report](final_benchmark_report.md), and [scalability results](scalability_analysis.md).
+See the [task-by-task implementation report](day11_report.md), [CPU benchmark report](final_benchmark_report.md), [verified Colab T4 evaluation](day12_gpu_report.md), and [scalability results](scalability_analysis.md).
 
 ## Repository status
 
@@ -28,7 +28,7 @@ The fetched `origin/main` was `beb10e093fda9f25d9a6f4be4405a0fd3bd4d887` and alr
 | Pilot | 98 | 19 | 3 | 120 |
 | Full | 784 | 224 | 60 | 1,068 |
 
-CUDA and GPU mixed-precision results remain pending receipt and validation of that executed notebook and results archive. A successful CPU notebook smoke run verifies packaging and exports independently of GPU correctness.
+The executed notebook and results archive were received from Colab with a Tesla T4. CUDA and mixed-precision preflight checks passed. The raw trial records, detection, overhead, and replay scores were verified in the [GPU evaluation](day12_gpu_report.md).
 
 ## Reproduce the source bundle
 

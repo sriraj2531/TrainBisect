@@ -1,6 +1,6 @@
 # Day 12 CPU benchmark report
 
-The campaign pins Phase 2 source to `9eda8ec57a8da9890ab861e9e605da3a551921af` and Day 10 to `3dbde12165be7c17292fae6add45129dd5864d6c`. It records Windows, AMD Ryzen 7 170 with Radeon Graphics, PyTorch 2.15.0 CPU, Python 3.13.14, deterministic algorithms and one PyTorch thread. The synthetic dataset uses deterministic batch plans. Detector trials use the MLP and CNN, four held-out seeds, two healthy cases per seed and twelve injected fault scenarios per seed. Benchmark injection levels and evaluation windows were fixed before the campaign. The same seeds and batch settings are used for each available detector.
+The campaign pins Phase 2 source to `9eda8ec57a8da9890ab861e9e605da3a551921af` and Day 10 to `3dbde12165be7c17292fae6add45129dd5864d6c`. It records Windows, AMD Ryzen 7 170 with Radeon Graphics, PyTorch 2.15.0 CPU, Python 3.13.14, deterministic algorithms and one PyTorch thread. The synthetic dataset uses deterministic batch plans. Detector trials use the MLP and CNN, four held-out seeds, two healthy cases per seed and twelve injected fault scenarios per seed. Benchmark injection levels and evaluation windows were fixed before the campaign. The same seeds and batch settings are used for each available detector. The [verified T4 evaluation](day12_gpu_report.md) covers the GPU campaign.
 
 ## Detection
 
@@ -76,6 +76,6 @@ Run the campaign from an isolated checkout at the Phase 2 campaign revision. See
 
 ## Decision
 
-Keep V3 as the stable detector and use fixed synchronous checkpoints as the conservative runtime configuration. V6 is available for deployments prioritizing inexpensive numerical and explicit domain checks. V7 is experimental for cases that tolerate a more selective stop policy. The 95% recall target and cross-model monitoring and total overhead targets were missed. Held-out GPU measurements and broader real-data workloads remain necessary before changing the default or claiming the speed targets.
+Keep V3 as the stable detector and use fixed synchronous checkpoints as the conservative runtime configuration. V6 is available for deployments prioritizing inexpensive numerical and explicit domain checks. V7 is experimental for cases that tolerate a more selective stop policy. The 95% recall target and cross-model monitoring and total overhead targets were missed. The verified [T4 campaign](day12_gpu_report.md) supports the same default. Broader real-data workloads remain needed to assess performance beyond the synthetic suite.
 
 The CPU campaign recorded 956 completed trials, 112 V4 skips and zero execution errors. Use automatic replay as an opt-in for short histories similar to the evaluated workloads.

@@ -4,7 +4,7 @@ The synthetic CPU campaign exercises an MLP, CNN, ResNet-18, ResNet-50 and a two
 
 The [timing table](results/day12/cpu/timings.csv) records end-to-end wall time, throughput, sampled process RSS, and retained disk consumption. Sampled RSS is the process high-water estimate over 5 ms observations, including PyTorch and other runtime allocations. CUDA memory and utilization are unavailable on this CPU host. The [replay table](results/day12/cpu/replay.csv) records localization work and status for all five architectures.
 
-ResNet-50 and Transformer scalability is exercised in CPU FP32. CUDA, GPU AMP, GPU memory headroom and performance at longer practical training lengths are pending the [Kaggle execution](day12_report.md). Short runs and synthetic inputs limit how far throughput, memory and fault rates can be generalized.
+The five architectures also completed the Colab T4 campaign. Peak allocation across all full-profile trials was 2.93 GiB in a ResNet-50 replay. The GPU timing campaign used FP32, and separate CUDA checks verified AMP replay. Short runs and synthetic inputs limit how far throughput, memory and fault rates can be generalized. [T4 results](day12_gpu_report.md)
 
 | Architecture | Parameters | Native samples/s | Full Phase 2 samples/s | Full sampled RSS | Full committed checkpoints |
 | --- | ---: | ---: | ---: | ---: | ---: |

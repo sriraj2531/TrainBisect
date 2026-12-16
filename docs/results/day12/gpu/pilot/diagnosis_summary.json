@@ -1,0 +1,63 @@
+{
+  "revision": "dcd0bf2cd8ce8f8f22c28c92cb85641689c404ab",
+  "baseline": "3dbde12165be7c17292fae6add45129dd5864d6c",
+  "recorded": 120,
+  "campaign_status": {
+    "completed": 106,
+    "skipped": 14
+  },
+  "replay_trials": 3,
+  "verified_exact_step": 3,
+  "verified_mean_absolute_error": 0,
+  "by_strategy": {
+    "binary": {
+      "trials": 1,
+      "exact_step": 1,
+      "localization_status": {
+        "verified": 1
+      },
+      "step_error_median": 0,
+      "replay_ms_median": 287.2025019999853,
+      "replayed_steps_median": 27,
+      "checkpoint_loads_median": 7
+    },
+    "sequential": {
+      "trials": 1,
+      "exact_step": 1,
+      "localization_status": {
+        "verified": 1
+      },
+      "step_error_median": 0,
+      "replay_ms_median": 80.21450699999377,
+      "replayed_steps_median": 9,
+      "checkpoint_loads_median": 1
+    },
+    "auto": {
+      "trials": 1,
+      "exact_step": 1,
+      "localization_status": {
+        "verified": 1
+      },
+      "step_error_median": 0,
+      "replay_ms_median": 81.478025999985,
+      "replayed_steps_median": 9,
+      "checkpoint_loads_median": 1
+    }
+  },
+  "affected_layer_hit": {
+    "hits": 0,
+    "scored": 0
+  },
+  "sample_top1_hit": {
+    "hits": 3,
+    "scored": 3
+  },
+  "sample_top3_hit": {
+    "hits": 3,
+    "scored": 3
+  },
+  "anomaly_category_match": {
+    "hits": 3,
+    "scored": 3
+  }
+}

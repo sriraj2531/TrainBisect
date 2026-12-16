@@ -203,6 +203,10 @@ class RunStatus(APIModel):
     diagnosis_seconds: float | None
     has_report: bool
     monitoring_mode: str | None = None
+    monitoring_preset: Literal["lite", "balanced", "full"] | None = None
+    monitoring_tier: Literal["lightweight", "enhanced", "diagnosis"] | None = None
+    tier_events: list[dict] | None = None
+    monitoring_signals: dict[str, int] | None = None
     runtime: dict | None = None
     fault_step: int | None = None
     error: str | None = None
@@ -215,6 +219,7 @@ class StartRunRequest(APIModel):
     seed: int = Field(default=42, ge=0, le=2**32 - 2)
     fault: Literal["nan", "inf", "abnormal"] | None = None
     monitoring: dict | None = None
+    monitoring_preset: Literal["lite", "balanced", "full"] | None = None
     rules: dict | None = None
     hybrid_monitoring: dict | None = None
     checkpoint_strategy: Literal["fixed_sync", "fixed_async", "adaptive_sync", "adaptive_async"] = "fixed_sync"

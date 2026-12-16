@@ -304,7 +304,9 @@ class RunService:
             "last_completed_step", "current_step", "current_epoch", "detected_step",
             "diagnosis_seconds", "localization_status", "diagnosis_status",
         )
-        extra = {key: recorded[key] for key in ("monitoring_mode", "runtime", "error") if key in recorded}
+        extra = {key: recorded[key] for key in ("monitoring_mode", "runtime", "error", "monitoring_preset",
+                                                "monitoring_tier", "tier_events", "monitoring_signals")
+                 if key in recorded}
         if config.get("fault_step") is not None:
             extra["fault_step"] = config["fault_step"]
         checkpoints = recorded.get("checkpoints", [])

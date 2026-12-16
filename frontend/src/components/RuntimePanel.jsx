@@ -6,12 +6,13 @@ export default function RuntimePanel({ status }) {
   const writes = runtime.checkpoint_writes ?? {}
   const storage = runtime.checkpoint_storage ?? {}
   const replay = runtime.replay ?? {}
+  const signals = status.monitoring_signals
   const ms = (seconds) => seconds == null ? 'Unavailable' : `${formatNumber(seconds * 1000)} ms`
   const values = [
     ['Checkpoint strategy', runtime.checkpoint_strategy?.replaceAll('_', ' ')],
     ['Checkpoint interval', runtime.checkpoint_interval],
     ['Pending writes', runtime.pending_writes],
-    ['Committed storage', `${formatNumber((storage.bytes ?? 0) / 1024 ** 2)} MiB`],
+    ['Committed storage', storage.bytes == null ? null : `${formatNumber(storage.bytes / 1024 ** 2)} MiB`],
     ['Earliest recoverable step', storage.earliest_recoverable_step],
     ['Collection (excluding forward hooks)', ms(runtime.metric_seconds)],
     ['Detector', ms(runtime.detector_seconds)],
@@ -26,9 +27,17 @@ export default function RuntimePanel({ status }) {
   ]
   return <section className="panel">
     <h2>Runtime and checkpoints</h2>
+    {status.monitoring_preset && <p>Monitoring mode <strong>{status.monitoring_preset}</strong></p>}
+    {status.monitoring_tier && <p>Current tier <strong>{status.monitoring_tier}</strong></p>}
     <div className="run-information">
       {values.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value ?? 'Unavailable'}</strong></div>)}
     </div>
+    {signals && <p>{signals.suspicious_signals} suspicious signals · {signals.warnings} warnings · {signals.confirmed_faults} confirmed stops</p>}
+    {status.tier_events?.length > 0 && <details>
+      <summary>Monitoring transitions</summary>
+      <ol>{status.tier_events.map(({ step, from, to }) =>
+        <li key={`${step}-${to}`}>Step {step} · {from ? `${from} → ` : ''}{to}</li>)}</ol>
+    </details>}
     <details>
       <summary>Checkpoint timeline ({status.checkpoints?.length ?? 0})</summary>
       <ol>{status.checkpoints?.map((path) => <li key={path}>{path}</li>)}</ol>

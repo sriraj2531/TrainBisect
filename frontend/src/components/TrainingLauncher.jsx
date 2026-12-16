@@ -4,6 +4,7 @@ import { detectorDescriptions } from '../utils/formatters'
 
 const choices = {
   model: [['mlp', 'MLP'], ['cnn', 'CNN']],
+  monitor: [['', 'Custom'], ['lite', 'Lite'], ['balanced', 'Balanced'], ['full', 'Full']],
   detector: Object.entries(detectorDescriptions),
   checkpoint: [['fixed_sync', 'Fixed synchronous'], ['fixed_async', 'Fixed asynchronous'],
     ['adaptive_sync', 'Adaptive synchronous'], ['adaptive_async', 'Adaptive asynchronous']],
@@ -28,6 +29,7 @@ function NumericField({ name, label, initial, min = 1, step = 1, max }) {
 
 export default function TrainingLauncher({ onStarted }) {
   const [detector, setDetector] = useState('v3')
+  const [preset, setPreset] = useState('')
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState('')
   const usesRules = detector === 'v6' || detector === 'v7'
@@ -38,19 +40,23 @@ export default function TrainingLauncher({ onStarted }) {
     setError('')
     const form = new FormData(event.currentTarget)
     const number = (key) => Number(form.get(key))
-    const options = {
-      model: form.get('model'), detector, fault: form.get('fault') || null,
-      checkpoint_strategy: form.get('checkpoint'), checkpoint_interval: number('checkpointInterval'),
-      replay_strategy: form.get('replay'), diagnostic_mode: form.get('diagnosis'),
+    const options = { model: form.get('model'), fault: form.get('fault') || null, replay_strategy: form.get('replay') }
+    if (preset) {
+      options.monitoring_preset = preset
+    } else {
+      Object.assign(options, {
+        detector, checkpoint_strategy: form.get('checkpoint'), checkpoint_interval: number('checkpointInterval'),
+        diagnostic_mode: form.get('diagnosis'),
+      })
     }
-    if (usesRules) {
+    if (!preset && usesRules) {
       options.rules = {
         monitoring_interval: number('ruleInterval'), exploding_gradient: number('gradientLimit'),
         warning_persistence: number('persistence'), critical_persistence: Math.max(3, number('persistence')),
         input_range: [0, 1],
       }
     }
-    if (detector === 'v7') {
+    if (!preset && detector === 'v7') {
       options.hybrid_monitoring = { statistics_interval: number('statisticsInterval'), adaptive: form.has('adaptive') }
     }
     try {
@@ -70,18 +76,21 @@ export default function TrainingLauncher({ onStarted }) {
         <p className="muted">Train a model on the built-in synthetic digit dataset.</p>
         <div className="run-information">
           <Choice name="model" label="Model" />
-          <Choice name="detector" label="Detector" value={detector} onChange={(event) => setDetector(event.target.value)} />
-          <Choice name="checkpoint" label="Checkpoint strategy" />
-          <NumericField name="checkpointInterval" label="Checkpoint interval" initial="8" max="150" />
+          <Choice name="monitor" label="Monitoring mode" value={preset} onChange={(event) => setPreset(event.target.value)} />
+          {!preset && <>
+            <Choice name="detector" label="Detector" value={detector} onChange={(event) => setDetector(event.target.value)} />
+            <Choice name="checkpoint" label="Checkpoint strategy" />
+            <NumericField name="checkpointInterval" label="Checkpoint interval" initial="8" max="150" />
+            <Choice name="diagnosis" label="Diagnostics" />
+          </>}
           <Choice name="fault" label="Injected fault" />
           <Choice name="replay" label="Replay strategy" />
-          <Choice name="diagnosis" label="Diagnostics" />
-          {usesRules && <>
+          {!preset && usesRules && <>
             <NumericField name="ruleInterval" label="Rule interval" initial={detector === 'v7' ? 4 : 1} key={detector} />
             <NumericField name="gradientLimit" label="Exploding gradient norm" initial="1000" min="0.000001" step="any" />
             <NumericField name="persistence" label="Warning observations" initial="2" />
           </>}
-          {detector === 'v7' && <>
+          {!preset && detector === 'v7' && <>
             <NumericField name="statisticsInterval" label="Statistics interval" initial="4" />
             <label><input type="checkbox" name="adaptive" defaultChecked /> Adaptive monitoring</label>
           </>}

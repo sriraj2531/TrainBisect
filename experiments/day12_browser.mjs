@@ -76,17 +76,22 @@ try {
   const scenarios = [
     { detector: 'v6', model: 'mlp', fault: '', phase: 'completed', strategy: 'fixed_async' },
     { detector: 'v7', model: 'cnn', fault: 'nan', phase: 'stopped', strategy: 'adaptive_async' },
+    { preset: 'lite', detector: 'v3', model: 'mlp', fault: '', phase: 'completed', tier: 'lightweight' },
+    { preset: 'balanced', detector: 'v3', model: 'cnn', fault: 'nan', phase: 'stopped', tier: 'diagnosis' },
+    { preset: 'full', detector: 'v3', model: 'mlp', fault: '', phase: 'completed', tier: 'enhanced' },
   ]
   const results = []
   for (const scenario of scenarios) {
     const existing = new Set((await (await fetch(`${url}/api/runs`)).json()).runs.map((run) => run.run_id))
-    await waitFor(() => evaluate(() => Boolean(document.querySelector('select[name="detector"]'))), 'Run form unavailable')
+    await waitFor(() => evaluate(() => Boolean(document.querySelector('select[name="model"]'))), 'Run form unavailable')
     await evaluate(() => {
-      document.querySelector('select[name="detector"]').closest('details').open = true
+      document.querySelector('select[name="model"]').closest('details').open = true
       return true
     })
-    for (const [name, option] of [['model', scenario.model], ['detector', scenario.detector], ['fault', scenario.fault],
-      ['checkpoint', scenario.strategy]]) {
+    await evaluate(select, 'monitor', scenario.preset ?? '')
+    const options = [['model', scenario.model], ['fault', scenario.fault]]
+    if (!scenario.preset) options.push(['detector', scenario.detector], ['checkpoint', scenario.strategy])
+    for (const [name, option] of options) {
       await evaluate(select, name, option)
     }
     await evaluate(() => {
@@ -99,15 +104,18 @@ try {
       return run
     }, 'New run did not appear')
     await waitFor(async () => (await evaluate(value, 'Training Status')) === scenario.phase, 'Run did not reach the expected phase')
-    const details = await evaluate((fault) => ({
+    const details = await evaluate((fault, tier) => ({
       timeline: Boolean(Array.from(document.querySelectorAll('summary')).find((entry) => entry.textContent.startsWith('Checkpoint timeline'))),
       visualization: Boolean(document.querySelector('.recharts-wrapper')),
       evidence: !fault || document.body.innerText.includes('Nan Loss'),
       report: !fault || document.body.innerText.includes('Diagnostic Report'),
-    }), scenario.fault)
+      tier: !tier || document.body.innerText.includes(`Current tier ${tier}`)
+        && document.body.innerText.includes('Monitoring transitions'),
+    }), scenario.fault, scenario.tier)
     const status = await (await fetch(`${url}/api/runs/${runId}/status`)).json()
     if (Object.values(details).some((passed) => !passed) || status.detector_mode !== scenario.detector ||
-        status.runtime?.checkpoint_strategy !== scenario.strategy) {
+        (scenario.strategy && status.runtime?.checkpoint_strategy !== scenario.strategy) ||
+        (scenario.preset && (status.monitoring_preset !== scenario.preset || status.monitoring_tier !== scenario.tier))) {
       throw Error(`Dashboard checks failed for ${runId}: ${JSON.stringify({
         ...details, detector: status.detector_mode, strategy: status.runtime?.checkpoint_strategy,
       })}`)
@@ -127,7 +135,7 @@ try {
       }
     }
     results.push({ ...scenario, run_id: runId, replay_step, checks: details })
-    console.log(`${scenario.detector} ${scenario.phase} verified`)
+    console.log(`${scenario.preset ?? scenario.detector} ${scenario.phase} verified`)
   }
   await writeFile(resultFile, JSON.stringify({ browser: version.Browser, scenarios: results }, null, 2) + '\n')
 } finally {

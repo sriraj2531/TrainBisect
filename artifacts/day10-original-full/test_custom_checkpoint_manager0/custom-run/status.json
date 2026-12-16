@@ -1,0 +1,17 @@
+{
+  "run_id": "custom-run",
+  "phase": "completed",
+  "detector_mode": "v3",
+  "last_completed_step": 0,
+  "current_step": 0,
+  "current_epoch": null,
+  "detected_step": null,
+  "diagnosis_seconds": null,
+  "localization_status": null,
+  "diagnosis_status": null,
+  "selected_checkpoint": null,
+  "investigation_stages": [],
+  "checkpoints": [
+    "checkpoint_000000.pt"
+  ]
+}

@@ -4,11 +4,29 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "trainbisect"
-version = "0.1.0"
+version = "0.2.0"
 description = "Checkpoint-assisted diagnosis for PyTorch training"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.24", "torch>=2.1"]
 
+[project.optional-dependencies]
+serve = ["fastapi>=0.115,<1", "pydantic>=2,<3", "uvicorn>=0.34,<1"]
+mnist = ["torchvision>=0.16"]
+huggingface = ["transformers~=5.27.0", "accelerate~=1.16.0"]
+
+[project.scripts]
+trainbisect = "trainbisect.cli:main"
+
 [tool.setuptools.packages.find]
-include = ["trainbisect*"]
+include = ["trainbisect", "trainbisect.*", "backend", "examples", "experiments", "docs.results"]
+
+[tool.setuptools.package-data]
+"docs.results" = [
+    "day6_cpu_evaluation.json",
+    "day7_benchmark.json",
+    "day8_integration_results.json",
+    "detection_adaptive.json",
+    "detection_baseline.json",
+    "detection_hybrid.json",
+]

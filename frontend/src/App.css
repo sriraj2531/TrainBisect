@@ -339,6 +339,27 @@ label {
   background: #0284c7;
 }
 
+a.primary-button {
+  text-decoration: none;
+}
+
+.report-downloads,
+.comparison-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.comparison-controls {
+  margin: 16px 0;
+}
+
+.comparison-controls .form-control {
+  width: auto;
+  max-width: 100%;
+}
+
 /* Artifact availability */
 
 .artifact-status-grid {

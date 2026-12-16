@@ -4,6 +4,7 @@ from .adaptive import AdaptiveConfig
 
 from .anomaly_detector import DetectorConfig
 from .checkpoint_schedule import AdaptiveCheckpointConfig
+from .diagnosis import DiagnosisBudget
 
 from .replay import (
     ReplayBatch,
@@ -31,6 +32,7 @@ __all__ = [
     "AdaptiveConfig",
     "AdaptiveCheckpointConfig",
     "DetectorConfig",
+    "DiagnosisBudget",
     "ReplayBatch",
     "ReplayContext",
     "ReplayCostModel",

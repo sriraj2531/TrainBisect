@@ -130,7 +130,7 @@ def diagnosis_metrics(rows):
     abstained = sum(not row["candidate_cause"] for row in detected)
     strong = [row for row in proposed_known if row["cause_support"] == "supported"]
     layer_rows = [row for row in detected if row["affected_layers"]]
-    return {
+    result = {
         "applicable": len(applicable), "detected": len(detected), "known_category": len(known),
         "detected_known": len(detected_known), "proposed": len(proposed), "top1_correct": hits,
         "top1_accuracy_among_proposals": ratio(hits, len(proposed_known)),
@@ -146,6 +146,16 @@ def diagnosis_metrics(rows):
         "layer_hit_rate": ratio(sum(bool(set(row["affected_layers"]) & set(row["reported_layers"])) for row in layer_rows),
                                 len(layer_rows)),
     }
+    if rows and all("ranked_causes" in row for row in rows):
+        top3 = sum(bool(set(row["ranked_causes"][:3]) & set(row["acceptable_causes"])) for row in detected_known)
+        result.update(
+            top3_correct=top3,
+            top3_accuracy=ratio(top3, len(detected_known)),
+            top3_end_to_end_known=ratio(top3, len(known)),
+            mean_counterfactual_attempts=average([row["counterfactual_attempts"] for row in detected]),
+            counterfactual_outcomes=dict(Counter(outcome for row in detected for outcome in row["counterfactual_outcomes"])),
+        )
+    return result
 
 
 def sample_metrics(rows):

@@ -1,0 +1,62 @@
+{
+  "source_revision": "af078425b31dedad0c3287d091ed4fefaadc5050",
+  "standard_configuration_exact_match": true,
+  "archive": {
+    "name": "trainbisect_day9_gpu_results.zip",
+    "sha256": "6b5ec7886374098f63a0099349c230160bae26b069370d12c8d594c5a5ada8a3"
+  },
+  "notebook": {
+    "name": "run-day9-gpu-benchmark-from-vs-code.ipynb",
+    "sha256": "f1e258f8026e976f20522622a6980b80f188786ddb10923d41b7b67a4f2a454d",
+    "source_cells_match_reference": true,
+    "executed_code_cells": 12,
+    "error_outputs": 0,
+    "final_output_matches_verified_coverage": true
+  },
+  "archive_consistency_verified": true,
+  "complete": true,
+  "coverage": {
+    "detection": {
+      "expected": 306,
+      "recorded": 306,
+      "completed": 306,
+      "errors": 0,
+      "skipped": 0,
+      "missing_ids": [],
+      "unexpected_ids": [],
+      "duplicate_ids": []
+    },
+    "performance": {
+      "expected": 36,
+      "recorded": 36,
+      "completed": 36,
+      "errors": 0,
+      "skipped": 0,
+      "missing_ids": [],
+      "unexpected_ids": [],
+      "duplicate_ids": []
+    },
+    "replay": {
+      "expected": 36,
+      "recorded": 36,
+      "completed": 36,
+      "errors": 0,
+      "skipped": 0,
+      "missing_ids": [],
+      "unexpected_ids": [],
+      "duplicate_ids": []
+    }
+  },
+  "gpu_paired_scenarios": 153,
+  "gpu_paired_outcome_differences": {
+    "executed": 0,
+    "symptom_step": 0,
+    "stop_step": 0,
+    "localization_status": 0,
+    "boundary": 0,
+    "candidate_cause": 0,
+    "ranked_ids": 0,
+    "diagnosis_status": 0
+  },
+  "verification_scope": "Checksums, metadata, scenario coverage, and recomputed metrics. No experiments were rerun."
+}

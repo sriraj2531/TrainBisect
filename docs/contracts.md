@@ -133,3 +133,9 @@ Shared:
 - Both members approve the shared contracts.
 
 Full checkpoint and replay functionality will be implemented and tested on subsequent days.
+
+## Current diagnostic artifacts
+
+TrainBisect writes diagnostics to `diagnostic.json` after an observed stop. The verified stopping boundary, candidate causes, and sample interventions describe different evidence. A boundary is populated only when the replay verifier establishes one. Candidate entries report supporting and conflicting observations. An intervention-supported entry requires the stopping condition to clear under candidate removal and persist under the same-size control removal from the restored state.
+
+New reports can include `replay_fidelity`, `replay_performance`, `investigation_budget` and `missing_evidence`. The replay-step limit bounds localization work, and the post-localization budget controls extra attribution operations and interventions. Older runs can omit these fields. The HTTP API exposes diagnostic metadata and summaries. Raw checkpoints and dataset files stay on the training host. [Current API reference](api_reference.md)

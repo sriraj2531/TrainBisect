@@ -1,0 +1,31 @@
+# Automatically normalize text files
+* text=auto
+
+# Python
+*.py text eol=lf
+
+# JavaScript and ReactJS
+*.js text eol=lf
+*.jsx text eol=lf
+
+# Frontend files
+*.css text eol=lf
+*.html text eol=lf
+*.json text eol=lf
+*.svg text eol=lf
+
+# Documentation and configuration
+*.md text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+# Binary files
+*.pt binary
+*.pth binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary

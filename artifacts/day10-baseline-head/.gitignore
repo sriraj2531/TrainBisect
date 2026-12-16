@@ -1,0 +1,41 @@
+# Python environment
+.venv/
+venv/
+
+# Python generated files
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Dataset and generated runs
+data/
+runs/
+artifacts/day9_kaggle/
+run-*/
+
+# Model checkpoints
+*.pt
+*.pth
+
+# Frontend dependencies
+node_modules/
+dist/
+
+# Local environment configuration
+.env
+
+# IDE files
+.vscode/
+
+
+# Generated training experiment directories
+/run-*/
+
+# Frontend test coverage reports
+coverage/
+
+
+# Frontend dependencies
+node_modules/
+dist/

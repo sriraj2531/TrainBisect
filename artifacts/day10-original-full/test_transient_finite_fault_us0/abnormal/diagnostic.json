@@ -1,0 +1,951 @@
+{
+  "run_id": "abnormal",
+  "detected_step": 30,
+  "metrics": {
+    "run_id": "abnormal",
+    "step": 30,
+    "epoch": 3,
+    "loss": 7.6535234451293945,
+    "parameters": {
+      "1.weight": {
+        "weight_norm": 7.950802087048606,
+        "gradient_norm": 24.724873714165938,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "1.bias": {
+        "weight_norm": 0.28555435980976746,
+        "gradient_norm": 0.11201230811985495,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "3.weight": {
+        "weight_norm": 4.9610156454407335,
+        "gradient_norm": 90.03680690881582,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "3.bias": {
+        "weight_norm": 0.4059448468933538,
+        "gradient_norm": 0.11932293657284851,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "5.weight": {
+        "weight_norm": 2.1160733534820673,
+        "gradient_norm": 93.89258508313294,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "5.bias": {
+        "weight_norm": 0.22160160262919582,
+        "gradient_norm": 0.1907110633793065,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      }
+    },
+    "activations": {
+      "0": {
+        "mean": 2.324607844084509,
+        "std": 3.9010697291620904,
+        "minimum": 1.1110305422334932e-06,
+        "maximum": 10.0,
+        "has_nan": false,
+        "has_inf": false
+      },
+      "1": {
+        "mean": 15.156406601563955,
+        "std": 34.41555511405215,
+        "minimum": -69.4661636352539,
+        "maximum": 130.6197509765625,
+        "has_nan": false,
+        "has_inf": false
+      },
+      "2": {
+        "mean": 16.4550629558894,
+        "std": 32.72457848866735,
+        "minimum": 0.0,
+        "maximum": 130.6197509765625,
+        "has_nan": false,
+        "has_inf": false
+      },
+      "3": {
+        "mean": 14.417786638937756,
+        "std": 38.14007766945528,
+        "minimum": -108.12739562988281,
+        "maximum": 139.8611602783203,
+        "has_nan": false,
+        "has_inf": false
+      },
+      "4": {
+        "mean": 16.904102172546537,
+        "std": 34.42029467508661,
+        "minimum": 0.0,
+        "maximum": 139.8611602783203,
+        "has_nan": false,
+        "has_inf": false
+      },
+      "5": {
+        "mean": -8.55773672407959,
+        "std": 22.188136095743857,
+        "minimum": -67.19463348388672,
+        "maximum": 42.11967849731445,
+        "has_nan": false,
+        "has_inf": false
+      }
+    },
+    "batch_id": 30,
+    "sample_ids": [
+      189,
+      87,
+      96,
+      39,
+      172,
+      166,
+      120,
+      117,
+      181,
+      9,
+      26,
+      146,
+      102,
+      64,
+      119,
+      191
+    ],
+    "non_finite_values": {},
+    "loss_is_finite": true
+  },
+  "anomalies": [
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": null,
+      "anomaly_type": "loss_spike",
+      "severity": "warning",
+      "observed_value": 7.6535234451293945,
+      "details": {
+        "metric_name": "loss",
+        "layer_name": null,
+        "expected_baseline": 1.807150959968567,
+        "detection_threshold": 4.5366583288669595,
+        "explanation": "Loss rose above the upper limit estimated from recent loss values.",
+        "mad": 0.3068379163742067
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "1.weight",
+      "anomaly_type": "exploding_gradient",
+      "severity": "warning",
+      "observed_value": 24.724873714165938,
+      "details": {
+        "metric_name": "gradient_norm",
+        "layer_name": "1",
+        "expected_baseline": 0.42140344593795204,
+        "detection_threshold": 1.2200319830689017,
+        "explanation": "The gradient norm exceeded an absolute or historical upper limit.",
+        "absolute_threshold": 1000.0,
+        "relative_threshold": 1.2200319830689017,
+        "mad": 0.06733344606864206
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "3.weight",
+      "anomaly_type": "exploding_gradient",
+      "severity": "warning",
+      "observed_value": 90.03680690881582,
+      "details": {
+        "metric_name": "gradient_norm",
+        "layer_name": "3",
+        "expected_baseline": 0.47049753200232786,
+        "detection_threshold": 3.1497183373117132,
+        "explanation": "The gradient norm exceeded an absolute or historical upper limit.",
+        "absolute_threshold": 1000.0,
+        "relative_threshold": 3.1497183373117132,
+        "mad": 0.22588870947232778
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "5.weight",
+      "anomaly_type": "exploding_gradient",
+      "severity": "warning",
+      "observed_value": 93.89258508313294,
+      "details": {
+        "metric_name": "gradient_norm",
+        "layer_name": "5",
+        "expected_baseline": 0.5287806773109653,
+        "detection_threshold": 4.331380685871624,
+        "explanation": "The gradient norm exceeded an absolute or historical upper limit.",
+        "absolute_threshold": 1000.0,
+        "relative_threshold": 4.331380685871624,
+        "mad": 0.3206023209699732
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "0",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 2.324607844084509,
+      "details": {
+        "metric_name": "activation_mean",
+        "layer_name": "0",
+        "expected_baseline": 0.07432816327266005,
+        "detection_threshold": 0.10405942858172407,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.00010882186435463848
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "0",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 3.9010697291620904,
+      "details": {
+        "metric_name": "activation_std",
+        "layer_name": "0",
+        "expected_baseline": 0.1795869802810007,
+        "detection_threshold": 0.25142177239340097,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 2.977857117547611e-05
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "0",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 10.0,
+      "details": {
+        "metric_name": "activation_maximum",
+        "layer_name": "0",
+        "expected_baseline": 1.0,
+        "detection_threshold": 1.4,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.0
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "1",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 15.156406601563955,
+      "details": {
+        "metric_name": "activation_mean",
+        "layer_name": "1",
+        "expected_baseline": 0.1415952328296724,
+        "detection_threshold": 1.4754143499506396,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.11245608366391535
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "1",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 34.41555511405215,
+      "details": {
+        "metric_name": "activation_std",
+        "layer_name": "1",
+        "expected_baseline": 0.324918215713199,
+        "detection_threshold": 1.3627827479988763,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.08750375457689846
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "1",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": -69.4661636352539,
+      "details": {
+        "metric_name": "activation_minimum",
+        "layer_name": "1",
+        "expected_baseline": -0.7127685546875,
+        "detection_threshold": -1.2899402995109557,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.04866212606430054
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "1",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 130.6197509765625,
+      "details": {
+        "metric_name": "activation_maximum",
+        "layer_name": "1",
+        "expected_baseline": 1.0360958576202393,
+        "detection_threshold": 4.07679269170761,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.2563652396202087
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "2",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 16.4550629558894,
+      "details": {
+        "metric_name": "activation_mean",
+        "layer_name": "2",
+        "expected_baseline": 0.20363167706511814,
+        "detection_threshold": 1.3393587607109219,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.0957546779007996
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "2",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 32.72457848866735,
+      "details": {
+        "metric_name": "activation_std",
+        "layer_name": "2",
+        "expected_baseline": 0.25080209189237906,
+        "detection_threshold": 1.4121844070966911,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.09791770497810537
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "2",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 130.6197509765625,
+      "details": {
+        "metric_name": "activation_maximum",
+        "layer_name": "2",
+        "expected_baseline": 1.0360958576202393,
+        "detection_threshold": 4.07679269170761,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.2563652396202087
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "3",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 14.417786638937756,
+      "details": {
+        "metric_name": "activation_mean",
+        "layer_name": "3",
+        "expected_baseline": 0.11055041322606488,
+        "detection_threshold": 1.1708687586231026,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.08939686575922684
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "3",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 38.14007766945528,
+      "details": {
+        "metric_name": "activation_std",
+        "layer_name": "3",
+        "expected_baseline": 0.2781587811180252,
+        "detection_threshold": 1.830779256274813,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.13090352043342673
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "3",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": -108.12739562988281,
+      "details": {
+        "metric_name": "activation_minimum",
+        "layer_name": "3",
+        "expected_baseline": -0.5439164638519287,
+        "detection_threshold": -2.695977434444428,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.18144315481185916
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "3",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 139.8611602783203,
+      "details": {
+        "metric_name": "activation_maximum",
+        "layer_name": "3",
+        "expected_baseline": 0.9655247926712036,
+        "detection_threshold": 6.591476532840727,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.47433155775070185
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "4",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 16.904102172546537,
+      "details": {
+        "metric_name": "activation_mean",
+        "layer_name": "4",
+        "expected_baseline": 0.16641946701690807,
+        "detection_threshold": 1.3684183810409216,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.10134214505126243
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "4",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 34.42029467508661,
+      "details": {
+        "metric_name": "activation_std",
+        "layer_name": "4",
+        "expected_baseline": 0.22039720808263966,
+        "detection_threshold": 1.5952824973268673,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.11591842786694216
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "4",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 139.8611602783203,
+      "details": {
+        "metric_name": "activation_maximum",
+        "layer_name": "4",
+        "expected_baseline": 0.9655247926712036,
+        "detection_threshold": 6.591476532840727,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.47433155775070185
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "5",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": -8.55773672407959,
+      "details": {
+        "metric_name": "activation_mean",
+        "layer_name": "5",
+        "expected_baseline": -0.05796450041234492,
+        "detection_threshold": -0.3767771225999481,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.02687952095875516
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "5",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 22.188136095743857,
+      "details": {
+        "metric_name": "activation_std",
+        "layer_name": "5",
+        "expected_baseline": 0.2776585624146251,
+        "detection_threshold": 1.9845736620835228,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.1439123077422179
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "5",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": -67.19463348388672,
+      "details": {
+        "metric_name": "activation_minimum",
+        "layer_name": "5",
+        "expected_baseline": -0.5513917207717896,
+        "detection_threshold": -3.9612928241729732,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.2874933481216431
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 30,
+      "affected_target": "5",
+      "anomaly_type": "suspicious_layer",
+      "severity": "warning",
+      "observed_value": 42.11967849731445,
+      "details": {
+        "metric_name": "activation_maximum",
+        "layer_name": "5",
+        "expected_baseline": 0.7476812601089478,
+        "detection_threshold": 5.335854993629455,
+        "explanation": "This layer's statistic moved outside its recent range and may warrant investigation.",
+        "mad": 0.3868350982666015
+      },
+      "non_finite_values": {}
+    }
+  ],
+  "localization": {
+    "failure_found": true,
+    "first_failing_step": 30,
+    "last_healthy_step": 29,
+    "iterations": 5,
+    "replay_count": 7,
+    "replayed_steps": 30
+  },
+  "root_cause": {
+    "run_id": "abnormal",
+    "anomaly_type": "loss_spike",
+    "detected_step": 30,
+    "batch_id": 30,
+    "suspicious_sample_ids": [
+      120,
+      166,
+      39,
+      119
+    ],
+    "ranked_samples": [
+      {
+        "sample_id": 120,
+        "batch_index": 6,
+        "loss": 93.92393493652344,
+        "gradient_norm": 1254.0680659393543,
+        "suspicion_score": 30.0,
+        "rank": 1,
+        "explanation": "Loss is high relative to the batch. Gradient norm is high relative to the batch."
+      },
+      {
+        "sample_id": 166,
+        "batch_index": 5,
+        "loss": 20.096433639526367,
+        "gradient_norm": 1153.811801210834,
+        "suspicion_score": 30.0,
+        "rank": 2,
+        "explanation": "Loss is high relative to the batch. Gradient norm is high relative to the batch."
+      },
+      {
+        "sample_id": 39,
+        "batch_index": 3,
+        "loss": 0.0,
+        "gradient_norm": 1.0954527840665183e-08,
+        "suspicion_score": 1.1629793068548837,
+        "rank": 3,
+        "explanation": "Gradient norm is small relative to the batch."
+      },
+      {
+        "sample_id": 119,
+        "batch_index": 14,
+        "loss": 0.0,
+        "gradient_norm": 1.0981456186781304e-08,
+        "suspicion_score": 1.1629793068298424,
+        "rank": 4,
+        "explanation": "Gradient norm is small relative to the batch."
+      },
+      {
+        "sample_id": 9,
+        "batch_index": 9,
+        "loss": 0.4204332232475281,
+        "gradient_norm": 3.0070573978423174,
+        "suspicion_score": 0.0,
+        "rank": 5,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 26,
+        "batch_index": 10,
+        "loss": 0.4879898726940155,
+        "gradient_norm": 3.4199050214613056,
+        "suspicion_score": 0.0,
+        "rank": 6,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 64,
+        "batch_index": 13,
+        "loss": 0.7070527076721191,
+        "gradient_norm": 3.859375396917943,
+        "suspicion_score": 0.0,
+        "rank": 7,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 87,
+        "batch_index": 1,
+        "loss": 0.8436393737792969,
+        "gradient_norm": 4.354447275526243,
+        "suspicion_score": 0.0,
+        "rank": 8,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 96,
+        "batch_index": 2,
+        "loss": 0.4936578571796417,
+        "gradient_norm": 3.4390686297412856,
+        "suspicion_score": 0.0,
+        "rank": 9,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 102,
+        "batch_index": 12,
+        "loss": 1.1521307229995728,
+        "gradient_norm": 5.056679796022202,
+        "suspicion_score": 0.0,
+        "rank": 10,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 117,
+        "batch_index": 7,
+        "loss": 0.8598021268844604,
+        "gradient_norm": 4.473432011836799,
+        "suspicion_score": 0.0,
+        "rank": 11,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 146,
+        "batch_index": 11,
+        "loss": 0.4946671426296234,
+        "gradient_norm": 3.4057028827903775,
+        "suspicion_score": 0.0,
+        "rank": 12,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 172,
+        "batch_index": 4,
+        "loss": 1.1480904817581177,
+        "gradient_norm": 4.855318173539815,
+        "suspicion_score": 0.0,
+        "rank": 13,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 181,
+        "batch_index": 8,
+        "loss": 0.7103583216667175,
+        "gradient_norm": 4.055005079655175,
+        "suspicion_score": 0.0,
+        "rank": 14,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 189,
+        "batch_index": 0,
+        "loss": 0.4121173024177551,
+        "gradient_norm": 2.958192989597323,
+        "suspicion_score": 0.0,
+        "rank": 15,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 191,
+        "batch_index": 15,
+        "loss": 0.7060709595680237,
+        "gradient_norm": 4.018723674675564,
+        "suspicion_score": 0.0,
+        "rank": 16,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      }
+    ],
+    "problematic_layers": [
+      {
+        "layer_name": "1",
+        "gradient_norm": 24.72512744029086,
+        "has_nan": false,
+        "has_inf": false,
+        "exploding_gradient": true,
+        "vanishing_gradient": false,
+        "severity": "warning",
+        "sample_gradient_evidence": [],
+        "evidence": [
+          "Training detector reported exploding_gradient for 1.weight."
+        ]
+      },
+      {
+        "layer_name": "3",
+        "gradient_norm": 90.03688597624074,
+        "has_nan": false,
+        "has_inf": false,
+        "exploding_gradient": true,
+        "vanishing_gradient": false,
+        "severity": "warning",
+        "sample_gradient_evidence": [],
+        "evidence": [
+          "Training detector reported exploding_gradient for 3.weight."
+        ]
+      },
+      {
+        "layer_name": "5",
+        "gradient_norm": 93.89277876547831,
+        "has_nan": false,
+        "has_inf": false,
+        "exploding_gradient": true,
+        "vanishing_gradient": false,
+        "severity": "warning",
+        "sample_gradient_evidence": [],
+        "evidence": [
+          "Training detector reported exploding_gradient for 5.weight."
+        ]
+      }
+    ],
+    "gradient_statistics": {
+      "batch_gradient_norm": 132.4153566152365,
+      "sample_gradient_norms": {
+        "median": 3.9390495357967534,
+        "mad": 0.7253255568915533
+      },
+      "sample_losses": {
+        "median": 0.7065618336200714,
+        "mad": 0.2523502856492996
+      }
+    },
+    "severity": "warning",
+    "suspected_root_cause": "Sample 120 is the highest-ranked candidate for investigation.",
+    "supporting_evidence": [
+      "Sample 120 (batch row 6). Loss is high relative to the batch. Gradient norm is high relative to the batch.",
+      "Sample 166 (batch row 5). Loss is high relative to the batch. Gradient norm is high relative to the batch.",
+      "Sample 39 (batch row 3). Gradient norm is small relative to the batch.",
+      "Sample 119 (batch row 14). Gradient norm is small relative to the batch.",
+      "Layer 1. Training detector reported exploding_gradient for 1.weight.",
+      "Layer 3. Training detector reported exploding_gradient for 3.weight.",
+      "Layer 5. Training detector reported exploding_gradient for 5.weight.",
+      "High loss can reflect a difficult sample, a target mismatch, or an input quality problem.",
+      "At least one sample removal reduced the stopping evidence in this replay."
+    ],
+    "recommended_actions": [
+      "Inspect the ranked samples, their targets, and their preprocessing.",
+      "Inspect the listed layers and compare their gradients with healthy steps.",
+      "Repeat the comparison on other batches or seeds."
+    ],
+    "counterfactual_results": [
+      {
+        "removed_sample_id": 120,
+        "batch_index": 6,
+        "outcome": "improved",
+        "baseline": {
+          "batch_size": 16,
+          "loss": 7.6535234451293945,
+          "gradient_norm": 132.4153566152365,
+          "comparison_loss": 7.6535234451293945,
+          "comparison_gradient_norm": 132.4153566152365,
+          "anomaly_types": [
+            "loss_spike",
+            "exploding_gradient",
+            "suspicious_layer"
+          ],
+          "failure_types": [
+            "loss_spike",
+            "exploding_gradient"
+          ]
+        },
+        "counterfactual": {
+          "batch_size": 15,
+          "loss": 1.902162790298462,
+          "gradient_norm": 77.08090457167032,
+          "comparison_loss": 1.902162790298462,
+          "comparison_gradient_norm": 77.08090457167032,
+          "anomaly_types": [
+            "exploding_gradient",
+            "suspicious_layer"
+          ],
+          "failure_types": [
+            "exploding_gradient"
+          ]
+        },
+        "explanation": "Fewer stopping anomalies were detected on the reduced batch."
+      },
+      {
+        "removed_sample_id": 166,
+        "batch_index": 5,
+        "outcome": "improved",
+        "baseline": {
+          "batch_size": 16,
+          "loss": 7.6535234451293945,
+          "gradient_norm": 132.4153566152365,
+          "comparison_loss": 7.6535234451293945,
+          "comparison_gradient_norm": 132.4153566152365,
+          "anomaly_types": [
+            "loss_spike",
+            "exploding_gradient",
+            "suspicious_layer"
+          ],
+          "failure_types": [
+            "loss_spike",
+            "exploding_gradient"
+          ]
+        },
+        "counterfactual": {
+          "batch_size": 15,
+          "loss": 6.823996543884277,
+          "gradient_norm": 83.45214787635813,
+          "comparison_loss": 6.823996543884277,
+          "comparison_gradient_norm": 83.45214787635813,
+          "anomaly_types": [
+            "loss_spike",
+            "exploding_gradient",
+            "suspicious_layer"
+          ],
+          "failure_types": [
+            "loss_spike",
+            "exploding_gradient"
+          ]
+        },
+        "explanation": "A comparable metric improved while the stopping anomalies persisted."
+      },
+      {
+        "removed_sample_id": 39,
+        "batch_index": 3,
+        "outcome": "persisted",
+        "baseline": {
+          "batch_size": 16,
+          "loss": 7.6535234451293945,
+          "gradient_norm": 132.4153566152365,
+          "comparison_loss": 7.6535234451293945,
+          "comparison_gradient_norm": 132.4153566152365,
+          "anomaly_types": [
+            "loss_spike",
+            "exploding_gradient",
+            "suspicious_layer"
+          ],
+          "failure_types": [
+            "loss_spike",
+            "exploding_gradient"
+          ]
+        },
+        "counterfactual": {
+          "batch_size": 15,
+          "loss": 8.163758277893066,
+          "gradient_norm": 141.24305543194546,
+          "comparison_loss": 8.163758277893066,
+          "comparison_gradient_norm": 141.24305543194546,
+          "anomaly_types": [
+            "loss_spike",
+            "exploding_gradient",
+            "suspicious_layer"
+          ],
+          "failure_types": [
+            "loss_spike",
+            "exploding_gradient"
+          ]
+        },
+        "explanation": "The reduced batch still triggered a stopping anomaly."
+      }
+    ],
+    "cause_category": "sample_outlier",
+    "non_finite_values": {}
+  },
+  "localization_status": "verified",
+  "investigation": {
+    "estimated_failure_origin": 30,
+    "last_verified_healthy_step": 29,
+    "origin_definition": "First reproducible stopping anomaly. Causal origin can precede this step.",
+    "cause_evidence": "plausible",
+    "evidence_basis": [
+      "Checkpoint replay reproduced the first observable stopping anomaly.",
+      "The diagnostic report includes a candidate cause and observed evidence."
+    ],
+    "corrective_actions": [
+      "Inspect the ranked samples, their targets, and their preprocessing.",
+      "Inspect the listed layers and compare their gradients with healthy steps.",
+      "Repeat the comparison on other batches or seeds."
+    ]
+  },
+  "diagnosis_status": "completed",
+  "replay_performance": {
+    "requested_strategy": "binary",
+    "selected_strategy": "binary",
+    "selection_reason": "Strategy explicitly requested by caller.",
+    "estimated_binary_cost_ms": 119.0,
+    "estimated_sequential_cost_ms": 38.0,
+    "checkpoint_restorations": 8,
+    "replayed_steps": 60,
+    "localization_duration_ms": 479.1894999980286,
+    "cache_hits": 0,
+    "cache_misses": 8,
+    "cache_evictions": 0,
+    "anchored_verification_completed": true,
+    "verified": true,
+    "status": "verified",
+    "note": null,
+    "schema_version": 1
+  }
+}

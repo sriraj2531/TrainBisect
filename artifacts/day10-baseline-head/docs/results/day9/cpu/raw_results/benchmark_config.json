@@ -1,0 +1,260 @@
+{
+  "protocol": "day9-v1",
+  "dataset": "mnist-train",
+  "cpu_seeds": [
+    107,
+    131,
+    173,
+    211,
+    257
+  ],
+  "gpu_seeds": [
+    281,
+    307,
+    359
+  ],
+  "extended_seeds": [
+    401,
+    433
+  ],
+  "fault_slots": [
+    12,
+    14,
+    16,
+    19,
+    21
+  ],
+  "duration_steps": 26,
+  "subset_size": 64,
+  "batch_sizes": [
+    8,
+    16
+  ],
+  "optimizer": {
+    "name": "SGD",
+    "lr": 0.08,
+    "momentum": 0.8
+  },
+  "checkpoint_interval": 6,
+  "replay_budget": 256,
+  "performance_repetitions": 3,
+  "performance_warmup_steps": 4,
+  "performance_steps": 16,
+  "replay_lengths": [
+    18,
+    36
+  ],
+  "replay_fault_positions": [
+    0.38,
+    0.79
+  ],
+  "match_delay_steps": 3,
+  "stop_policy": [
+    "error",
+    "critical"
+  ],
+  "cpu_models": [
+    "mlp",
+    "cnn"
+  ],
+  "gpu_models": [
+    "mlp",
+    "cnn",
+    "resnet18"
+  ],
+  "cpu_detectors": [
+    "v1",
+    "v2",
+    "v3",
+    "v5"
+  ],
+  "gpu_detectors": [
+    "v3",
+    "v5"
+  ],
+  "unavailable_detectors": [
+    "v4"
+  ],
+  "healthy_cases": [
+    "clean",
+    "clean_schedule"
+  ],
+  "resnet_standard_faults": [
+    "nan_loss",
+    "inf_gradient",
+    "exploding_gradient",
+    "corrupt_input",
+    "label",
+    "learning_rate"
+  ],
+  "faults": {
+    "nan_loss": {
+      "levels": {
+        "severe": 1
+      },
+      "policy": "stop",
+      "duration": 1,
+      "acceptable_causes": []
+    },
+    "inf_loss": {
+      "levels": {
+        "severe": 1
+      },
+      "policy": "stop",
+      "duration": 1,
+      "acceptable_causes": []
+    },
+    "nan_gradient": {
+      "levels": {
+        "severe": 1
+      },
+      "policy": "stop",
+      "duration": 1,
+      "acceptable_causes": [
+        "layer_gradient_anomaly"
+      ]
+    },
+    "inf_gradient": {
+      "levels": {
+        "severe": 1
+      },
+      "policy": "stop",
+      "duration": 1,
+      "acceptable_causes": [
+        "layer_gradient_anomaly"
+      ]
+    },
+    "loss_spike": {
+      "levels": {
+        "mild": 1.8,
+        "severe": 24
+      },
+      "policy": "stop",
+      "duration": 1,
+      "acceptable_causes": []
+    },
+    "exploding_gradient": {
+      "levels": {
+        "mild": 40,
+        "severe": 110000
+      },
+      "policy": "stop",
+      "duration": 1,
+      "acceptable_causes": [
+        "layer_gradient_anomaly"
+      ]
+    },
+    "vanishing_gradient": {
+      "levels": {
+        "severe": 0
+      },
+      "policy": "warning",
+      "duration": 4,
+      "acceptable_causes": [
+        "layer_gradient_anomaly"
+      ]
+    },
+    "corrupt_input": {
+      "levels": {
+        "mild": 0.15,
+        "severe": 4.4
+      },
+      "policy": "stop",
+      "duration": 1,
+      "acceptable_causes": [
+        "input_distribution"
+      ]
+    },
+    "label": {
+      "levels": {
+        "mild": 1,
+        "severe": 3
+      },
+      "policy": "warning",
+      "duration": 1,
+      "acceptable_causes": [
+        "target_label_change"
+      ]
+    },
+    "learning_rate": {
+      "levels": {
+        "severe": 180
+      },
+      "policy": "stop",
+      "duration": 1,
+      "acceptable_causes": [
+        "learning_rate_evidence"
+      ]
+    },
+    "activation_shift": {
+      "levels": {
+        "mild": 3,
+        "severe": 19
+      },
+      "policy": "warning",
+      "duration": 1,
+      "acceptable_causes": [
+        "activation_evidence"
+      ]
+    },
+    "intermittent": {
+      "levels": {
+        "severe": 18
+      },
+      "policy": "stop",
+      "duration": 3,
+      "acceptable_causes": []
+    },
+    "nonreproducible": {
+      "levels": {
+        "severe": 1
+      },
+      "policy": "stop",
+      "duration": 1,
+      "acceptable_causes": []
+    }
+  },
+  "symptom_oracle": {
+    "loss_relative": 1.6,
+    "loss_absolute_delta": 0.5,
+    "gradient_relative": 8,
+    "gradient_floor": 1e-08,
+    "activation_delta": 2,
+    "learning_rate_observation_steps": 3
+  },
+  "device": "cpu",
+  "mode": "standard",
+  "seeds": [
+    107,
+    131,
+    173,
+    211,
+    257
+  ],
+  "models": [
+    "mlp",
+    "cnn"
+  ],
+  "detectors": [
+    "v1",
+    "v2",
+    "v3",
+    "v5"
+  ],
+  "fault_categories": [
+    "nan_loss",
+    "inf_loss",
+    "nan_gradient",
+    "inf_gradient",
+    "loss_spike",
+    "exploding_gradient",
+    "vanishing_gradient",
+    "corrupt_input",
+    "label",
+    "learning_rate",
+    "activation_shift",
+    "intermittent",
+    "nonreproducible"
+  ],
+  "max_severities": 2
+}

@@ -1,0 +1,1332 @@
+{
+  "run_id": "inf",
+  "detected_step": 8,
+  "metrics": {
+    "run_id": "inf",
+    "step": 8,
+    "epoch": 2,
+    "loss": null,
+    "parameters": {
+      "1.weight": {
+        "weight_norm": 6.642798297813668,
+        "gradient_norm": null,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "1.bias": {
+        "weight_norm": 0.2379848608361665,
+        "gradient_norm": null,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "3.weight": {
+        "weight_norm": 4.622417832606156,
+        "gradient_norm": null,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "3.bias": {
+        "weight_norm": 0.37618716903165483,
+        "gradient_norm": null,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "5.weight": {
+        "weight_norm": 1.8601232725399168,
+        "gradient_norm": null,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "5.bias": {
+        "weight_norm": 0.22992104071300667,
+        "gradient_norm": null,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      }
+    },
+    "activations": {
+      "0": {
+        "mean": 0.07444100102277898,
+        "std": 0.17957637881021227,
+        "minimum": 8.368491762666963e-06,
+        "maximum": 1.0,
+        "has_nan": false,
+        "has_inf": true
+      },
+      "1": {
+        "mean": 0.03732916431363267,
+        "std": 0.20819941447008203,
+        "minimum": -0.5552854537963867,
+        "maximum": 0.6181315183639526,
+        "has_nan": false,
+        "has_inf": true
+      },
+      "2": {
+        "mean": 0.09491575920259489,
+        "std": 0.13469582310994016,
+        "minimum": 0.0,
+        "maximum": 0.6181315183639526,
+        "has_nan": false,
+        "has_inf": true
+      },
+      "3": {
+        "mean": 0.030873988989047266,
+        "std": 0.13427084962699926,
+        "minimum": -0.38891932368278503,
+        "maximum": 0.47111037373542786,
+        "has_nan": true,
+        "has_inf": false
+      },
+      "4": {
+        "mean": 0.06914057580447015,
+        "std": 0.09579254533466854,
+        "minimum": 0.0,
+        "maximum": 0.47111037373542786,
+        "has_nan": true,
+        "has_inf": false
+      },
+      "5": {
+        "mean": -0.03221320125407406,
+        "std": 0.12601761747098264,
+        "minimum": -0.2862434387207031,
+        "maximum": 0.31288638710975647,
+        "has_nan": true,
+        "has_inf": false
+      }
+    },
+    "batch_id": 8,
+    "sample_ids": [
+      46,
+      48,
+      36,
+      37,
+      31,
+      16,
+      57,
+      13,
+      43,
+      25,
+      26,
+      51,
+      32,
+      15,
+      10,
+      9
+    ],
+    "input_rows": [
+      {
+        "mean": 0.07439213246107101,
+        "variance": 0.03222561255097389,
+        "minimum": 1.6536712792003527e-05,
+        "maximum": 1.0,
+        "rms": 0.19431880116462708
+      },
+      {
+        "mean": null,
+        "variance": null,
+        "minimum": 1.2874603271484375e-05,
+        "maximum": null,
+        "rms": null
+      },
+      {
+        "mean": 0.0728604719042778,
+        "variance": 0.03238728269934654,
+        "minimum": 4.2977331759175286e-05,
+        "maximum": 1.0,
+        "rms": 0.19415441155433655
+      },
+      {
+        "mean": 0.07416129112243652,
+        "variance": 0.0322723314166069,
+        "minimum": 7.182597619248554e-05,
+        "maximum": 1.0,
+        "rms": 0.19435079395771027
+      },
+      {
+        "mean": 0.07562944293022156,
+        "variance": 0.03216401860117912,
+        "minimum": 0.00023231505474541336,
+        "maximum": 1.0,
+        "rms": 0.19463768601417542
+      },
+      {
+        "mean": 0.07422815263271332,
+        "variance": 0.03223593160510063,
+        "minimum": 0.0001387214579153806,
+        "maximum": 1.0,
+        "rms": 0.1942826509475708
+      },
+      {
+        "mean": null,
+        "variance": null,
+        "minimum": 8.368491762666963e-06,
+        "maximum": null,
+        "rms": null
+      },
+      {
+        "mean": 0.0731687843799591,
+        "variance": 0.03232511505484581,
+        "minimum": 9.13429248612374e-05,
+        "maximum": 1.0,
+        "rms": 0.19411024451255798
+      },
+      {
+        "mean": 0.07387438416481018,
+        "variance": 0.03230604901909828,
+        "minimum": 4.387378430692479e-05,
+        "maximum": 1.0,
+        "rms": 0.19432826340198517
+      },
+      {
+        "mean": 0.07373851537704468,
+        "variance": 0.03227396309375763,
+        "minimum": 1.5316009012167342e-05,
+        "maximum": 1.0,
+        "rms": 0.19419406354427338
+      },
+      {
+        "mean": 0.07536382973194122,
+        "variance": 0.032165128737688065,
+        "minimum": 8.536815585102886e-05,
+        "maximum": 1.0,
+        "rms": 0.19453749060630798
+      },
+      {
+        "mean": 0.0754915177822113,
+        "variance": 0.03218303993344307,
+        "minimum": 0.00015395163791254163,
+        "maximum": 1.0,
+        "rms": 0.19463300704956055
+      },
+      {
+        "mean": 0.07554060965776443,
+        "variance": 0.03215211257338524,
+        "minimum": 4.297256236895919e-05,
+        "maximum": 1.0,
+        "rms": 0.1945725977420807
+      },
+      {
+        "mean": 0.073350690305233,
+        "variance": 0.0323149636387825,
+        "minimum": 6.141185440355912e-05,
+        "maximum": 1.0,
+        "rms": 0.19415274262428284
+      },
+      {
+        "mean": 0.07461331784725189,
+        "variance": 0.03221756964921951,
+        "minimum": 0.00019904613145627081,
+        "maximum": 1.0,
+        "rms": 0.194382905960083
+      },
+      {
+        "mean": 0.07379104197025299,
+        "variance": 0.03229065239429474,
+        "minimum": 0.0005432891775853932,
+        "maximum": 1.0,
+        "rms": 0.1942569613456726
+      }
+    ],
+    "sample_losses": {
+      "values": [
+        2.023650646209717,
+        null,
+        2.0295522212982178,
+        2.222355604171753,
+        2.101408004760742,
+        2.038125514984131,
+        null,
+        2.1256096363067627,
+        2.1306793689727783,
+        2.0810489654541016,
+        2.0328118801116943,
+        2.10249400138855,
+        2.126833438873291,
+        2.0962955951690674,
+        2.182866334915161,
+        1.9498218297958374
+      ],
+      "maximum": 2.222355604171753,
+      "median": 2.098851799964905,
+      "variance": 0.004605423680419689,
+      "upper_quantiles": {
+        "p90": 2.167210245132446,
+        "p95": 2.1966875791549683
+      },
+      "high_loss_count": 0,
+      "high_loss_fraction": 0.0,
+      "suspicious_sample_ids": [],
+      "disagreements": [
+        false,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false
+      ],
+      "confidence": [
+        0.13217207789421082,
+        null,
+        0.13139434158802032,
+        0.11519705504179001,
+        0.12741239368915558,
+        0.13027268648147583,
+        null,
+        0.11936018615961075,
+        0.11875659972429276,
+        0.12479924410581589,
+        0.13096672296524048,
+        0.12645584344863892,
+        0.11921420693397522,
+        0.12291088700294495,
+        0.11598584800958633,
+        0.14229942858219147
+      ]
+    },
+    "learning_rates": [
+      0.001
+    ],
+    "non_finite_values": {
+      "/loss": "nan",
+      "/input_rows/1/mean": "nan",
+      "/input_rows/1/variance": "nan",
+      "/input_rows/1/maximum": "inf",
+      "/input_rows/1/rms": "nan",
+      "/input_rows/6/mean": "nan",
+      "/input_rows/6/variance": "nan",
+      "/input_rows/6/maximum": "inf",
+      "/input_rows/6/rms": "nan",
+      "/sample_losses/values/1": "nan",
+      "/sample_losses/values/6": "nan",
+      "/sample_losses/confidence/1": "nan",
+      "/sample_losses/confidence/6": "nan"
+    },
+    "loss_is_finite": false
+  },
+  "anomalies": [
+    {
+      "run_id": "inf",
+      "step": 8,
+      "affected_target": null,
+      "anomaly_type": "non_finite_loss",
+      "severity": "critical",
+      "observed_value": null,
+      "details": {
+        "metric_name": "loss",
+        "layer_name": null,
+        "expected_baseline": null,
+        "detection_threshold": null,
+        "explanation": "Detected NaN in loss.",
+        "non_finite_kinds": [
+          "nan"
+        ]
+      },
+      "non_finite_values": {
+        "/observed_value": "nan"
+      }
+    },
+    {
+      "run_id": "inf",
+      "step": 8,
+      "affected_target": "0",
+      "anomaly_type": "non_finite_activation",
+      "severity": "critical",
+      "observed_value": null,
+      "details": {
+        "metric_name": "activation",
+        "layer_name": "0",
+        "expected_baseline": null,
+        "detection_threshold": null,
+        "explanation": "Detected infinity (sign unavailable) in activation.",
+        "non_finite_kinds": [
+          "infinity"
+        ],
+        "activation_statistics": {
+          "activation_mean": 0.07444100102277898,
+          "activation_std": 0.17957637881021227,
+          "activation_minimum": 8.368491762666963e-06,
+          "activation_maximum": 1.0
+        }
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "inf",
+      "step": 8,
+      "affected_target": "1",
+      "anomaly_type": "non_finite_activation",
+      "severity": "critical",
+      "observed_value": null,
+      "details": {
+        "metric_name": "activation",
+        "layer_name": "1",
+        "expected_baseline": null,
+        "detection_threshold": null,
+        "explanation": "Detected infinity (sign unavailable) in activation.",
+        "non_finite_kinds": [
+          "infinity"
+        ],
+        "activation_statistics": {
+          "activation_mean": 0.03732916431363267,
+          "activation_std": 0.20819941447008203,
+          "activation_minimum": -0.5552854537963867,
+          "activation_maximum": 0.6181315183639526
+        }
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "inf",
+      "step": 8,
+      "affected_target": "2",
+      "anomaly_type": "non_finite_activation",
+      "severity": "critical",
+      "observed_value": null,
+      "details": {
+        "metric_name": "activation",
+        "layer_name": "2",
+        "expected_baseline": null,
+        "detection_threshold": null,
+        "explanation": "Detected infinity (sign unavailable) in activation.",
+        "non_finite_kinds": [
+          "infinity"
+        ],
+        "activation_statistics": {
+          "activation_mean": 0.09491575920259489,
+          "activation_std": 0.13469582310994016,
+          "activation_minimum": 0.0,
+          "activation_maximum": 0.6181315183639526
+        }
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "inf",
+      "step": 8,
+      "affected_target": "3",
+      "anomaly_type": "non_finite_activation",
+      "severity": "critical",
+      "observed_value": null,
+      "details": {
+        "metric_name": "activation",
+        "layer_name": "3",
+        "expected_baseline": null,
+        "detection_threshold": null,
+        "explanation": "Detected NaN in activation.",
+        "non_finite_kinds": [
+          "nan"
+        ],
+        "activation_statistics": {
+          "activation_mean": 0.030873988989047266,
+          "activation_std": 0.13427084962699926,
+          "activation_minimum": -0.38891932368278503,
+          "activation_maximum": 0.47111037373542786
+        }
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "inf",
+      "step": 8,
+      "affected_target": "4",
+      "anomaly_type": "non_finite_activation",
+      "severity": "critical",
+      "observed_value": null,
+      "details": {
+        "metric_name": "activation",
+        "layer_name": "4",
+        "expected_baseline": null,
+        "detection_threshold": null,
+        "explanation": "Detected NaN in activation.",
+        "non_finite_kinds": [
+          "nan"
+        ],
+        "activation_statistics": {
+          "activation_mean": 0.06914057580447015,
+          "activation_std": 0.09579254533466854,
+          "activation_minimum": 0.0,
+          "activation_maximum": 0.47111037373542786
+        }
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "inf",
+      "step": 8,
+      "affected_target": "5",
+      "anomaly_type": "non_finite_activation",
+      "severity": "critical",
+      "observed_value": null,
+      "details": {
+        "metric_name": "activation",
+        "layer_name": "5",
+        "expected_baseline": null,
+        "detection_threshold": null,
+        "explanation": "Detected NaN in activation.",
+        "non_finite_kinds": [
+          "nan"
+        ],
+        "activation_statistics": {
+          "activation_mean": -0.03221320125407406,
+          "activation_std": 0.12601761747098264,
+          "activation_minimum": -0.2862434387207031,
+          "activation_maximum": 0.31288638710975647
+        }
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "inf",
+      "step": 8,
+      "affected_target": null,
+      "anomaly_type": "non_finite_input",
+      "severity": "critical",
+      "observed_value": 2.0,
+      "details": {
+        "metric_name": "input_finiteness",
+        "expected_baseline": 0,
+        "detection_threshold": 0,
+        "anomaly_score": 1,
+        "potential_fault_category": "input_numerical_anomaly",
+        "explanation": "Input rows contained NaN or infinity.",
+        "sample_ids": [
+          48,
+          57
+        ]
+      },
+      "non_finite_values": {}
+    }
+  ],
+  "localization": {
+    "failure_found": true,
+    "first_failing_step": 8,
+    "last_healthy_step": 7,
+    "iterations": 3,
+    "replay_count": 5,
+    "replayed_steps": 4
+  },
+  "root_cause": {
+    "run_id": "inf",
+    "anomaly_type": "non_finite_loss",
+    "detected_step": 8,
+    "batch_id": 8,
+    "suspicious_sample_ids": [
+      48,
+      57
+    ],
+    "ranked_samples": [
+      {
+        "sample_id": 48,
+        "batch_index": 1,
+        "loss": null,
+        "gradient_norm": null,
+        "suspicion_score": 190.0,
+        "rank": 1,
+        "explanation": "Loss is non-finite (nan). Gradient norm is non-finite (nan). This row also matched the stopping detector evidence."
+      },
+      {
+        "sample_id": 57,
+        "batch_index": 6,
+        "loss": null,
+        "gradient_norm": null,
+        "suspicion_score": 190.0,
+        "rank": 2,
+        "explanation": "Loss is non-finite (nan). Gradient norm is non-finite (nan). This row also matched the stopping detector evidence."
+      },
+      {
+        "sample_id": 9,
+        "batch_index": 15,
+        "loss": 1.9498218297958374,
+        "gradient_norm": null,
+        "suspicion_score": 0.0,
+        "rank": 3,
+        "explanation": "The non-finite gradient may reflect a different row's failure in the shared graph."
+      },
+      {
+        "sample_id": 10,
+        "batch_index": 14,
+        "loss": 2.182866334915161,
+        "gradient_norm": null,
+        "suspicion_score": 0.0,
+        "rank": 4,
+        "explanation": "The non-finite gradient may reflect a different row's failure in the shared graph."
+      },
+      {
+        "sample_id": 13,
+        "batch_index": 7,
+        "loss": 2.1256096363067627,
+        "gradient_norm": null,
+        "suspicion_score": 0.0,
+        "rank": 5,
+        "explanation": "The non-finite gradient may reflect a different row's failure in the shared graph."
+      },
+      {
+        "sample_id": 15,
+        "batch_index": 13,
+        "loss": 2.0962955951690674,
+        "gradient_norm": null,
+        "suspicion_score": 0.0,
+        "rank": 6,
+        "explanation": "The non-finite gradient may reflect a different row's failure in the shared graph."
+      },
+      {
+        "sample_id": 16,
+        "batch_index": 5,
+        "loss": 2.038125514984131,
+        "gradient_norm": null,
+        "suspicion_score": 0.0,
+        "rank": 7,
+        "explanation": "The non-finite gradient may reflect a different row's failure in the shared graph."
+      },
+      {
+        "sample_id": 25,
+        "batch_index": 9,
+        "loss": 2.0810489654541016,
+        "gradient_norm": null,
+        "suspicion_score": 0.0,
+        "rank": 8,
+        "explanation": "The non-finite gradient may reflect a different row's failure in the shared graph."
+      },
+      {
+        "sample_id": 26,
+        "batch_index": 10,
+        "loss": 2.0328118801116943,
+        "gradient_norm": null,
+        "suspicion_score": 0.0,
+        "rank": 9,
+        "explanation": "The non-finite gradient may reflect a different row's failure in the shared graph."
+      },
+      {
+        "sample_id": 31,
+        "batch_index": 4,
+        "loss": 2.101408004760742,
+        "gradient_norm": null,
+        "suspicion_score": 0.0,
+        "rank": 10,
+        "explanation": "The non-finite gradient may reflect a different row's failure in the shared graph."
+      },
+      {
+        "sample_id": 32,
+        "batch_index": 12,
+        "loss": 2.126833438873291,
+        "gradient_norm": null,
+        "suspicion_score": 0.0,
+        "rank": 11,
+        "explanation": "The non-finite gradient may reflect a different row's failure in the shared graph."
+      },
+      {
+        "sample_id": 36,
+        "batch_index": 2,
+        "loss": 2.0295522212982178,
+        "gradient_norm": null,
+        "suspicion_score": 0.0,
+        "rank": 12,
+        "explanation": "The non-finite gradient may reflect a different row's failure in the shared graph."
+      },
+      {
+        "sample_id": 37,
+        "batch_index": 3,
+        "loss": 2.222355604171753,
+        "gradient_norm": null,
+        "suspicion_score": 0.0,
+        "rank": 13,
+        "explanation": "The non-finite gradient may reflect a different row's failure in the shared graph."
+      },
+      {
+        "sample_id": 43,
+        "batch_index": 8,
+        "loss": 2.1306793689727783,
+        "gradient_norm": null,
+        "suspicion_score": 0.0,
+        "rank": 14,
+        "explanation": "The non-finite gradient may reflect a different row's failure in the shared graph."
+      },
+      {
+        "sample_id": 46,
+        "batch_index": 0,
+        "loss": 2.023650646209717,
+        "gradient_norm": null,
+        "suspicion_score": 0.0,
+        "rank": 15,
+        "explanation": "The non-finite gradient may reflect a different row's failure in the shared graph."
+      },
+      {
+        "sample_id": 51,
+        "batch_index": 11,
+        "loss": 2.10249400138855,
+        "gradient_norm": null,
+        "suspicion_score": 0.0,
+        "rank": 16,
+        "explanation": "The non-finite gradient may reflect a different row's failure in the shared graph."
+      }
+    ],
+    "problematic_layers": [
+      {
+        "layer_name": "1",
+        "gradient_norm": null,
+        "has_nan": true,
+        "has_inf": false,
+        "exploding_gradient": false,
+        "vanishing_gradient": false,
+        "severity": "critical",
+        "sample_gradient_evidence": [
+          {
+            "sample_id": 48,
+            "batch_index": 1,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 57,
+            "batch_index": 6,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 9,
+            "batch_index": 15,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 10,
+            "batch_index": 14,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 13,
+            "batch_index": 7,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 15,
+            "batch_index": 13,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 16,
+            "batch_index": 5,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 25,
+            "batch_index": 9,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 26,
+            "batch_index": 10,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 31,
+            "batch_index": 4,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 32,
+            "batch_index": 12,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 36,
+            "batch_index": 2,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 37,
+            "batch_index": 3,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 43,
+            "batch_index": 8,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 46,
+            "batch_index": 0,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 51,
+            "batch_index": 11,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          }
+        ],
+        "evidence": [
+          "Batch or per-sample gradients contain non-finite values.",
+          "Per-sample evidence identifies the rows with abnormal gradient readings."
+        ]
+      },
+      {
+        "layer_name": "3",
+        "gradient_norm": null,
+        "has_nan": true,
+        "has_inf": false,
+        "exploding_gradient": false,
+        "vanishing_gradient": false,
+        "severity": "critical",
+        "sample_gradient_evidence": [
+          {
+            "sample_id": 48,
+            "batch_index": 1,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 57,
+            "batch_index": 6,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 9,
+            "batch_index": 15,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 10,
+            "batch_index": 14,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 13,
+            "batch_index": 7,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 15,
+            "batch_index": 13,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 16,
+            "batch_index": 5,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 25,
+            "batch_index": 9,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 26,
+            "batch_index": 10,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 31,
+            "batch_index": 4,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 32,
+            "batch_index": 12,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 36,
+            "batch_index": 2,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 37,
+            "batch_index": 3,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 43,
+            "batch_index": 8,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 46,
+            "batch_index": 0,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 51,
+            "batch_index": 11,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          }
+        ],
+        "evidence": [
+          "Batch or per-sample gradients contain non-finite values.",
+          "Per-sample evidence identifies the rows with abnormal gradient readings."
+        ]
+      },
+      {
+        "layer_name": "5",
+        "gradient_norm": null,
+        "has_nan": true,
+        "has_inf": false,
+        "exploding_gradient": false,
+        "vanishing_gradient": false,
+        "severity": "critical",
+        "sample_gradient_evidence": [
+          {
+            "sample_id": 48,
+            "batch_index": 1,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 57,
+            "batch_index": 6,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 9,
+            "batch_index": 15,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 10,
+            "batch_index": 14,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 13,
+            "batch_index": 7,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 15,
+            "batch_index": 13,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 16,
+            "batch_index": 5,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 25,
+            "batch_index": 9,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 26,
+            "batch_index": 10,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 31,
+            "batch_index": 4,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 32,
+            "batch_index": 12,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 36,
+            "batch_index": 2,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 37,
+            "batch_index": 3,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 43,
+            "batch_index": 8,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 46,
+            "batch_index": 0,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          },
+          {
+            "sample_id": 51,
+            "batch_index": 11,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          }
+        ],
+        "evidence": [
+          "Batch or per-sample gradients contain non-finite values.",
+          "Per-sample evidence identifies the rows with abnormal gradient readings."
+        ]
+      }
+    ],
+    "gradient_statistics": {
+      "batch_gradient_norm": null,
+      "sample_gradient_norms": null,
+      "sample_losses": {
+        "median": 2.098851799964905,
+        "mad": 0.04627692699432371
+      }
+    },
+    "severity": "critical",
+    "suspected_root_cause": "Sample 48 is the highest-ranked candidate for investigation.",
+    "supporting_evidence": [
+      "Sample 48 (batch row 1). Loss is non-finite (nan). Gradient norm is non-finite (nan). This row also matched the stopping detector evidence.",
+      "Sample 57 (batch row 6). Loss is non-finite (nan). Gradient norm is non-finite (nan). This row also matched the stopping detector evidence.",
+      "Layer 1. Batch or per-sample gradients contain non-finite values. Per-sample evidence identifies the rows with abnormal gradient readings.",
+      "Layer 3. Batch or per-sample gradients contain non-finite values. Per-sample evidence identifies the rows with abnormal gradient readings.",
+      "Layer 5. Batch or per-sample gradients contain non-finite values. Per-sample evidence identifies the rows with abnormal gradient readings.",
+      "Input rows contained NaN or infinity."
+    ],
+    "recommended_actions": [
+      "Inspect the ranked samples, their targets, and their preprocessing.",
+      "Inspect the listed layers and compare their gradients with healthy steps."
+    ],
+    "counterfactual_results": [
+      {
+        "removed_sample_id": 48,
+        "batch_index": 1,
+        "outcome": "persisted",
+        "baseline": {
+          "batch_size": 16,
+          "loss": null,
+          "gradient_norm": null,
+          "comparison_loss": null,
+          "comparison_gradient_norm": null,
+          "anomaly_types": [
+            "non_finite_loss",
+            "non_finite_activation",
+            "non_finite_input"
+          ],
+          "failure_types": [
+            "non_finite_loss",
+            "non_finite_activation",
+            "non_finite_input"
+          ]
+        },
+        "counterfactual": {
+          "batch_size": 15,
+          "loss": null,
+          "gradient_norm": null,
+          "comparison_loss": null,
+          "comparison_gradient_norm": null,
+          "anomaly_types": [
+            "non_finite_loss",
+            "non_finite_activation",
+            "non_finite_input"
+          ],
+          "failure_types": [
+            "non_finite_loss",
+            "non_finite_activation",
+            "non_finite_input"
+          ]
+        },
+        "explanation": "The reduced batch still triggered a stopping anomaly."
+      },
+      {
+        "removed_sample_id": 57,
+        "batch_index": 6,
+        "outcome": "persisted",
+        "baseline": {
+          "batch_size": 16,
+          "loss": null,
+          "gradient_norm": null,
+          "comparison_loss": null,
+          "comparison_gradient_norm": null,
+          "anomaly_types": [
+            "non_finite_loss",
+            "non_finite_activation",
+            "non_finite_input"
+          ],
+          "failure_types": [
+            "non_finite_loss",
+            "non_finite_activation",
+            "non_finite_input"
+          ]
+        },
+        "counterfactual": {
+          "batch_size": 15,
+          "loss": null,
+          "gradient_norm": null,
+          "comparison_loss": null,
+          "comparison_gradient_norm": null,
+          "anomaly_types": [
+            "non_finite_loss",
+            "non_finite_activation",
+            "non_finite_input"
+          ],
+          "failure_types": [
+            "non_finite_loss",
+            "non_finite_activation",
+            "non_finite_input"
+          ]
+        },
+        "explanation": "The reduced batch still triggered a stopping anomaly."
+      }
+    ],
+    "cause_category": "input_numerical_anomaly",
+    "non_finite_values": {
+      "/ranked_samples/0/loss": "nan",
+      "/ranked_samples/0/gradient_norm": "nan",
+      "/ranked_samples/1/loss": "nan",
+      "/ranked_samples/1/gradient_norm": "nan",
+      "/ranked_samples/2/gradient_norm": "nan",
+      "/ranked_samples/3/gradient_norm": "nan",
+      "/ranked_samples/4/gradient_norm": "nan",
+      "/ranked_samples/5/gradient_norm": "nan",
+      "/ranked_samples/6/gradient_norm": "nan",
+      "/ranked_samples/7/gradient_norm": "nan",
+      "/ranked_samples/8/gradient_norm": "nan",
+      "/ranked_samples/9/gradient_norm": "nan",
+      "/ranked_samples/10/gradient_norm": "nan",
+      "/ranked_samples/11/gradient_norm": "nan",
+      "/ranked_samples/12/gradient_norm": "nan",
+      "/ranked_samples/13/gradient_norm": "nan",
+      "/ranked_samples/14/gradient_norm": "nan",
+      "/ranked_samples/15/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/0/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/1/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/2/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/3/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/4/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/5/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/6/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/7/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/8/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/9/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/10/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/11/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/12/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/13/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/14/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/15/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/0/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/1/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/2/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/3/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/4/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/5/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/6/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/7/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/8/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/9/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/10/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/11/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/12/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/13/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/14/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/15/gradient_norm": "nan",
+      "/problematic_layers/2/sample_gradient_evidence/0/gradient_norm": "nan",
+      "/problematic_layers/2/sample_gradient_evidence/1/gradient_norm": "nan",
+      "/problematic_layers/2/sample_gradient_evidence/2/gradient_norm": "nan",
+      "/problematic_layers/2/sample_gradient_evidence/3/gradient_norm": "nan",
+      "/problematic_layers/2/sample_gradient_evidence/4/gradient_norm": "nan",
+      "/problematic_layers/2/sample_gradient_evidence/5/gradient_norm": "nan",
+      "/problematic_layers/2/sample_gradient_evidence/6/gradient_norm": "nan",
+      "/problematic_layers/2/sample_gradient_evidence/7/gradient_norm": "nan",
+      "/problematic_layers/2/sample_gradient_evidence/8/gradient_norm": "nan",
+      "/problematic_layers/2/sample_gradient_evidence/9/gradient_norm": "nan",
+      "/problematic_layers/2/sample_gradient_evidence/10/gradient_norm": "nan",
+      "/problematic_layers/2/sample_gradient_evidence/11/gradient_norm": "nan",
+      "/problematic_layers/2/sample_gradient_evidence/12/gradient_norm": "nan",
+      "/problematic_layers/2/sample_gradient_evidence/13/gradient_norm": "nan",
+      "/problematic_layers/2/sample_gradient_evidence/14/gradient_norm": "nan",
+      "/problematic_layers/2/sample_gradient_evidence/15/gradient_norm": "nan",
+      "/counterfactual_results/0/baseline/loss": "nan",
+      "/counterfactual_results/0/baseline/comparison_loss": "nan",
+      "/counterfactual_results/0/counterfactual/loss": "nan",
+      "/counterfactual_results/0/counterfactual/comparison_loss": "nan",
+      "/counterfactual_results/1/baseline/loss": "nan",
+      "/counterfactual_results/1/baseline/comparison_loss": "nan",
+      "/counterfactual_results/1/counterfactual/loss": "nan",
+      "/counterfactual_results/1/counterfactual/comparison_loss": "nan"
+    }
+  },
+  "localization_status": "verified",
+  "investigation": {
+    "estimated_failure_origin": 8,
+    "last_verified_healthy_step": 7,
+    "origin_definition": "First reproducible stopping anomaly. Causal origin can precede this step.",
+    "cause_evidence": "plausible",
+    "evidence_basis": [
+      "Checkpoint replay reproduced the first observable stopping anomaly.",
+      "The diagnostic report includes a candidate cause and observed evidence."
+    ],
+    "corrective_actions": [
+      "Inspect the ranked samples, their targets, and their preprocessing.",
+      "Inspect the listed layers and compare their gradients with healthy steps."
+    ]
+  },
+  "diagnosis_status": "completed",
+  "replay_performance": {
+    "requested_strategy": "binary",
+    "selected_strategy": "binary",
+    "selection_reason": "Strategy explicitly requested by caller.",
+    "estimated_binary_cost_ms": 61.0,
+    "estimated_sequential_cost_ms": 16.0,
+    "checkpoint_restorations": 6,
+    "replayed_steps": 12,
+    "localization_duration_ms": 195.6395999986853,
+    "cache_hits": 0,
+    "cache_misses": 6,
+    "cache_evictions": 0,
+    "anchored_verification_completed": true,
+    "verified": true,
+    "status": "verified",
+    "note": null,
+    "schema_version": 1
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "experiment": "blank",
+  "architecture": "MLP 784-128-64-10",
+  "dataset": "synthetic",
+  "injected_faults": [
+    {
+      "kind": "blank",
+      "step": 8,
+      "severity": 1.0,
+      "sample_ids": [
+        48,
+        57
+      ],
+      "batch_rows": [
+        1,
+        6
+      ],
+      "original_labels": null,
+      "modified_labels": null
+    }
+  ],
+  "scheduled_steps": [
+    8
+  ],
+  "last_completed_step": 7,
+  "run_seconds": 5.7452711000005365,
+  "seed": 42,
+  "event_total": 1,
+  "warning_total": 0,
+  "first_loss": 2.2989163398742676,
+  "last_loss": 2.1239843368530273,
+  "attempted_steps": 8,
+  "injected_steps": [
+    8
+  ],
+  "detected_step": 8,
+  "stopping_types": [
+    "blank_input"
+  ],
+  "detection": {
+    "tp": 1,
+    "fp": 0,
+    "tn": 7,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "warning_alerts": {
+    "tp": 0,
+    "fp": 0,
+    "tn": 7,
+    "fn": 1,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0
+  },
+  "critical_alerts": {
+    "tp": 1,
+    "fp": 0,
+    "tn": 7,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "all_alerts": {
+    "tp": 1,
+    "fp": 0,
+    "tn": 7,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "event_counts": {
+    "blank_input": 1
+  },
+  "matches": [
+    {
+      "injected_step": 8,
+      "detected_step": 8,
+      "latency_steps": 0
+    }
+  ],
+  "alert_steps": [
+    8
+  ],
+  "warning_steps": [],
+  "critical_steps": [
+    8
+  ],
+  "all_alert_steps": [
+    8
+  ],
+  "replay_status": "verified",
+  "failure_window": [
+    7,
+    8
+  ],
+  "failure_window_size": 1,
+  "fault_in_window": true,
+  "localization_error_steps": 0,
+  "diagnosis_seconds": 0.5996059000026435,
+  "sample_identification": {
+    "affected_sample_ids": [
+      48,
+      57
+    ],
+    "ranked_suspicious_ids": [
+      48,
+      57
+    ],
+    "identified_sample_ids": [
+      48,
+      57
+    ],
+    "precision": 1.0,
+    "recall": 1.0,
+    "top_k": 3,
+    "top_k_hit": true
+  },
+  "cause_category": "input_distribution",
+  "evidence": [
+    "Sample 48 (batch row 1). This row also matched the stopping detector evidence.",
+    "Sample 57 (batch row 6). This row also matched the stopping detector evidence.",
+    "Near-zero energy and variance distinguish these rows from typical inputs.",
+    "At least one sample removal reduced the stopping evidence in this replay."
+  ],
+  "counterfactual_outcomes": {
+    "48": "disappeared",
+    "57": "disappeared"
+  },
+  "status": "pass"
+}

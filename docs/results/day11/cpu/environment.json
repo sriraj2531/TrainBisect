@@ -1,0 +1,27 @@
+{
+  "recorded_at": "2026-12-15T15:43:05+00:00",
+  "platform": "Windows",
+  "machine": "AMD64",
+  "cpu": "Intel(R) Core(TM) Ultra 7 155U",
+  "logical_cpus": 14,
+  "torch_threads": 1,
+  "python": "3.13.7",
+  "versions": {
+    "torch": "2.15.0+cpu",
+    "torchvision": "0.29.2+cpu",
+    "numpy": "2.5.4",
+    "matplotlib": "3.11.2",
+    "psutil": "7.2.2"
+  },
+  "requested_device": "cpu",
+  "cuda_available": false,
+  "cuda_version": null,
+  "gpu": null,
+  "source": {
+    "revision": "1c36cb15b1349e6e3d2c67762b3a3207169d427e",
+    "method": "git",
+    "tracked_worktree_dirty": true,
+    "source_sha256": "c26832342458e7f878f069e89129e6de32cabeae21b4fc6f51ca2552aab9fa13"
+  },
+  "deterministic_algorithms": true
+}

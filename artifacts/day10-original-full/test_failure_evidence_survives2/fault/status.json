@@ -1,0 +1,26 @@
+{
+  "run_id": "fault",
+  "phase": "stopped",
+  "detector_mode": "v3",
+  "last_completed_step": 3,
+  "current_step": 4,
+  "current_epoch": 2,
+  "detected_step": 4,
+  "diagnosis_seconds": 0.0005552000002353452,
+  "localization_status": "unavailable",
+  "diagnosis_status": null,
+  "selected_checkpoint": null,
+  "investigation_stages": [
+    {
+      "stage": "anomaly_detected",
+      "step": 4
+    },
+    {
+      "stage": "investigation_finished",
+      "step": 4
+    }
+  ],
+  "checkpoints": [
+    "checkpoints/checkpoint_000002.pt"
+  ]
+}

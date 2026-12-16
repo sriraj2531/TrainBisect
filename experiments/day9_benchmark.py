@@ -483,7 +483,7 @@ def run_case(case, config, plan, reference, directory):
     if candidate == "inconclusive":
         candidate = None
     # The report presents an observed LR change as an explicit lead.
-    if diagnostic.get("preceding_anomalies"):
+    if diagnostic.get("preceding_anomalies") and "investigation_budget" not in diagnostic:
         candidate = "learning_rate_evidence"
     truth = training.adapter.faults.ground_truth(attempted)
     faulty_ids = sorted({sample_id for event in truth for sample_id in event.sample_ids})
@@ -513,6 +513,10 @@ def run_case(case, config, plan, reference, directory):
         "distinct_checkpoints": len(set(checkpoints.restored)), "checkpoint_storage_bytes": checkpoints.storage_bytes,
         "investigation_seconds": session.diagnosis_seconds, "diagnosis_status": diagnostic.get("diagnosis_status"),
         "candidate_cause": candidate, "causal_step": diagnostic.get("likely_causal_step"),
+        "ranked_causes": [item["category"] for item in root.get("ranked_causes", [])],
+        "counterfactual_attempts": diagnostic.get("investigation_budget", {}).get("counterfactual_attempts", 0),
+        "counterfactual_outcomes": [trial["outcome"] for trial in root.get("counterfactual_results", [])],
+        "gradient_attribution": root.get("gradient_statistics", {}).get("gradient_method"),
         "cause_support": investigation.get("cause_evidence"),
         "cause_evidence": investigation.get("evidence_basis", []) + root.get("supporting_evidence", []),
         "faulty_ids": faulty_ids, "affected_layers": affected_layers,

@@ -358,6 +358,7 @@ class ReplayEngine:
         self.checkpoint_manager = checkpoint_manager
         self.context_factory = context_factory
         self.failure_policy = failure_policy
+        self.max_replayed_steps = max_replayed_steps
         self._remaining_steps = max_replayed_steps
         self._checkpoint_selected = checkpoint_selected
 

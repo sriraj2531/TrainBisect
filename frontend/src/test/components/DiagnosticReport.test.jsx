@@ -115,6 +115,34 @@ describe('DiagnosticReport', () => {
     expect(screen.getAllByText('Unavailable')).toHaveLength(2)
   })
 
+  it('shows replay evidence, investigation limits, and safe export links', async () => {
+    const user = userEvent.setup()
+    renderReport({
+      runId: 'fault run',
+      report: {
+        replay_fidelity: { status: 'matched', basis: 'Recorded observations matched.' },
+        replay_performance: { selected_strategy: 'sequential', replayed_steps: 75 },
+        investigation_budget: { max_replayed_steps: 100, max_seconds: 3 },
+        missing_evidence: ['No matched control'],
+        root_cause: { ranked_causes: [{
+          rank: 1, category: 'data_corruption', status: 'suspected',
+          supporting_evidence: ['The suspect is localized to one batch.'],
+          conflicting_evidence: ['Nearby batches also produced warnings.'],
+        }] },
+      },
+    })
+    expect(screen.getByText('Recorded observations matched.')).toBeVisible()
+    expect(screen.getByText('No matched control')).toBeVisible()
+    expect(screen.getByText('Replay Step Limit').parentElement).toHaveTextContent('100')
+    await user.click(screen.getByText('1. Data Corruption (Suspected)'))
+    expect(screen.getByText('Nearby batches also produced warnings.')).toBeVisible()
+    for (const [format, label] of [['html', 'HTML'], ['markdown', 'Markdown']]) {
+      expect(screen.getByRole('link', { name: `Export ${label}` })).toHaveAttribute(
+        'href', `/api/runs/fault%20run/report/export?format=${format}`,
+      )
+    }
+  })
+
   it('renders the report heading', () => {
     renderReport()
 

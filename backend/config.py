@@ -1,9 +1,12 @@
 """Configuration for the TrainBisect backend."""
 
 import os
+import sys
 
 
 API_VERSION = "0.1.0"
+MAX_PAGE_SIZE = 5000
+MAX_PAGE_OFFSET = sys.maxsize - MAX_PAGE_SIZE
 
 ALLOWED_ORIGINS = [
     origin.strip()

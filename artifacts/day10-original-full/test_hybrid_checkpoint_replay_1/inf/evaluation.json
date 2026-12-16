@@ -1,0 +1,141 @@
+{
+  "experiment": "inf",
+  "architecture": "MLP 784-128-64-10",
+  "dataset": "synthetic",
+  "injected_faults": [
+    {
+      "kind": "inf",
+      "step": 8,
+      "severity": 1.0,
+      "sample_ids": [
+        48,
+        57
+      ],
+      "batch_rows": [
+        1,
+        6
+      ],
+      "original_labels": null,
+      "modified_labels": null
+    }
+  ],
+  "scheduled_steps": [
+    8
+  ],
+  "last_completed_step": 7,
+  "run_seconds": 0.41626999999789405,
+  "seed": 42,
+  "event_total": 8,
+  "warning_total": 0,
+  "first_loss": 2.2989163398742676,
+  "last_loss": null,
+  "attempted_steps": 8,
+  "injected_steps": [
+    8
+  ],
+  "detected_step": 8,
+  "stopping_types": [
+    "non_finite_activation",
+    "non_finite_input",
+    "non_finite_loss"
+  ],
+  "detection": {
+    "tp": 1,
+    "fp": 0,
+    "tn": 7,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "warning_alerts": {
+    "tp": 0,
+    "fp": 0,
+    "tn": 7,
+    "fn": 1,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0
+  },
+  "critical_alerts": {
+    "tp": 1,
+    "fp": 0,
+    "tn": 7,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "all_alerts": {
+    "tp": 1,
+    "fp": 0,
+    "tn": 7,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "event_counts": {
+    "non_finite_activation": 6,
+    "non_finite_input": 1,
+    "non_finite_loss": 1
+  },
+  "matches": [
+    {
+      "injected_step": 8,
+      "detected_step": 8,
+      "latency_steps": 0
+    }
+  ],
+  "alert_steps": [
+    8
+  ],
+  "warning_steps": [],
+  "critical_steps": [
+    8
+  ],
+  "all_alert_steps": [
+    8
+  ],
+  "replay_status": "verified",
+  "failure_window": [
+    7,
+    8
+  ],
+  "failure_window_size": 1,
+  "fault_in_window": true,
+  "localization_error_steps": 0,
+  "diagnosis_seconds": 0.29130459999942104,
+  "sample_identification": {
+    "affected_sample_ids": [
+      48,
+      57
+    ],
+    "ranked_suspicious_ids": [
+      48,
+      57
+    ],
+    "identified_sample_ids": [
+      48,
+      57
+    ],
+    "precision": 1.0,
+    "recall": 1.0,
+    "top_k": 3,
+    "top_k_hit": true
+  },
+  "cause_category": "input_numerical_anomaly",
+  "evidence": [
+    "Sample 48 (batch row 1). Loss is non-finite (nan). Gradient norm is non-finite (nan). This row also matched the stopping detector evidence.",
+    "Sample 57 (batch row 6). Loss is non-finite (nan). Gradient norm is non-finite (nan). This row also matched the stopping detector evidence.",
+    "Layer 1. Batch or per-sample gradients contain non-finite values. Per-sample evidence identifies the rows with abnormal gradient readings.",
+    "Layer 3. Batch or per-sample gradients contain non-finite values. Per-sample evidence identifies the rows with abnormal gradient readings.",
+    "Layer 5. Batch or per-sample gradients contain non-finite values. Per-sample evidence identifies the rows with abnormal gradient readings.",
+    "Input rows contained NaN or infinity."
+  ],
+  "counterfactual_outcomes": {
+    "48": "persisted",
+    "57": "persisted"
+  },
+  "status": "pass"
+}

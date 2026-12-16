@@ -1,0 +1,26 @@
+{
+  "recorded_at": "2026-12-12T06:40:20+00:00",
+  "platform": "Windows",
+  "machine": "AMD64",
+  "cpu": "AMD Ryzen 7 170 with Radeon Graphics",
+  "logical_cpus": 16,
+  "torch_threads": 1,
+  "python": "3.13.14",
+  "versions": {
+    "torch": "2.15.0",
+    "torchvision": "0.29.2",
+    "numpy": "2.5.5",
+    "matplotlib": "3.11.2",
+    "psutil": "7.2.2"
+  },
+  "requested_device": "cpu",
+  "cuda_available": false,
+  "cuda_version": null,
+  "gpu": null,
+  "source": {
+    "revision": "8ddd14bfa32f1fb285e67c35874d74774ab92348",
+    "method": "git",
+    "tracked_worktree_dirty": false
+  },
+  "deterministic_algorithms": true
+}

@@ -1,7 +1,8 @@
 import axios from 'axios'
 
+const baseURL = import.meta.env.VITE_API_BASE_URL || ''
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || '',
+  baseURL,
   timeout: 30000,
 
   headers: {
@@ -11,6 +12,10 @@ const api = axios.create({
 
 const runPath = (runId) =>
   `/api/runs/${encodeURIComponent(runId)}`
+
+export function getReportExportUrl(runId, format) {
+  return `${baseURL.replace(/\/+$/, '')}${runPath(runId)}/report/export?format=${encodeURIComponent(format)}`
+}
 
 export const trainBisectApi = {
   async getHealth() {
@@ -23,13 +28,20 @@ export const trainBisectApi = {
     return response.data
   },
 
-  async getRuns() {
-    const response = await api.get('/api/runs')
+  async getRuns(params) {
+    const response = params ? await api.get('/api/runs', { params }) : await api.get('/api/runs')
     return response.data
   },
 
   async getRun(runId) {
     const response = await api.get(runPath(runId))
+    return response.data
+  },
+
+  async compareRuns(runId, otherRunId) {
+    const response = await api.get(`${runPath(runId)}/compare`, {
+      params: { other_run_id: otherRunId },
+    })
     return response.data
   },
 

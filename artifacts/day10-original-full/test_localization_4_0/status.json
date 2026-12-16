@@ -1,0 +1,47 @@
+{
+  "run_id": "fault-demo",
+  "phase": "stopped",
+  "detector_mode": "v1",
+  "last_completed_step": 3,
+  "current_step": 4,
+  "current_epoch": 1,
+  "detected_step": 4,
+  "diagnosis_seconds": 0.07021659999736585,
+  "localization_status": "verified",
+  "diagnosis_status": "completed",
+  "selected_checkpoint": "checkpoint_000003.pt",
+  "investigation_stages": [
+    {
+      "stage": "anomaly_detected",
+      "step": 4
+    },
+    {
+      "stage": "checkpoint_selected",
+      "step": 4
+    },
+    {
+      "stage": "replay_started",
+      "step": 4
+    },
+    {
+      "stage": "localizing",
+      "step": 4
+    },
+    {
+      "stage": "verifying_replay",
+      "step": 4
+    },
+    {
+      "stage": "root_cause",
+      "step": 4
+    },
+    {
+      "stage": "investigation_finished",
+      "step": 4
+    }
+  ],
+  "checkpoints": [
+    "cp/checkpoint_000000.pt",
+    "cp/checkpoint_000003.pt"
+  ]
+}

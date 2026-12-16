@@ -1,0 +1,19 @@
+{
+  "source_sha256": "c26832342458e7f878f069e89129e6de32cabeae21b4fc6f51ca2552aab9fa13",
+  "sha256": {
+    "benchmark_config.json": "87efa0812cce81ef345f0da2e499fb3ce7955caf347bf49210e29c24ebe1194a",
+    "cuda_verification.json": "a9dc162e15592c3280c7edab247942fc3ad298e812a08b7d3b0a8a0998122cf9",
+    "diagnosis-summary.json": "bf20b6f1d1668f44f15207a31ae8cebe7ade4712c071be94592ff2877b871b00",
+    "environment.json": "bd75726848f4217decb1871a6f3f36e14bd1ae1cb6122359ba8a298f212c55cf",
+    "execution_log.json": "9d2ee58a6389cda92c044b45e67075708226b16c704cbe3b181189d48b455a91",
+    "experiment_manifest.json": "fa078b0ec4189c63aa869c21fdb4b807775e8479d4d38309016288687a1bd4a8",
+    "raw_results/performance_raw.jsonl.gz": "d7a3c5bf1b211a48be42f9f13e34e17d7c1fb6b77ec0e1d0b821464ad8d67485",
+    "raw_results/raw_results.jsonl.gz": "225d7813f72db5f3f74e3ff4c615a35dd24ff990ad78278f6dd860fc9072f917",
+    "raw_results/replay_raw.jsonl.gz": "9aaf4fc29fd6daf9b9e52227ad2cbeb8d63fc8d1f0f13dc333971605e15c81e1"
+  },
+  "journal_sha256": {
+    "raw_results.jsonl": "af0d3a78b170e7ac1c114ec636c41f98d6435b4e5cec6566eba6c474236a96f4",
+    "performance_raw.jsonl": "3e21c7078c93eff145cccd7eb0f08473f2d356a6bb3e9e0c983ae8a74da8e1d5",
+    "replay_raw.jsonl": "2a08789280a4bb15a6b58e31f235f4fc9bdda80db26de3aa825bc1518dd0b1f4"
+  }
+}

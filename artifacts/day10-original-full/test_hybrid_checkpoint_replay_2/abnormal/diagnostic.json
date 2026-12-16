@@ -1,0 +1,765 @@
+{
+  "run_id": "abnormal",
+  "detected_step": 8,
+  "metrics": {
+    "run_id": "abnormal",
+    "step": 8,
+    "epoch": 2,
+    "loss": 3.3456802368164062,
+    "parameters": {
+      "1.weight": {
+        "weight_norm": 6.642798297813668,
+        "gradient_norm": 10.209806662748118,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "1.bias": {
+        "weight_norm": 0.2379848608361665,
+        "gradient_norm": 0.060864532786519196,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "3.weight": {
+        "weight_norm": 4.622417832606156,
+        "gradient_norm": 14.897295853530371,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "3.bias": {
+        "weight_norm": 0.37618716903165483,
+        "gradient_norm": 0.13743676440153013,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "5.weight": {
+        "weight_norm": 1.8601232725399168,
+        "gradient_norm": 11.543750666185476,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "5.bias": {
+        "weight_norm": 0.22992104071300667,
+        "gradient_norm": 0.25683038997658847,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      }
+    },
+    "activations": {
+      "0": {
+        "mean": 1.199434184786509,
+        "std": 2.982235180349737,
+        "minimum": 1.5316009012167342e-05,
+        "maximum": 10.0,
+        "has_nan": false,
+        "has_inf": false
+      },
+      "1": {
+        "mean": 0.7844977807369562,
+        "std": 7.187622614551986,
+        "minimum": -40.2789306640625,
+        "maximum": 36.11430358886719,
+        "has_nan": false,
+        "has_inf": false
+      },
+      "2": {
+        "mean": 1.5622777145759978,
+        "std": 5.629110728585361,
+        "minimum": 0.0,
+        "maximum": 36.11430358886719,
+        "has_nan": false,
+        "has_inf": false
+      },
+      "3": {
+        "mean": 0.5394023530399189,
+        "std": 3.7943488652178528,
+        "minimum": -19.451812744140625,
+        "maximum": 27.727048873901367,
+        "has_nan": false,
+        "has_inf": false
+      },
+      "4": {
+        "mean": 0.869325981820226,
+        "std": 3.2511953115105996,
+        "minimum": 0.0,
+        "maximum": 27.727048873901367,
+        "has_nan": false,
+        "has_inf": false
+      },
+      "5": {
+        "mean": -0.020295789826195655,
+        "std": 1.9113050800801432,
+        "minimum": -11.24104118347168,
+        "maximum": 9.658464431762695,
+        "has_nan": false,
+        "has_inf": false
+      }
+    },
+    "batch_id": 8,
+    "sample_ids": [
+      46,
+      48,
+      36,
+      37,
+      31,
+      16,
+      57,
+      13,
+      43,
+      25,
+      26,
+      51,
+      32,
+      15,
+      10,
+      9
+    ],
+    "input_rows": [
+      {
+        "mean": 0.07439213246107101,
+        "variance": 0.03222561255097389,
+        "minimum": 1.6536712792003527e-05,
+        "maximum": 1.0,
+        "rms": 0.19431880116462708
+      },
+      {
+        "mean": 9.074919700622559,
+        "variance": 0.03220881149172783,
+        "minimum": 9.00001335144043,
+        "maximum": 10.0,
+        "rms": 9.07669448852539
+      },
+      {
+        "mean": 0.0728604719042778,
+        "variance": 0.03238728269934654,
+        "minimum": 4.2977331759175286e-05,
+        "maximum": 1.0,
+        "rms": 0.19415441155433655
+      },
+      {
+        "mean": 0.07416129112243652,
+        "variance": 0.0322723314166069,
+        "minimum": 7.182597619248554e-05,
+        "maximum": 1.0,
+        "rms": 0.19435079395771027
+      },
+      {
+        "mean": 0.07562944293022156,
+        "variance": 0.03216401860117912,
+        "minimum": 0.00023231505474541336,
+        "maximum": 1.0,
+        "rms": 0.19463768601417542
+      },
+      {
+        "mean": 0.07422815263271332,
+        "variance": 0.03223593160510063,
+        "minimum": 0.0001387214579153806,
+        "maximum": 1.0,
+        "rms": 0.1942826509475708
+      },
+      {
+        "mean": 9.075822830200195,
+        "variance": 0.032151542603969574,
+        "minimum": 9.000008583068848,
+        "maximum": 10.0,
+        "rms": 9.077593803405762
+      },
+      {
+        "mean": 0.0731687843799591,
+        "variance": 0.03232511505484581,
+        "minimum": 9.13429248612374e-05,
+        "maximum": 1.0,
+        "rms": 0.19411024451255798
+      },
+      {
+        "mean": 0.07387438416481018,
+        "variance": 0.03230604901909828,
+        "minimum": 4.387378430692479e-05,
+        "maximum": 1.0,
+        "rms": 0.19432826340198517
+      },
+      {
+        "mean": 0.07373851537704468,
+        "variance": 0.03227396309375763,
+        "minimum": 1.5316009012167342e-05,
+        "maximum": 1.0,
+        "rms": 0.19419406354427338
+      },
+      {
+        "mean": 0.07536382973194122,
+        "variance": 0.032165128737688065,
+        "minimum": 8.536815585102886e-05,
+        "maximum": 1.0,
+        "rms": 0.19453749060630798
+      },
+      {
+        "mean": 0.0754915177822113,
+        "variance": 0.03218303993344307,
+        "minimum": 0.00015395163791254163,
+        "maximum": 1.0,
+        "rms": 0.19463300704956055
+      },
+      {
+        "mean": 0.07554060965776443,
+        "variance": 0.03215211257338524,
+        "minimum": 4.297256236895919e-05,
+        "maximum": 1.0,
+        "rms": 0.1945725977420807
+      },
+      {
+        "mean": 0.073350690305233,
+        "variance": 0.0323149636387825,
+        "minimum": 6.141185440355912e-05,
+        "maximum": 1.0,
+        "rms": 0.19415274262428284
+      },
+      {
+        "mean": 0.07461331784725189,
+        "variance": 0.03221756964921951,
+        "minimum": 0.00019904613145627081,
+        "maximum": 1.0,
+        "rms": 0.194382905960083
+      },
+      {
+        "mean": 0.07379104197025299,
+        "variance": 0.03229065239429474,
+        "minimum": 0.0005432891775853932,
+        "maximum": 1.0,
+        "rms": 0.1942569613456726
+      }
+    ],
+    "sample_losses": {
+      "values": [
+        2.023650646209717,
+        11.973340034484863,
+        2.0295522212982178,
+        2.222355604171753,
+        2.101408004760742,
+        2.038125514984131,
+        12.31399154663086,
+        2.1256096363067627,
+        2.1306793689727783,
+        2.0810489654541016,
+        2.0328118801116943,
+        2.10249400138855,
+        2.126833438873291,
+        2.0962955951690674,
+        2.182866334915161,
+        1.9498218297958374
+      ],
+      "maximum": 12.31399154663086,
+      "median": 2.101951003074646,
+      "variance": 11.065448801638372,
+      "upper_quantiles": {
+        "p90": 7.097847819328308,
+        "p95": 12.058502912521362
+      },
+      "high_loss_count": 2,
+      "high_loss_fraction": 0.125,
+      "suspicious_sample_ids": [
+        48,
+        57
+      ],
+      "disagreements": [
+        false,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false
+      ],
+      "confidence": [
+        0.13217207789421082,
+        0.9875281453132629,
+        0.13139434158802032,
+        0.11519705504179001,
+        0.12741239368915558,
+        0.13027268648147583,
+        0.9866112470626831,
+        0.11936018615961075,
+        0.11875659972429276,
+        0.12479924410581589,
+        0.13096672296524048,
+        0.12645584344863892,
+        0.11921420693397522,
+        0.12291088700294495,
+        0.11598584800958633,
+        0.14229942858219147
+      ]
+    },
+    "learning_rates": [
+      0.001
+    ],
+    "non_finite_values": {},
+    "loss_is_finite": true
+  },
+  "anomalies": [
+    {
+      "run_id": "abnormal",
+      "step": 8,
+      "affected_target": null,
+      "anomaly_type": "input_range_violation",
+      "severity": "critical",
+      "observed_value": 9.0,
+      "details": {
+        "metric_name": "input_range_excess",
+        "expected_baseline": 0,
+        "detection_threshold": 1e-05,
+        "anomaly_score": 899999.9999999999,
+        "potential_fault_category": "input_distribution",
+        "explanation": "Input samples exceeded the configured preprocessed range.",
+        "sample_ids": [
+          48,
+          57
+        ],
+        "allowed_range": [
+          0,
+          1
+        ]
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 8,
+      "affected_target": null,
+      "anomaly_type": "sample_loss_outlier",
+      "severity": "warning",
+      "observed_value": 12.31399154663086,
+      "details": {
+        "metric_name": "sample_loss",
+        "expected_baseline": 2.101951003074646,
+        "detection_threshold": 5.254877507686615,
+        "anomaly_score": 2.0131524528434204,
+        "potential_fault_category": "sample_outlier",
+        "explanation": "A small set of samples had unusually high losses within the batch.",
+        "sample_ids": [
+          48,
+          57
+        ],
+        "prior_loss_ema": 2.1888033267838285,
+        "confident_disagreements": 2,
+        "high_loss_fraction": 0.125
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 8,
+      "affected_target": null,
+      "anomaly_type": "adaptive_loss_spike",
+      "severity": "warning",
+      "observed_value": 3.3456802368164062,
+      "details": {
+        "metric_name": "loss",
+        "expected_baseline": 2.257798910140991,
+        "detection_threshold": 3.341542387008667,
+        "anomaly_score": 4.01527243262289,
+        "potential_fault_category": "training_dynamics",
+        "explanation": "Current value exceeded its rolling reference or reinforced an upward trend.",
+        "short_ema": 2.1888033267838285,
+        "long_ema": 2.2502303082594235,
+        "relative_ema_trend": -0.027298086444809022,
+        "method": "robust",
+        "layer_gradient_norms": null
+      },
+      "non_finite_values": {}
+    },
+    {
+      "run_id": "abnormal",
+      "step": 8,
+      "affected_target": null,
+      "anomaly_type": "adaptive_gradient_shift",
+      "severity": "warning",
+      "observed_value": 21.43633155383968,
+      "details": {
+        "metric_name": "global_gradient_norm",
+        "expected_baseline": 0.4503073112873119,
+        "detection_threshold": 0.7286548518639345,
+        "anomaly_score": 301.58016412256245,
+        "potential_fault_category": "training_dynamics",
+        "explanation": "Current value exceeded its rolling reference or reinforced an upward trend.",
+        "short_ema": 0.4752599387816694,
+        "long_ema": 0.43216687469882176,
+        "relative_ema_trend": 0.09971394525061483,
+        "method": "robust",
+        "layer_gradient_norms": {
+          "3.weight": 14.897295853530371,
+          "5.weight": 11.543750666185476,
+          "1.weight": 10.209806662748118,
+          "5.bias": 0.25683038997658847,
+          "3.bias": 0.13743676440153013
+        }
+      },
+      "non_finite_values": {}
+    }
+  ],
+  "localization": {
+    "failure_found": true,
+    "first_failing_step": 8,
+    "last_healthy_step": 7,
+    "iterations": 3,
+    "replay_count": 5,
+    "replayed_steps": 4
+  },
+  "root_cause": {
+    "run_id": "abnormal",
+    "anomaly_type": "input_range_violation",
+    "detected_step": 8,
+    "batch_id": 8,
+    "suspicious_sample_ids": [
+      48,
+      57
+    ],
+    "ranked_samples": [
+      {
+        "sample_id": 48,
+        "batch_index": 1,
+        "loss": 11.973340034484863,
+        "gradient_norm": 186.61136198304231,
+        "suspicion_score": 60.0,
+        "rank": 1,
+        "explanation": "Loss is high relative to the batch. Gradient norm is high relative to the batch. This row also matched the stopping detector evidence."
+      },
+      {
+        "sample_id": 57,
+        "batch_index": 6,
+        "loss": 12.31399154663086,
+        "gradient_norm": 200.07107233309395,
+        "suspicion_score": 60.0,
+        "rank": 2,
+        "explanation": "Loss is high relative to the batch. Gradient norm is high relative to the batch. This row also matched the stopping detector evidence."
+      },
+      {
+        "sample_id": 9,
+        "batch_index": 15,
+        "loss": 1.9498218297958374,
+        "gradient_norm": 1.8773158631824962,
+        "suspicion_score": 0.0,
+        "rank": 3,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 10,
+        "batch_index": 14,
+        "loss": 2.182866334915161,
+        "gradient_norm": 1.6394932128929653,
+        "suspicion_score": 0.0,
+        "rank": 4,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 13,
+        "batch_index": 7,
+        "loss": 2.1256096363067627,
+        "gradient_norm": 1.6211772156669935,
+        "suspicion_score": 0.0,
+        "rank": 5,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 15,
+        "batch_index": 13,
+        "loss": 2.0962955951690674,
+        "gradient_norm": 1.7860739064361917,
+        "suspicion_score": 0.0,
+        "rank": 6,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 16,
+        "batch_index": 5,
+        "loss": 2.038125514984131,
+        "gradient_norm": 1.9206673616001704,
+        "suspicion_score": 0.0,
+        "rank": 7,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 25,
+        "batch_index": 9,
+        "loss": 2.0810489654541016,
+        "gradient_norm": 1.8104364686037429,
+        "suspicion_score": 0.0,
+        "rank": 8,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 26,
+        "batch_index": 10,
+        "loss": 2.0328118801116943,
+        "gradient_norm": 1.8821252428534134,
+        "suspicion_score": 0.0,
+        "rank": 9,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 31,
+        "batch_index": 4,
+        "loss": 2.101408004760742,
+        "gradient_norm": 1.973071984318593,
+        "suspicion_score": 0.0,
+        "rank": 10,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 32,
+        "batch_index": 12,
+        "loss": 2.126833438873291,
+        "gradient_norm": 1.8854999600972953,
+        "suspicion_score": 0.0,
+        "rank": 11,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 36,
+        "batch_index": 2,
+        "loss": 2.0295522212982178,
+        "gradient_norm": 1.909412816235379,
+        "suspicion_score": 0.0,
+        "rank": 12,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 37,
+        "batch_index": 3,
+        "loss": 2.222355604171753,
+        "gradient_norm": 1.7078278733102479,
+        "suspicion_score": 0.0,
+        "rank": 13,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 43,
+        "batch_index": 8,
+        "loss": 2.1306793689727783,
+        "gradient_norm": 1.6499680901676719,
+        "suspicion_score": 0.0,
+        "rank": 14,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 46,
+        "batch_index": 0,
+        "loss": 2.023650646209717,
+        "gradient_norm": 1.9101566630356508,
+        "suspicion_score": 0.0,
+        "rank": 15,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 51,
+        "batch_index": 11,
+        "loss": 2.10249400138855,
+        "gradient_norm": 1.9741104164637815,
+        "suspicion_score": 0.0,
+        "rank": 16,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      }
+    ],
+    "problematic_layers": [
+      {
+        "layer_name": "1",
+        "gradient_norm": 10.209988079427282,
+        "has_nan": false,
+        "has_inf": false,
+        "exploding_gradient": false,
+        "vanishing_gradient": false,
+        "severity": "warning",
+        "sample_gradient_evidence": [],
+        "evidence": [
+          "1.weight contributed to the elevated global gradient norm."
+        ]
+      },
+      {
+        "layer_name": "3",
+        "gradient_norm": 14.897929809601814,
+        "has_nan": false,
+        "has_inf": false,
+        "exploding_gradient": false,
+        "vanishing_gradient": false,
+        "severity": "warning",
+        "sample_gradient_evidence": [],
+        "evidence": [
+          "3.weight contributed to the elevated global gradient norm.",
+          "3.bias contributed to the elevated global gradient norm."
+        ]
+      },
+      {
+        "layer_name": "5",
+        "gradient_norm": 11.546607349878714,
+        "has_nan": false,
+        "has_inf": false,
+        "exploding_gradient": false,
+        "vanishing_gradient": false,
+        "severity": "warning",
+        "sample_gradient_evidence": [],
+        "evidence": [
+          "5.weight contributed to the elevated global gradient norm.",
+          "5.bias contributed to the elevated global gradient norm."
+        ]
+      }
+    ],
+    "gradient_statistics": {
+      "batch_gradient_norm": 21.43633155383968,
+      "sample_gradient_norms": {
+        "median": 1.8838126014753542,
+        "mad": 0.0897785989158329
+      },
+      "sample_losses": {
+        "median": 2.101951003074646,
+        "mad": 0.06648230552673343
+      }
+    },
+    "severity": "critical",
+    "suspected_root_cause": "Sample 48 is the highest-ranked candidate for investigation.",
+    "supporting_evidence": [
+      "Sample 48 (batch row 1). Loss is high relative to the batch. Gradient norm is high relative to the batch. This row also matched the stopping detector evidence.",
+      "Sample 57 (batch row 6). Loss is high relative to the batch. Gradient norm is high relative to the batch. This row also matched the stopping detector evidence.",
+      "Layer 1. 1.weight contributed to the elevated global gradient norm.",
+      "Layer 3. 3.weight contributed to the elevated global gradient norm. 3.bias contributed to the elevated global gradient norm.",
+      "Layer 5. 5.weight contributed to the elevated global gradient norm. 5.bias contributed to the elevated global gradient norm.",
+      "High loss can reflect a difficult sample, a target mismatch, or an input quality problem.",
+      "Input samples exceeded the configured preprocessed range."
+    ],
+    "recommended_actions": [
+      "Inspect the ranked samples, their targets, and their preprocessing.",
+      "Compare the flagged inputs with clean examples after the same preprocessing.",
+      "Inspect the listed layers and compare their gradients with healthy steps."
+    ],
+    "counterfactual_results": [
+      {
+        "removed_sample_id": 48,
+        "batch_index": 1,
+        "outcome": "persisted",
+        "baseline": {
+          "batch_size": 16,
+          "loss": 3.3456802368164062,
+          "gradient_norm": 21.43633155383968,
+          "comparison_loss": 3.3456802368164062,
+          "comparison_gradient_norm": 21.43633155383968,
+          "anomaly_types": [
+            "input_range_violation",
+            "sample_loss_outlier",
+            "adaptive_loss_spike",
+            "adaptive_gradient_shift"
+          ],
+          "failure_types": [
+            "input_range_violation"
+          ]
+        },
+        "counterfactual": {
+          "batch_size": 15,
+          "loss": 2.770503044128418,
+          "gradient_norm": 13.313718404163147,
+          "comparison_loss": 2.770503044128418,
+          "comparison_gradient_norm": 13.313718404163147,
+          "anomaly_types": [
+            "input_range_violation",
+            "sample_loss_outlier",
+            "adaptive_gradient_shift"
+          ],
+          "failure_types": [
+            "input_range_violation"
+          ]
+        },
+        "explanation": "The reduced batch still triggered a stopping anomaly."
+      },
+      {
+        "removed_sample_id": 57,
+        "batch_index": 6,
+        "outcome": "persisted",
+        "baseline": {
+          "batch_size": 16,
+          "loss": 3.3456802368164062,
+          "gradient_norm": 21.43633155383968,
+          "comparison_loss": 3.3456802368164062,
+          "comparison_gradient_norm": 21.43633155383968,
+          "anomaly_types": [
+            "input_range_violation",
+            "sample_loss_outlier",
+            "adaptive_loss_spike",
+            "adaptive_gradient_shift"
+          ],
+          "failure_types": [
+            "input_range_violation"
+          ]
+        },
+        "counterfactual": {
+          "batch_size": 15,
+          "loss": 2.7477927207946777,
+          "gradient_norm": 12.40350554138014,
+          "comparison_loss": 2.7477927207946777,
+          "comparison_gradient_norm": 12.40350554138014,
+          "anomaly_types": [
+            "input_range_violation",
+            "sample_loss_outlier",
+            "adaptive_gradient_shift"
+          ],
+          "failure_types": [
+            "input_range_violation"
+          ]
+        },
+        "explanation": "The reduced batch still triggered a stopping anomaly."
+      }
+    ],
+    "cause_category": "input_distribution",
+    "non_finite_values": {}
+  },
+  "localization_status": "verified",
+  "investigation": {
+    "estimated_failure_origin": 8,
+    "last_verified_healthy_step": 7,
+    "origin_definition": "First reproducible stopping anomaly. Causal origin can precede this step.",
+    "cause_evidence": "plausible",
+    "evidence_basis": [
+      "Checkpoint replay reproduced the first observable stopping anomaly.",
+      "The diagnostic report includes a candidate cause and observed evidence."
+    ],
+    "corrective_actions": [
+      "Inspect the ranked samples, their targets, and their preprocessing.",
+      "Compare the flagged inputs with clean examples after the same preprocessing.",
+      "Inspect the listed layers and compare their gradients with healthy steps."
+    ]
+  },
+  "diagnosis_status": "completed",
+  "replay_performance": {
+    "requested_strategy": "binary",
+    "selected_strategy": "binary",
+    "selection_reason": "Strategy explicitly requested by caller.",
+    "estimated_binary_cost_ms": 61.0,
+    "estimated_sequential_cost_ms": 16.0,
+    "checkpoint_restorations": 6,
+    "replayed_steps": 12,
+    "localization_duration_ms": 231.35040000124718,
+    "cache_hits": 0,
+    "cache_misses": 6,
+    "cache_evictions": 0,
+    "anchored_verification_completed": true,
+    "verified": true,
+    "status": "verified",
+    "note": null,
+    "schema_version": 1
+  }
+}

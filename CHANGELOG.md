@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.2.0
+
+- Added evidence-ranked diagnosis with abstention, matched sample-removal controls, and configurable post-localization budgets.
+- Added vectorized per-sample gradients, loss-based shortlisting, and original-batch fallback for coupled models.
+- Added diagnostic fidelity and cost evidence, HTML and Markdown reports, API filtering and pagination, and dashboard run comparison.
+- Added the `trainbisect` CLI, offline demo, optional API dependencies, and a Hugging Face Trainer adapter for fresh single-process CPU runs.
+- Preserved the existing JSON endpoints and the checkpoint loader's restricted deserialization.
+- Added exact trial-roster acceptance for the Day 11 CPU and CUDA diagnosis campaigns; missing, duplicate, substituted and failed trials cannot pass validation.
+
+## 0.1.0
+
+- Added training observation, deterministic checkpoint replay, and verified localization with binary, sequential, and automatic strategies.
+- Added caller-owned attempts, AMP and accumulation state, checkpoint retention, and bounded asynchronous checkpoint writing.

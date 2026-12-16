@@ -1,0 +1,55 @@
+{
+  "status": "incomplete",
+  "result_archive_sha256": "2c39599925b46dca09ed1c351b13163de8ba44b5fc5e8c7059c39a8394a0d59d",
+  "submitted_source_archive_sha256": "af99ba55feb0478d13a4528c6dfe237f830a415a38a0db4ea3e1bcff40f6c9b1",
+  "submitted_source_fingerprint": "a32e506ca71825b51153f82f109c3b41a77d22b3411c8607499968ef420da0b6",
+  "required_source_archive_sha256": "e1da56b1782ea3f928e048148d26b1dead6b3da1e7199e07f8dfbf5d3c887b76",
+  "required_source_fingerprint": "c26832342458e7f878f069e89129e6de32cabeae21b4fc6f51ca2552aab9fa13",
+  "matches_current_pin": false,
+  "archived_source_locally_matched": true,
+  "controls_verified_against_submitted_source": true,
+  "control_integrity_verified": true,
+  "matched_controls": 36,
+  "maximum_boundary_error": 0,
+  "amp": {
+    "tests": 1,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "gpu": {
+    "name": "Tesla T4",
+    "total_memory_bytes": 15637086208,
+    "capability": [
+      7,
+      5
+    ],
+    "visible_devices": 1
+  },
+  "versions": {
+    "torch": "2.14.1+cu130",
+    "torchvision": "0.29.1+cu130",
+    "numpy": "2.4.6",
+    "matplotlib": "3.10.0",
+    "psutil": "5.9.5"
+  },
+  "handoff": {
+    "source_archive_sha256": "af99ba55feb0478d13a4528c6dfe237f830a415a38a0db4ea3e1bcff40f6c9b1",
+    "control_run_exit_code": 0,
+    "control_verification_exit_code": 0,
+    "amp_test_exit_code": 0,
+    "amp_cuda_confirmed": true,
+    "diagnosis_requested": true,
+    "diagnosis_exit_code": 1,
+    "complete": false
+  },
+  "diagnosis_artifacts": [],
+  "reproduced_compatibility_error": "ImportError: cannot import name 'campaign_acceptance' from 'experiments.day11_diagnosis'",
+  "diagnosis_failure_traceback_in_archive": false,
+  "diagnosis_failure_cause": "Exact remote traceback unavailable; the submitted older source lacks the helper imported by the current notebook.",
+  "remaining": [
+    "Run the pinned notebook with the matching current source ZIP",
+    "Verify diagnosis and timing journals and coverage",
+    "Update final GPU diagnosis and overhead results"
+  ]
+}

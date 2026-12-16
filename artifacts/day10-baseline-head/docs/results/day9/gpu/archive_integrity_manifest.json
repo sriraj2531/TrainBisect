@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-12T07:16:02+00:00",
+  "sha256": {
+    "raw_results.jsonl": "5e809dd64a6b281dcfd2c2620023ea75f3c53bdc836e2f214ed5845cb49516b2",
+    "performance_raw.jsonl": "24ffb5409a4213540a31773eebc872540a958febe336aa6ddc6464c01109b15b",
+    "replay_raw.jsonl": "60df9bd928ae91d77cc0fb72a6b4094337521ff0734f26bbd57f0badebf6ee9e",
+    "environment.json": "54351e5c13936e888db07f0d8fc788bef4c04a7b24c5d91fbebb98dcce91de07",
+    "benchmark_config.json": "36de1bbd12dfef782a0662de6e67820d23ecb22bde3ba11ed75fbd92af45a539",
+    "experiment_manifest.json": "a214b85a6da511c458efa8fd53ad009baaf3c35a3ff510b90089cecc135491d9",
+    "execution_log.json": "9e6ffa3b73c9fed4de4bd80aaae8cae310d89a219b9a21ef2e8d267f9131aaee",
+    "cuda_verification.json": "15ddf5a33a5a38c281519437ca94c98ddbeddcf9cef2928d52be60312d5ff58c",
+    "detection_metrics.csv": "a6a9ea0bd6c0e476a61fb4e4e72649786512110b3e8ca7b6223adbe1183efc1a",
+    "localization_metrics.csv": "119553774c7ff9017cb9d8e835b1e29581ff0a90c2483271441dfa52c6590d8b",
+    "diagnosis_metrics.csv": "5d365763fcf10fe78e085835864aad27b954a070af6900c5f10d35b16834e7f1",
+    "sample_ranking_metrics.csv": "eb0cc5c847fb555f260c2e39e88dae55aa41e89b25048ece4efd3b12de795410",
+    "performance_metrics.csv": "09d2ee3def1ad1784d473feea9f2a3d353c24406e482b44a28f219330e8b27ee",
+    "replay_efficiency.csv": "bf66bf9b602bfe009d5063b83ff5b2414c6c82441dde04c2953a481eecfaa4c4",
+    "summary.json": "fe9d427c5dac353877e59f573a26c8746a2c0dc7d81507fae7f9faa01477b698",
+    "gpu_evaluation_report.md": "26a4f9512e7381d53275898d6194df9cb595cb46d0a88c954b7254e1c861e997",
+    "figures/architecture_recall.png": "9c9b61cfbc4cdc6c8c986389965720b588956f8385cf9e684465423423cd2ef2",
+    "figures/clean_false_stops.png": "9572a2d0389f1001e3e15c2ac32a5edaace36f52aa58224a36fdb562b7c23d2d",
+    "figures/detection_latency.png": "d0e7de34ef8cfd074dc5bd3d6bf3fadfcf46fde2ceeddb19306a46c531163e6e",
+    "figures/diagnosis_accuracy.png": "7d7c11699b610a49e6fea825a3860eb2e9416d207fdbd858e87b2b92ad5cfc96",
+    "figures/fault_recall.png": "ed0dbc31ae7d831fdfbb6ba452ea9ed3ee298a295e965a20a457ba5cb9344c3e",
+    "figures/gpu_peak_memory.png": "18c14a74a5a037ebec3fdd5d4dcdc98c56c76bc55a6953131002706e2f66bdb4",
+    "figures/localization_error.png": "931e0db8b8668c1a977d7bd83b6d7efb85b58f1020669396424d134e09c442a3",
+    "figures/precision_recall_f1.png": "e1ee5119722a884bb5bb7f1af6acea9cc923d1cde803160e198d691d1a5ec01a",
+    "figures/replay_efficiency.png": "e864f7ab6e5c542fbbca67d16c315161cca940118a38fb23deb5a1596dddbf2f",
+    "figures/runtime_overhead.png": "fe6436618b19bfc5d870aaa89ea7460b3a60c0872fab197a5597368c62194aa5",
+    "figures/sample_ranking.png": "a481028cc22e76cc2c67d32838b7d934bf4779d58c66e1ec3a99c29441dc0d9a"
+  }
+}

@@ -1,5 +1,6 @@
 import { FileText, Download } from 'lucide-react'
-import { formatNumber } from '../utils/formatters'
+import { getReportExportUrl } from '../api/client'
+import { formatLabel, formatNumber } from '../utils/formatters'
 
 const stageLabels = {
   anomaly_detected: 'Anomaly detected',
@@ -10,6 +11,16 @@ const stageLabels = {
   root_cause: 'Investigating root cause',
 }
 
+function EvidenceList({ title, entries }) {
+  if (!entries?.length) return null
+  return (
+    <div>
+      <h4>{title}</h4>
+      <ul>{entries.map((entry, index) => <li key={index}>{entry}</li>)}</ul>
+    </div>
+  )
+}
+
 function DiagnosticReport({ report, runId, status = null }) {
   const root = report?.root_cause
   const investigation = report?.investigation
@@ -18,6 +29,11 @@ function DiagnosticReport({ report, runId, status = null }) {
   const timeline = status?.investigation_stages ?? []
   const samples = root?.ranked_samples?.filter((sample) => sample.suspicion_score > 0) ?? []
   const actions = investigation?.corrective_actions ?? root?.recommended_actions ?? []
+  const candidates = root?.ranked_causes ?? []
+  const fidelity = report?.replay_fidelity
+  const performance = report?.replay_performance
+  const budget = report?.investigation_budget
+  const missingEvidence = report?.missing_evidence ?? []
   const finishedLabel = report?.localization_status === 'investigation_error' || report?.diagnosis_status === 'failed'
     ? 'Investigation failed'
     : 'Investigation finished'
@@ -98,6 +114,48 @@ function DiagnosticReport({ report, runId, status = null }) {
           {root?.suspected_root_cause && <p>{root.suspected_root_cause}</p>}
           {report.localization_note && <p className="muted">{report.localization_note}</p>}
           {investigation?.origin_definition && <p className="muted">{investigation.origin_definition}</p>}
+          {(fidelity || performance || budget) && (
+            <>
+              <h3>Replay and Investigation</h3>
+              <div className="run-information">
+                {fidelity && <div><span>Replay Fidelity</span><strong>{formatLabel(fidelity.status)}</strong></div>}
+                {performance && (
+                  <>
+                    <div><span>Replay Strategy</span><strong>{formatLabel(performance.selected_strategy)}</strong></div>
+                    <div><span>Localization Time (ms)</span><strong>{formatNumber(performance.localization_duration_ms)}</strong></div>
+                    <div><span>Checkpoint Restores</span><strong>{formatNumber(performance.checkpoint_restorations)}</strong></div>
+                    <div><span>Replayed Steps</span><strong>{formatNumber(performance.replayed_steps)}</strong></div>
+                  </>
+                )}
+                {budget && (
+                  <>
+                    <div><span>Replay Step Limit</span><strong>{formatNumber(budget.max_replayed_steps)}</strong></div>
+                    <div><span>Diagnosis Time Limit (s)</span><strong>{formatNumber(budget.max_seconds)}</strong></div>
+                    <div><span>Counterfactual Replays</span><strong>
+                      {formatNumber(budget.counterfactual_attempts)} / {formatNumber(budget.max_counterfactual_attempts)}
+                    </strong></div>
+                  </>
+                )}
+              </div>
+              {fidelity?.basis && <p>{fidelity.basis}</p>}
+            </>
+          )}
+          <EvidenceList title="Missing Evidence" entries={missingEvidence} />
+          {root?.abstention_reason && <p>{root.abstention_reason}</p>}
+          {candidates.length > 0 && (
+            <>
+              <h3>Ranked Causes</h3>
+              {candidates.map((candidate) => (
+                <details key={`${candidate.rank}-${candidate.category}`}>
+                  <summary>{candidate.rank}. {formatLabel(candidate.category)} ({formatLabel(candidate.status)})</summary>
+                  <p>{candidate.summary}</p>
+                  <EvidenceList title="Supporting Observations" entries={candidate.supporting_evidence} />
+                  <EvidenceList title="Conflicting Observations" entries={candidate.conflicting_evidence} />
+                  <EvidenceList title="Manual Checks" entries={candidate.recommended_actions} />
+                </details>
+              ))}
+            </>
+          )}
           {root?.supporting_evidence?.length > 0 && (
             <>
               <h3>Supporting Evidence</h3>
@@ -137,13 +195,18 @@ function DiagnosticReport({ report, runId, status = null }) {
               Stored training diagnostic information.
             </p>
 
-            <button
-              className="primary-button"
-              onClick={downloadReport}
-            >
-              <Download size={18} />
-              Export JSON
-            </button>
+            <div className="report-downloads">
+              <button className="primary-button" onClick={downloadReport}>
+                <Download size={18} />
+                Export JSON
+              </button>
+              <a className="primary-button" href={getReportExportUrl(runId, 'markdown')} download>
+                Export Markdown
+              </a>
+              <a className="primary-button" href={getReportExportUrl(runId, 'html')} download>
+                Export HTML
+              </a>
+            </div>
           </div>
 
           <details>

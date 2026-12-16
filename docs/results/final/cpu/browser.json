@@ -1,0 +1,88 @@
+{
+  "browser": "Chrome/159.0.8154.58",
+  "scenarios": [
+    {
+      "detector": "v6",
+      "model": "mlp",
+      "fault": "",
+      "phase": "completed",
+      "strategy": "fixed_async",
+      "run_id": "dashboard-1p30d8z6",
+      "replay_step": null,
+      "checks": {
+        "timeline": true,
+        "visualization": true,
+        "evidence": true,
+        "report": true,
+        "tier": true
+      }
+    },
+    {
+      "detector": "v7",
+      "model": "cnn",
+      "fault": "nan",
+      "phase": "stopped",
+      "strategy": "adaptive_async",
+      "run_id": "dashboard-41zeyiun",
+      "replay_step": 12,
+      "checks": {
+        "timeline": true,
+        "visualization": true,
+        "evidence": true,
+        "report": true,
+        "tier": true
+      }
+    },
+    {
+      "preset": "lite",
+      "detector": "v3",
+      "model": "mlp",
+      "fault": "",
+      "phase": "completed",
+      "tier": "lightweight",
+      "run_id": "dashboard-py0on1p0",
+      "replay_step": null,
+      "checks": {
+        "timeline": true,
+        "visualization": true,
+        "evidence": true,
+        "report": true,
+        "tier": true
+      }
+    },
+    {
+      "preset": "balanced",
+      "detector": "v3",
+      "model": "cnn",
+      "fault": "nan",
+      "phase": "stopped",
+      "tier": "diagnosis",
+      "run_id": "dashboard-_8284fnf",
+      "replay_step": 12,
+      "checks": {
+        "timeline": true,
+        "visualization": true,
+        "evidence": true,
+        "report": true,
+        "tier": true
+      }
+    },
+    {
+      "preset": "full",
+      "detector": "v3",
+      "model": "mlp",
+      "fault": "",
+      "phase": "completed",
+      "tier": "enhanced",
+      "run_id": "dashboard-5tc9qvtn",
+      "replay_step": null,
+      "checks": {
+        "timeline": true,
+        "visualization": true,
+        "evidence": true,
+        "report": true,
+        "tier": true
+      }
+    }
+  ]
+}

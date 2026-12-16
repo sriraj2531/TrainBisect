@@ -1,0 +1,14 @@
+{
+  "version": "0.3.0",
+  "wheel": "trainbisect-0.3.0-py3-none-any.whl",
+  "sha256": "33eaec47b77ad0ead6c68a1ff9f194c3064a908d3def046870a0c1440b571885",
+  "isolated_install": true,
+  "dependencies_reused_from_local_environment": true,
+  "cli_demo": true,
+  "html_export": true,
+  "cpu_examples": [
+    "lite",
+    "balanced",
+    "full"
+  ]
+}

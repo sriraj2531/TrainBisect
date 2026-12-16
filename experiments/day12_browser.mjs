@@ -33,7 +33,8 @@ try {
     'Chrome did not publish a DevTools port')
   const endpoint = `http://127.0.0.1:${port}`
   const version = await (await fetch(`${endpoint}/json/version`)).json()
-  const page = await waitFor(async () => (await (await fetch(`${endpoint}/json/list`)).json()).find((entry) => entry.type === 'page'),
+  const page = await waitFor(async () => (await (await fetch(`${endpoint}/json/list`)).json())
+    .find((entry) => entry.type === 'page' && entry.url.startsWith(url)),
     'Chrome did not open a page')
   socket = new WebSocket(page.webSocketDebuggerUrl)
   await new Promise((accept, reject) => {
@@ -104,14 +105,14 @@ try {
       return run
     }, 'New run did not appear')
     await waitFor(async () => (await evaluate(value, 'Training Status')) === scenario.phase, 'Run did not reach the expected phase')
-    const details = await evaluate((fault, tier) => ({
+    const details = await evaluate((fault, tier, detector) => ({
       timeline: Boolean(Array.from(document.querySelectorAll('summary')).find((entry) => entry.textContent.startsWith('Checkpoint timeline'))),
       visualization: Boolean(document.querySelector('.recharts-wrapper')),
-      evidence: !fault || document.body.innerText.includes('Nan Loss'),
+      evidence: !fault || document.body.innerText.includes(detector === 'v3' ? 'Non Finite Loss' : 'Nan Loss'),
       report: !fault || document.body.innerText.includes('Diagnostic Report'),
       tier: !tier || document.body.innerText.includes(`Current tier ${tier}`)
         && document.body.innerText.includes('Monitoring transitions'),
-    }), scenario.fault, scenario.tier)
+    }), scenario.fault, scenario.tier, scenario.detector)
     const status = await (await fetch(`${url}/api/runs/${runId}/status`)).json()
     if (Object.values(details).some((passed) => !passed) || status.detector_mode !== scenario.detector ||
         (scenario.strategy && status.runtime?.checkpoint_strategy !== scenario.strategy) ||

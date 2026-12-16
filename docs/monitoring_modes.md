@@ -1,4 +1,44 @@
-# Day 10 monitoring modes
+# Monitoring modes
+
+Select an operational preset with `TrainBisect(..., monitoring_mode="lite")`, `"balanced"`, or `"full"`. Omitting the preset uses the existing detector and checkpoint configuration. Existing `MonitoringConfig` values remain available for custom collection.
+
+| Capability | Lite | Balanced | Full |
+| --- | --- | --- | --- |
+| Loss, non-finite checks, input bounds, global gradient | Every attempt | Every attempt | Every attempt |
+| Detailed activations, parameter summaries and supported per-sample loss | First and every 32nd attempt | First and every 12th attempt, plus enhanced monitoring | Every attempt |
+| Escalation during training | Scheduled detail | Automatic after sustained signals | Enhanced collection throughout |
+| Default checkpoints | Initial and every 96 steps | Initial and adaptive spacing from 24 to 96 steps | Initial, every 8 steps, and final clean step |
+| Confirmed stop | Verified localization when replayable | Localization and budgeted root-cause investigation | Localization and comprehensive investigation within the diagnosis budget |
+| Metric persistence | Every 16th attempt and important steps | Every eighth attempt and important steps | Every attempt |
+
+All three modes use the same Refined V3 decision path. Each collects sufficient state to replay a supported run. Exact localization requires reproducible batch order, model, optimizer, update logic, RNG, and any scheduler or AMP state used by that run. A detected boundary may follow the onset of a slowly developing fault. Lite can miss a finite distribution or sample-loss anomaly between detailed attempts when the lightweight signals remain ordinary. Balanced can also miss a transient fault that affects only unsampled signals. Use Full when collecting those details on every attempt is more important than overhead.
+
+```python
+from trainbisect import AdaptiveConfig, DetectorConfig, TrainBisect, V3RefinementConfig, monitoring_detector
+
+policy = DetectorConfig(
+    mode="v3",
+    adaptive=AdaptiveConfig(input_range=(0, 1), target_history_size=4096),
+    v3_refinement=V3RefinementConfig(
+        max_learning_rate_jump=8,
+        collapse_loss_floor=0.25,
+        transient_collapse_ratio=1e-8,
+        warning_confirmation_steps=3,
+        warning_cooldown=8,
+    ),
+)
+config = monitoring_detector("balanced", policy)
+with TrainBisect(model, optimizer, loss_fn, detector=config, monitoring_mode="balanced",
+                 replay_batch=batch_at, run_dir="runs/my-balanced-run") as session:
+    for step in range(1, 101):
+        batch = batch_at(step)
+        if session.step(batch.inputs, batch.targets, sample_ids=batch.sample_ids).should_stop:
+            break
+```
+
+The example assumes normalized inputs in `[0, 1]`, stable classification targets, and a scheduler that declares an 8× rise invalid after warm-up. Leave the corresponding checks unset if your pipeline has a different contract. Build a replay factory with the same configured detector. With a caller-owned loop, use the same replay callback for live attempts and replays.
+
+## Custom and historical settings
 
 Pass a DetectorConfig to TrainBisect to enable optimized collection. V3 remains the
 stable detector. A V3 string selects the legacy collection and thresholds. V5 can

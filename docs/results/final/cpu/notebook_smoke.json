@@ -1,0 +1,34 @@
+{
+  "device": "cpu",
+  "notebook_cells_verified": [
+    "settings",
+    "setup",
+    "embedded-source",
+    "verified-source",
+    "device",
+    "correctness",
+    "benchmark",
+    "export"
+  ],
+  "verified_results": 24,
+  "verified_source_files": 277,
+  "source_sha256": "a1d2e3edc2a9b774f0e9215a7150b829ee01aa3c07d0a2659bfabe7a9886be5c",
+  "archive_sha256": "9d888f5763a2004da25428324e9ab412e9fced9f44d3887876da95daf35d9424",
+  "revisions": {
+    "candidate": "eb3110f2aa525c98e05d06338f5ed2f03212f9bd",
+    "day13": "4926e31e26a2c27d17dc55be786af6d2865c5a0a"
+  },
+  "tests_passed": 101,
+  "tests_skipped": 8,
+  "pilot": {
+    "planned": 57,
+    "completed": 57,
+    "errors": 0,
+    "timing_matches": 15,
+    "state_parity": 15,
+    "replay_runs": 12,
+    "exact_replay": 12,
+    "amp_replay_runs": 4
+  },
+  "offline_source_verified": true
+}

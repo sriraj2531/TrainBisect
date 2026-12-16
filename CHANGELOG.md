@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Added opt-in Lite, Balanced, and Full monitoring presets for V3.
+- Added lightweight gradient summaries, tier escalation and recovery, and a separate count for suspicious signals and emitted warnings.
+- Added streaming checkpoint integrity hashing and bounded policies that can avoid extra clean-run writes.
+- Improved confirmation of relative gradient collapse and debounced selected V3 advisories.
+- Added dashboard mode selection and tier transition history, an installable training-loop example, and the consolidated CPU and GPU benchmark protocol.
+
 ## 0.2.0
 
 - Added evidence-ranked diagnosis with abstention, matched sample-removal controls, and configurable post-localization budgets.

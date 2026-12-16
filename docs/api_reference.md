@@ -97,6 +97,10 @@ Invoke-RestMethod 'http://127.0.0.1:8000/api/benchmarks/day7'
 ```
 ## Phase 2 detection and runtime options
 
+For V3, pass `monitoring_mode="lite"`, `"balanced"`, or `"full"` to `TrainBisect`. Use `monitoring_detector(mode, detector_config)` to build the same configuration for a caller-supplied replay factory. Explicit checkpoint interval, retention, diagnosis, and logging settings can be passed to the session. Set `checkpoint_on_exit=True` to save the final clean step in Lite or Balanced. [Mode definitions](monitoring_modes.md)
+
+The dashboard launch endpoint accepts `monitoring_preset` with the same three values. Its status response can include `monitoring_preset`, `monitoring_tier`, `tier_events`, and `monitoring_signals`. A completed older run can omit these keys. The `runtime` field reports measured checkpoint and investigation costs.
+
 ```python
 from trainbisect import AdaptiveCheckpointConfig, DetectorConfig, HybridMonitoringConfig, RuleConfig, TrainBisect
 

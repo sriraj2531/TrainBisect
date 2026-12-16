@@ -1,0 +1,18 @@
+{
+  "python": {
+    "tests": 1274,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 9,
+    "passed": 1265
+  },
+  "vitest": {
+    "files": 15,
+    "passed": 240
+  },
+  "eslint": true,
+  "frontend_build": true,
+  "browser_scenarios": 5,
+  "heldout_raw_roster_matches": true,
+  "heldout_csvs_reproduced": true
+}

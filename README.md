@@ -14,44 +14,9 @@ trainbisect report runs/demo --format html --output runs/demo/report.html
 
 ## Architecture and status
 
-### Phase 2 detection and checkpointing
-
-V3 remains the stable default. Select `detector="v6"` for sampled rules or `detector="v7"` for periodic V3 statistics with adaptive monitoring. The public session and the dashboard expose configurable checkpoint timing, retention, replay and diagnostic intensity. See the [Phase 2 report](docs/day12_report.md) and the [CPU benchmark report](docs/final_benchmark_report.md).
-
-```mermaid
-flowchart LR
-    A[PyTorch training attempt] --> B[Scalar metric collection]
-    B --> C{Detector}
-    C --> D[V6 numerical and sampled rules]
-    C --> E[V7 rules and periodic V3 statistics]
-    C --> F[V1, V2, V3, V5]
-    D --> G{Warning or confirmed failure}
-    E --> G
-    F --> G
-    G -->|Warning| H[More monitoring and closer checkpoints]
-    G -->|Confirmed| I[Verified replay and on-demand diagnosis]
-    A --> J[Owned CPU checkpoint snapshot]
-    J --> K[Bounded writer and committed checkpoint index]
-    K --> I
-    B --> L[Run artifacts and dashboard]
-    I --> L
-```
-
-```mermaid
-flowchart LR
-    Training[PyTorch training loop] --> Monitor[Training monitor]
-    Monitor -->|TrainingMetrics| Detector[Anomaly detector]
-    Detector -->|Stopping anomaly| Search[Fault localization]
-    Training -->|Completed step| Checkpoints[Checkpoint manager]
-    Checkpoints --> Replay[Deterministic replay]
-    Replay -->|ReplayResult| Search
-    Search -->|Verified batch| Samples[Sample and layer analysis]
-    Samples --> Removal[Counterfactual replay]
-    Samples --> Reports[Diagnostic report]
-    Removal --> Reports
-```
-
 The demo injects a non-finite value. It prints the verified failure boundary and writes `diagnostic.json`, metrics, events and checkpoints under the run directory. Use `trainbisect run --fault none --output runs/clean` to produce a healthy comparison. You can also call the CLI as `python -m trainbisect`.
+
+Select `monitoring_mode="lite"`, `"balanced"`, or `"full"` on a V3 session. Balanced increases detail on sustained suspicious signals, while all three modes preserve per-attempt numerical checks. Checkpoints retain the state needed to reproduce a supported run, and a confirmed stop triggers replay. [Monitoring modes](docs/monitoring_modes.md) · [Runtime architecture](docs/runtime_architecture.md)
 
 ## Use your own PyTorch model
 
@@ -80,6 +45,13 @@ with TrainBisect(model, optimizer, nn.MSELoss(), run_dir="runs/my-training",
 
 Provide the original batch order and stable IDs for replay and sample attribution. Use `observe_step()` when your loop owns mixed precision, gradient clipping, accumulation or optimizer updates. The default detector is V3. V5 is opt-in. The optional Hugging Face adapter captures supported Trainer runs and records their stops.
 
+The packaged [caller-owned loop example](examples/monitoring_presets.py) verifies a known fault with restored optimizer, scheduler and RNG state. Run it in a fresh output directory. For CUDA, install a CUDA-enabled PyTorch build and choose `--device cuda`.
+
+```sh
+python -m examples.monitoring_presets --mode balanced --device cpu --output runs/balanced-cpu
+python -m examples.monitoring_presets --mode balanced --device cuda --output runs/balanced-cuda
+```
+
 ## Run the dashboard
 
 ```sh
@@ -87,7 +59,7 @@ python -m pip install -e ".[serve]"
 trainbisect serve --runs-dir runs
 ```
 
-In a separate terminal, run `npm ci` and `npm run dev` from `frontend/`, then open `http://localhost:5173`. Select a run to inspect metrics, compare it with another run, or download its diagnosis as JSON, Markdown or HTML. Keep the API bound to loopback for local use.
+In a separate terminal, run `npm ci` and `npm run dev` from `frontend/`, then open `http://localhost:5173`. Start a synthetic run with a preset or select an existing run to inspect metrics, tier transitions, and checkpoints. Compare runs or download diagnosis as JSON, Markdown or HTML. Keep the API bound to loopback for local use.
 
 ## Read a diagnosis
 
@@ -105,8 +77,17 @@ The **verified boundary** is the first stopping step reproduced by replay. **Rep
 
 Sample attribution requires tensor inputs and stable IDs. Training BatchNorm and other batch-coupled operations use gradients from the original batch forward. Custom training callbacks can verify replay where the complete state and data are reproducible. Distributed training and arbitrary framework callbacks are outside the supported configuration.
 
+## Reproduce the benchmarks
+
+Use `python -m pip install ".[benchmark,test]"` for the benchmark and test dependencies. In 726 held-out CPU trials, Balanced reached 92.3% stop recall with 100% observed precision and no false stops across 12 healthy controls. All 80 replay or diagnosis trials localized exactly. Balanced was 1.18×–2.22× faster than frozen Day 13 V3 across five models.
+
+The final notebook embeds its checksummed source and runs on Colab or Kaggle with a Tesla T4. The full profile runs a smaller pilot first. Final GPU results are pending execution, and the CPU healthy-warning rate of 33.3% remains above the 20% goal. [Final report and benchmark methodology](docs/final_optimization_report.md)
+
+If recent metrics are missing, check the preset's sampling interval and whether the session has flushed its artifacts. If replay cannot verify a fault, check the replay factory, preserved batch order, registered training state and checkpoint budget in the run status. Lite and Balanced retain sparse anchors, so use `checkpoint_on_exit=True` when you also need final model weights.
+
 - [Python API, HTTP routes and integrations](docs/api_reference.md)
 - [Checkpointing, determinism and supported state](docs/checkpointing.md)
+- [Final GPU notebook](notebooks/final_gpu_benchmark.ipynb) and [GPU instructions](docs/results/final/gpu/README.md)
 - [Day 11 benchmark and verification](docs/day11_member2_report.md)
 - [Day 11 CUDA validation handoff](docs/day11_cuda_handoff.md)
 - [Day 9 frozen evaluation](docs/day9_report.md)

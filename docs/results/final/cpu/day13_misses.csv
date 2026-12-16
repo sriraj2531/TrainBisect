@@ -1,0 +1,26 @@
+id,model,seed,fault,injection,executed,warning_types,evidence
+detection-mlp-811-combined-transient_collapse-binary,mlp,811,transient_collapse,11,1,adaptive_gradient_shift,Single attempt could not meet the two-attempt confirmation requirement
+detection-mlp-811-combined-multiple-binary,mlp,811,multiple,17,0,,Earlier stop interrupted training before this episode
+detection-cnn-811-combined-gradual-binary,cnn,811,gradual,11,1,"adaptive_gradient_shift, sample_loss_outlier, vanishing_gradient",Vanishing-gradient advisory did not escalate. Archived events do not contain all reference values needed to distinguish the loss gate from the norm gate
+detection-cnn-811-combined-transient_collapse-binary,cnn,811,transient_collapse,11,1,"adaptive_gradient_shift, sample_loss_outlier",Single attempt could not meet the two-attempt confirmation requirement
+detection-cnn-811-combined-multiple-binary,cnn,811,multiple,17,0,,Earlier stop interrupted training before this episode
+detection-mlp-821-combined-collapse-binary,mlp,821,collapse,11,1,"sample_loss_outlier, vanishing_gradient",Vanishing-gradient advisory did not escalate. Archived events do not contain all reference values needed to distinguish the loss gate from the norm gate
+detection-mlp-821-combined-gradual-binary,mlp,821,gradual,11,1,"adaptive_gradient_shift, sample_loss_outlier, vanishing_gradient",Vanishing-gradient advisory did not escalate. Archived events do not contain all reference values needed to distinguish the loss gate from the norm gate
+detection-mlp-821-combined-transient_collapse-binary,mlp,821,transient_collapse,11,1,sample_loss_outlier,Single attempt could not meet the two-attempt confirmation requirement
+detection-mlp-821-combined-multiple-binary,mlp,821,multiple,17,0,,Earlier stop interrupted training before this episode
+detection-cnn-821-combined-transient_collapse-binary,cnn,821,transient_collapse,11,1,,Single attempt could not meet the two-attempt confirmation requirement
+detection-cnn-821-combined-multiple-binary,cnn,821,multiple,17,0,,Earlier stop interrupted training before this episode
+detection-mlp-829-combined-transient_collapse-binary,mlp,829,transient_collapse,14,1,adaptive_gradient_shift,Single attempt could not meet the two-attempt confirmation requirement
+detection-mlp-829-combined-multiple-binary,mlp,829,multiple,20,0,,Earlier stop interrupted training before this episode
+detection-cnn-829-combined-collapse-binary,cnn,829,collapse,14,1,vanishing_gradient,Vanishing-gradient advisory did not escalate. Archived events do not contain all reference values needed to distinguish the loss gate from the norm gate
+detection-cnn-829-combined-gradual-binary,cnn,829,gradual,14,1,vanishing_gradient,Vanishing-gradient advisory did not escalate. Archived events do not contain all reference values needed to distinguish the loss gate from the norm gate
+detection-cnn-829-combined-transient_collapse-binary,cnn,829,transient_collapse,14,1,"adaptive_gradient_shift, sample_loss_outlier",Single attempt could not meet the two-attempt confirmation requirement
+detection-cnn-829-combined-multiple-binary,cnn,829,multiple,20,0,,Earlier stop interrupted training before this episode
+detection-mlp-853-combined-collapse-binary,mlp,853,collapse,13,1,"sample_loss_outlier, vanishing_gradient",Vanishing-gradient advisory did not escalate. Archived events do not contain all reference values needed to distinguish the loss gate from the norm gate
+detection-mlp-853-combined-gradual-binary,mlp,853,gradual,13,1,"sample_loss_outlier, vanishing_gradient",Vanishing-gradient advisory did not escalate. Archived events do not contain all reference values needed to distinguish the loss gate from the norm gate
+detection-mlp-853-combined-transient_collapse-binary,mlp,853,transient_collapse,13,1,,Single attempt could not meet the two-attempt confirmation requirement
+detection-mlp-853-combined-multiple-binary,mlp,853,multiple,19,0,,Earlier stop interrupted training before this episode
+detection-cnn-853-combined-collapse-binary,cnn,853,collapse,13,1,"sample_loss_outlier, vanishing_gradient",Vanishing-gradient advisory did not escalate. Archived events do not contain all reference values needed to distinguish the loss gate from the norm gate
+detection-cnn-853-combined-gradual-binary,cnn,853,gradual,13,1,vanishing_gradient,Vanishing-gradient advisory did not escalate. Archived events do not contain all reference values needed to distinguish the loss gate from the norm gate
+detection-cnn-853-combined-transient_collapse-binary,cnn,853,transient_collapse,13,1,,Single attempt could not meet the two-attempt confirmation requirement
+detection-cnn-853-combined-multiple-binary,cnn,853,multiple,19,0,,Earlier stop interrupted training before this episode

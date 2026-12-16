@@ -81,7 +81,7 @@ Sample attribution requires tensor inputs and stable IDs. Training BatchNorm and
 
 Use `python -m pip install ".[benchmark,test]"` for the benchmark and test dependencies. In 726 held-out CPU trials, Balanced reached 92.3% stop recall with 100% observed precision and no false stops across 12 healthy controls. All 80 replay or diagnosis trials localized exactly. Balanced was 1.18×–2.22× faster than frozen Day 13 V3 across five models.
 
-The final notebook embeds its checksummed source and runs on Colab or Kaggle with a Tesla T4. The full profile runs a smaller pilot first. Final GPU results are pending execution, and the CPU healthy-warning rate of 33.3% remains above the 20% goal. [Final report and benchmark methodology](docs/final_optimization_report.md)
+The verified Kaggle T4 campaign completed 747 held-out trials and matched the CPU detection results. Balanced was 1.19×–3.07× faster than frozen Day 13 across five GPU models. Its median overhead above native ranged from 65.3% to 264.2%, and 33.3% of healthy runs warned. Balanced is the recommended opt-in preset for adaptive diagnostic detail. The current default remains the established V3 configuration. [Final report and benchmark methodology](docs/final_optimization_report.md) · [Verified GPU results](docs/results/final/gpu/README.md)
 
 If recent metrics are missing, check the preset's sampling interval and whether the session has flushed its artifacts. If replay cannot verify a fault, check the replay factory, preserved batch order, registered training state and checkpoint budget in the run status. Lite and Balanced retain sparse anchors, so use `checkpoint_on_exit=True` when you also need final model weights.
 

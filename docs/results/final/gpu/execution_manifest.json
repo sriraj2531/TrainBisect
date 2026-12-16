@@ -1,0 +1,48 @@
+{
+  "profile": "full",
+  "device": "cuda",
+  "source_sha256": "a1d2e3edc2a9b774f0e9215a7150b829ee01aa3c07d0a2659bfabe7a9886be5c",
+  "revisions": {
+    "candidate": "eb3110f2aa525c98e05d06338f5ed2f03212f9bd",
+    "day13": "4926e31e26a2c27d17dc55be786af6d2865c5a0a"
+  },
+  "pilot_verified": true,
+  "full_verified": true,
+  "stages": {
+    "device_preflight": {
+      "exit_code": 0,
+      "log": "device_preflight.log"
+    },
+    "correctness": {
+      "exit_code": 0,
+      "log": "correctness.log",
+      "skipped": 0
+    },
+    "pilot": {
+      "exit_code": 0,
+      "log": "pilot.log",
+      "exact_replay": true,
+      "training_state_parity": true,
+      "mixed_precision_replay_trials": 4
+    },
+    "pilot_plots": {
+      "exit_code": 0,
+      "log": "pilot_plots.log"
+    },
+    "operator_profile": {
+      "exit_code": 0,
+      "log": "operator_profile.log"
+    },
+    "full": {
+      "exit_code": 0,
+      "log": "full.log",
+      "exact_replay": true,
+      "training_state_parity": true,
+      "mixed_precision_replay_trials": 28
+    },
+    "full_plots": {
+      "exit_code": 0,
+      "log": "full_plots.log"
+    }
+  }
+}

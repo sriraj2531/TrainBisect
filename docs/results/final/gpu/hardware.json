@@ -1,0 +1,18 @@
+{
+  "device": "cuda",
+  "cuda_verified": true,
+  "python": "3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0]",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "torch": "2.11.0+cu130",
+  "torchvision": "0.26.0+cu130",
+  "cuda_version": "13.0",
+  "source_sha256": "a1d2e3edc2a9b774f0e9215a7150b829ee01aa3c07d0a2659bfabe7a9886be5c",
+  "gpu_name": "Tesla T4",
+  "capability": [
+    7,
+    5
+  ],
+  "memory_bytes": 15636037632,
+  "amp_matmul_dtype": "torch.float16",
+  "amp_loss_dtype": "torch.float32"
+}

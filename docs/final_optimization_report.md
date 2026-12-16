@@ -1,6 +1,6 @@
 # TrainBisect final optimization report
 
-The held-out CPU campaign completed 726 trials without errors. Balanced detected 72/78 planned fault episodes with 100% observed precision, 0.960 F1 and zero false stops. All 80 replay or diagnosis cases localized exactly. Balanced was 1.18×–2.22× faster than frozen Day 13 across the five models. Healthy warnings remain above the 20% goal. Final T4 measurements are pending.
+The held-out campaigns completed 726 CPU trials and 747 Tesla T4 trials without errors. On both devices, Balanced detected 72/78 planned fault episodes with 100% observed precision, 0.960 F1 and zero false stops. All 80 replay or diagnosis cases localized exactly on each device. Balanced was 1.18×–2.22× faster than frozen Day 13 on CPU and 1.19×–3.07× faster on T4. The T4 wall time and healthy-warning rate remain above their targets.
 
 ## A. Repository and source pins
 
@@ -104,7 +104,9 @@ The package is configured as version 0.3.0 with optional backend, benchmark and 
 
 ## N. Limitations and recommendation
 
-The final GPU comparison is pending. Keep the established V3 default for existing deployments. Balanced is the candidate preset for evaluation, with Full available when per-attempt diagnostic detail matters more than overhead. Lite has the least evidence for finite distribution and sample-loss anomalies between sampled attempts. The CPU evaluation met the recall, precision, F1, false-stop and replay goals. The healthy-warning target was missed. The 50% Balanced GPU overhead target remains unmeasured for the final code.
+Keep the established V3 default for existing deployments and recommend Balanced as the general-purpose opt-in preset. Lite and Balanced caught the same injected faults on both devices. Balanced adds automatic escalation for workloads whose early warning signals call for more detail. Choose Lite for throughput-sensitive runs with a suitable detection contract, or Full when per-attempt diagnostic evidence is essential.
+
+Both evaluations met the recall, precision, F1, false-stop and replay goals. The healthy-warning rate was 33.3%, above the 20% target. Every Balanced model exceeded the 50% median GPU-overhead target, and both longer T4 workloads also exceeded it. The current evidence supports offering the presets as opt-in choices and measuring representative real workloads before changing the default.
 
 The benchmarks use synthetic inputs and short runs for the large model comparisons. Absolute process peaks include allocator and library state from prior trials in a worker. The memory stress profiles characterize the recorded sample windows. Generalization to new production tasks requires validation of task contracts, replay state and fault thresholds.
 
@@ -120,3 +122,19 @@ Both bootstraps validated the same 277 source files. The notebook ran end-to-end
 ## P. Colab or Kaggle
 
 Select a Tesla T4 and run all cells with the full profile. The notebook imports its verified embedded source by default. On Colab, the final cell prints the archive location under `/content`. In Kaggle, the file is under `/kaggle/working` or the saved notebook's Output tab. Return the executed notebook and consolidated results ZIP. [GPU handoff details](results/final/gpu/README.md)
+
+## Verified Kaggle T4 results
+
+The archive matched all 40 results-file checksums and the manifest for all 277 pinned source files. Both GPU rosters matched the benchmark plan, and the JSON summaries and CSV tables were reproduced from the raw records. The hardware checks confirmed a Tesla T4 with CUDA 13.0 and PyTorch 2.11.0+cu130. The 57 pilot and 747 full trials completed without errors, and all 109 correctness tests passed with zero skips. All 163 matched full training rows reproduced their native model state. All 80 full replay or diagnosis cases localized exactly, including 28 FP16 cases. An executed notebook was unavailable locally, so the audit verified the results ZIP and source pins. [Verification record](results/final/gpu/verification.json) · [Correctness results](results/final/gpu/correctness.xml)
+
+GPU detection matched CPU stopping outcomes on all 504 detection trials. Frozen Day 13 caught 60/78 planned episodes (76.9% recall). Lite, Balanced and Full each caught 72/78 (92.3%), with 100% observed precision, 0.960 F1 and zero false stops. Six second faults never executed after an earlier stop and still count in the denominator. Healthy runs with warnings fell from 10/12 to 4/12 in all three modes. Balanced retained 33 raw suspicious signals across the healthy controls and emitted four warnings, compared with 33 warnings from the same number of raw signals under frozen Day 13. [GPU detection](results/final/gpu/full/detection.csv) · [Warnings](results/final/gpu/full/warnings.csv)
+
+| Model | Frozen Day 13 overhead | Lite overhead | Balanced overhead | Full overhead | Balanced speedup vs Day 13 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| MLP | +246.2% | +134.0% | +136.8% | +291.3% | 1.40× |
+| CNN | +273.3% | +161.7% | +178.8% | +319.6% | 1.35× |
+| ResNet-18 | +767.9% | +177.1% | +175.8% | +767.5% | 3.07× |
+| ResNet-50 | +930.8% | +244.0% | +264.2% | +901.9% | 2.80× |
+| Small Transformer | +96.1% | +60.4% | +65.3% | +119.1% | 1.19× |
+
+Overhead and speedup are medians of matched wall-clock ratios across three seeds per model. The comparison used the frozen Day 13 code in the same Kaggle run and retained every repetition. Balanced reduced median checkpoint writes from four to one on both ResNets. ResNet-50 median shutdown fell from 1,479 ms to 1.2 ms, while session entry still took 730 ms with Balanced. The 192-step CNN and 96-step Transformer measured +154.8% and +55.6% Balanced overhead respectively. Within each Balanced stress run, sampled GPU allocation stayed flat from the first to last sample. Absolute GPU allocations carried state from earlier trials in each worker, so the stress evidence supports within-run stability. [Timing distributions](results/final/gpu/full/timings.csv) · [Matched rows](results/final/gpu/full/matched.csv) · [Memory samples](results/final/gpu/full/memory.csv)

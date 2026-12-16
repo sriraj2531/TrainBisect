@@ -10,10 +10,14 @@ from experiments.day13_handoff import notebook, pack
 from experiments.final_benchmark import BASELINE
 
 
+KAGGLE_SOURCE_LIMIT_BYTES = 1_000_000
+SOURCE_CHUNK_SIZE = 4096
+
+
 def build(revision, archive, output):
     pins = {"day13": BASELINE}
     source_hash = pack(archive, revision, pins=pins)
-    document = notebook(revision, source_hash, archive.read_bytes(), pins=pins)
+    document = notebook(revision, source_hash, archive.read_bytes(), pins=pins, source_chunk_size=SOURCE_CHUNK_SIZE)
     cells = {cell["id"]: cell for cell in document["cells"]}
     cells["instructions"]["source"] = [
         "# TrainBisect final GPU benchmark\n",
@@ -54,7 +58,10 @@ def build(revision, archive, output):
         if PROFILE == "full" and not pilot_ok:
             execution["full"] = {"status": "skipped", "reason": "Pilot or correctness checks failed"}
     """))
-    output.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8")
+    payload = (json.dumps(document, indent=1) + "\n").encode("utf-8")
+    if len(payload) >= KAGGLE_SOURCE_LIMIT_BYTES:
+        raise ValueError(f"Notebook size {len(payload):,} bytes exceeds Kaggle's source limit")
+    output.write_bytes(payload)
     return source_hash
 
 

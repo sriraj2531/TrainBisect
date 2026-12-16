@@ -37,7 +37,7 @@ def pack(path, revision, *, pins=PINS):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def notebook(revision, archive_hash, source, *, pins=PINS):
+def notebook(revision, archive_hash, source, *, pins=PINS, source_chunk_size=100):
     intro = {"cell_type": "markdown", "id": "instructions", "metadata": {}, "source": [
         "# TrainBisect Day 13 GPU benchmark\n",
         "Select a Tesla T4 GPU in Colab or Kaggle and run all cells. Keep the executed notebook and the results ZIP.\n",
@@ -88,7 +88,10 @@ def notebook(revision, archive_hash, source, *, pins=PINS):
             subprocess.run([*command, *missing], check=True)
     """)
     encoded = b64encode(source).decode("ascii")
-    chunks = "\n".join(f"    {encoded[index:index + 100]!r}" for index in range(0, len(encoded), 100))
+    chunks = "\n".join(
+        f"    {encoded[index:index + source_chunk_size]!r}"
+        for index in range(0, len(encoded), source_chunk_size)
+    )
     embedded = code("embedded-source", "EMBEDDED_SOURCE = (\n" + chunks + "\n)\n")
     bootstrap = code("verified-source", """
         from base64 import b64decode

@@ -115,6 +115,7 @@ class StepObservation:
     stopping: tuple[bool, ...] | None = None
     metric_seconds: float = 0.0
     detector_seconds: float = 0.0
+    suspicious_signals: tuple[str, ...] = ()
 
 
 class StepObserver:
@@ -151,11 +152,14 @@ class StepObserver:
         started = perf_counter() if self.monitor.measure_runtime else 0.0
         batch, config = self.batch, self.detector.config
         hybrid = config.mode in {"v3", "v5"}
+        mode, detailed = self.detector.monitoring_collection(self.step)
+        self._compact = config.monitoring is not None and config.monitoring.tiered and not detailed
         self._statistical_sample = self.detector.statistics_due(self.step)
         rule_sample = self.detector.rule_sample_due(self.step) if config.rules is not None else None
         hybrid = hybrid or self._statistical_sample
         if hybrid and config.adaptive.input_monitoring and batch.inputs.ndim:
-            self._input_rows = summarize_inputs(batch.inputs, len(batch.inputs))
+            self._input_rows = (input_bounds(batch.inputs) if self._compact else
+                                summarize_inputs(batch.inputs, len(batch.inputs)))
         if rule_sample and self._input_rows is None:
             self._input_rows = input_bounds(batch.inputs)
         if config.mode == "v5":
@@ -163,7 +167,6 @@ class StepObserver:
                 self._roughness = summarize_spatial_roughness(batch.inputs, self._input_rows)
         if config.monitors_stable_targets and batch.sample_ids is not None:
             self._target_labels = observed_class_targets(batch.targets, self.loss_fn, len(batch.sample_ids))
-        mode, detailed = self.detector.monitoring_collection(self.step)
         if config.monitoring is not None or self.monitor.config is not None:
             self.monitor.config = config.monitoring
         self.monitor.start_step(
@@ -204,19 +207,25 @@ class StepObserver:
             raise ValueError("An AMP skip requires an enabled GradScaler at an optimizer update boundary")
 
         started = perf_counter() if self.monitor.measure_runtime else 0.0
-        metrics = self.monitor.collect(loss, gradients_computed=gradients_computed)
+        config = self.detector.config
+        if self._compact:
+            metrics = self.monitor.collect(loss, gradients_computed=gradients_computed,
+                                           gradient_limit=config.gradient_explosion_threshold * gradient_scale)
+        else:
+            metrics = self.monitor.collect(loss, gradients_computed=gradients_computed)
         metrics.input_rows = self._input_rows
         metrics.input_roughness = self._roughness
         metrics.target_labels = self._target_labels
         metrics.micro_batch_id = self.batch.micro_batch_id
         metrics.parameter_update_ratio = parameter_update_ratio
-        config = self.detector.config
         if (predictions is not None and (config.mode in {"v3", "v5"} or self._statistical_sample)
-                and config.adaptive.sample_loss_monitoring):
+                and config.adaptive.sample_loss_monitoring and not self._compact):
             metrics.sample_losses = summarize_sample_losses(predictions, self.batch.targets, self.loss_fn, metrics.sample_ids)
         if config.mode != "v1" and self.optimizer is not None:
             metrics.learning_rates = [float(group["lr"]) for group in self.optimizer.param_groups]
         if gradient_scale != 1:
+            if metrics.global_grad_norm is not None:
+                metrics.global_grad_norm /= gradient_scale
             for parameter in metrics.parameters.values():
                 if parameter.gradient_norm is not None:
                     parameter.gradient_norm /= gradient_scale
@@ -238,7 +247,7 @@ class StepObserver:
         if amp_skipped or pending_overflow:
             # Keep the overflow in the observed metrics. Exclude skipped
             # or pending overflow gradients from detector references.
-            detector_metrics = replace(metrics, parameters={
+            detector_metrics = replace(metrics, global_grad_norm=None, parameters={
                 name: replace(row, gradient_norm=None, gradient_has_nan=False, gradient_has_inf=False)
                 for name, row in metrics.parameters.items()
             })
@@ -253,7 +262,8 @@ class StepObserver:
             metrics.optimizer_updated = optimizer_update and not amp_skipped and not should_stop
             if state is not None:
                 metrics.optimizer_updates = state.optimizer_updates + int(metrics.optimizer_updated)
-        self._observation = StepObservation(metrics, anomalies, should_stop, stopping, metric_seconds, detector_seconds)
+        self._observation = StepObservation(metrics, anomalies, should_stop, stopping, metric_seconds, detector_seconds,
+                                            self.detector.suspicious_signals)
         return self._observation
 
 

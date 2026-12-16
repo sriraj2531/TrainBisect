@@ -19,12 +19,14 @@ class MonitoringConfig:
     fast_norms: bool = True
     fast_activation_hooks: bool = True
     batch_activation_checks: bool = False
+    tiered: bool = False
 
     def __post_init__(self) -> None:
         if self.mode not in {"full", "lightweight", "adaptive", "investigation"}:
             raise ValueError("Unsupported monitoring mode")
-        if type(self.batch_activation_checks) is not bool:
-            raise ValueError("batch_activation_checks must be boolean")
+        for name in ("batch_activation_checks", "tiered"):
+            if type(getattr(self, name)) is not bool:
+                raise ValueError(f"{name} must be boolean")
         for name in ("detail_interval", "escalation_steps", "cooldown_steps", "recovery_steps"):
             value = getattr(self, name)
             if type(value) is not int or value < 1:
@@ -56,7 +58,9 @@ class MonitoringSchedule:
         previous = self.warning_streak if step == self.last_step + 1 else 0
         self.warning_streak = min(previous + 1, config.escalation_steps) if warned else 0
         self.last_step = step
-        if hard_failure or self.warning_streak >= config.escalation_steps:
+        recovering = (config.tiered and self.intensive_until < step
+                      <= self.intensive_until + config.recovery_steps and self.intensive_until > 0)
+        if hard_failure or (not recovering and self.warning_streak >= config.escalation_steps):
             self.intensive_until = step + config.cooldown_steps
 
 

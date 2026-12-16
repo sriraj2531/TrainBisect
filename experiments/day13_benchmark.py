@@ -113,6 +113,7 @@ class PerturbedLoss(nn.CrossEntropyLoss):
 class Workload:
     def __init__(self, plan, row, probe, base_lr, device):
         self.probe, self.base_lr, self.device = probe, base_lr, device
+        self.scheduler_driven = row.get("scheduler", False)
         fault, start = probe.kind, probe.start
         schedule = ()
         if fault in {"label", "multiple"}:
@@ -123,6 +124,8 @@ class Workload:
 
     def before_step(self, step, optimizer):
         self.probe.step = step
+        if self.scheduler_driven:
+            return
         multiplier = 1.0
         if self.probe.kind == "schedule":
             if step <= 2:
@@ -183,16 +186,37 @@ def configuration(arm):
     return config
 
 
-def run_trial(row, device, output):
+def amp_attempt(context, batch, step, observe):
+    state = context.training_state
+    scaler = state.scaler
+    optimizer = context.optimizer
+    device = batch.inputs.device.type
+    optimizer.zero_grad(set_to_none=True)
+    dtype = torch.float16 if device == "cuda" else torch.bfloat16
+    with torch.autocast(device, dtype=dtype):
+        predictions = context.model(batch.inputs)
+        loss = context.loss_fn(predictions, batch.targets)
+    reading = float(loss.detach())
+    finite = math.isfinite(reading)
+    if finite:
+        scaler.scale(loss).backward()
+        scaler.unscale_(optimizer)
+    result = observe(reading, gradients_computed=finite, predictions=predictions)
+    if not result.should_stop and finite:
+        scaler.step(optimizer)
+        scaler.update()
+
+
+def run_trial(row, device, output, *, detector_config=None, session_options=None):
     group, arm, fault = (row[key] for key in ("group", "arm", "fault"))
     model, seed, steps = (row[key] for key in ("model", "seed", "steps"))
     # Start after two complete epochs. Vary phase without exposing timing to the detector.
-    start = 10 + seed % 5 if fault not in {"clean", "schedule"} else steps + 1
+    start = row.get("injection", 10 + seed % 5) if fault not in {"clean", "schedule"} else steps + 1
     planned = [start, start + 6] if fault == "multiple" else [start] if start <= steps else []
     data = MLPConfig(samples=row["batch_size"] * 4, batch_size=row["batch_size"],
                      epochs=math.ceil(steps / 4), seed=seed)
     plan = MLPBatchPlan(data, *load_digits(data, output))
-    config = configuration(arm)
+    config = detector_config if detector_config is not None else configuration(arm)
     seed_all(seed)
     base_lr = 0.002 if row["optimizer"] == "adamw" else 0.05
 
@@ -202,12 +226,30 @@ def run_trial(row, device, output):
         optimizer = (torch.optim.AdamW(graph.parameters(), lr=base_lr) if row["optimizer"] == "adamw" else
                      torch.optim.SGD(graph.parameters(), lr=base_lr, momentum=0.8))
         loss = PerturbedLoss(probe) if fault in {"nan_loss", "transient_spike"} else nn.CrossEntropyLoss()
-        return ReplayContext(graph, optimizer, AnomalyDetector(config), Workload(plan, row, probe, base_lr, device),
-                             loss, row["id"], plan.epoch_at)
+        scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=5, gamma=0.65) if row.get("scheduler") else None
+        state = None
+        if row.get("amp"):
+            from trainbisect import TrainingState
 
+            state = TrainingState(scaler=torch.amp.GradScaler(device, init_scale=16))
+        return ReplayContext(graph, optimizer, AnomalyDetector(config), Workload(plan, row, probe, base_lr, device),
+                             loss, row["id"], plan.epoch_at, scheduler=scheduler, training_state=state,
+                             replay_step=amp_attempt if state is not None else None)
+
+    if row.get("warmup"):
+        warm = factory()
+        batch = warm.batch_at(1)
+        for _ in range(row["warmup"]):
+            warm.optimizer.zero_grad(set_to_none=True)
+            warm.loss_fn(warm.model(batch.inputs), batch.targets).backward()
+            warm.optimizer.step()
+        if device == "cuda":
+            torch.cuda.synchronize()
+        del warm
+        seed_all(seed)
     context = factory()
     batches = [context.batch_at(step) for step in range(1, steps + 1)]
-    stopping = group in {"detection", "replay"}
+    stopping = group in {"detection", "replay", "diagnosis"}
     options = {}
     log_options = {}
     if arm != "day10":
@@ -224,6 +266,9 @@ def run_trial(row, device, output):
         if debounce:
             options["checkpoint_snapshot_budget_bytes"] = 768 * 1024**2
             options["checkpoint_cache_entries"] = 2
+    options.update(checkpoint_interval=8, logging=RunLogConfig(status_interval=steps, **log_options))
+    if session_options is not None:
+        options = session_options
     if arm == "native":
         resource = nullcontext()
     elif group in {"monitor", "detection"}:
@@ -232,7 +277,8 @@ def run_trial(row, device, output):
     else:
         resource = TrainBisect(context.model, context.optimizer, context.loss_fn, detector=context.detector,
                                replay_factory=factory, run_dir=output, run_id=context.run_id,
-                               checkpoint_interval=8, logging=RunLogConfig(status_interval=steps, **log_options),
+                               scheduler=context.scheduler, training_state=context.training_state,
+                               replay_step=context.replay_step,
                                failure_policy=is_failure if stopping else lambda _: False,
                                replay_strategy=row["strategy"], max_replayed_steps=steps * 12, **options)
 
@@ -256,20 +302,26 @@ def run_trial(row, device, output):
     sampler.start()
     events, stops = [], []
     rss_by_step = []
+    suspicion, transitions = [], []
+    previous_tier = None
     elapsed_injection = None
     started = perf_counter()
     if begin is not None:
         begin.record()
     try:
         with resource as active:
+            loop_started = perf_counter()
             for step, batch in enumerate(batches, 1):
                 context.adapter.before_step(step, context.optimizer)
+                observation = None
                 if step in planned:
                     elapsed_injection = perf_counter()
                 if arm == "native":
                     context.optimizer.zero_grad(set_to_none=True)
                     context.loss_fn(context.model(batch.inputs), batch.targets).backward()
                     context.optimizer.step()
+                    if context.scheduler is not None:
+                        context.scheduler.step()
                     reports = []
                 elif group in {"monitor", "detection"}:
                     context.optimizer.zero_grad(set_to_none=True)
@@ -278,9 +330,27 @@ def run_trial(row, device, output):
                     reports = observation.anomalies
                     if not stopping or not any(map(is_failure, reports)):
                         context.optimizer.step()
+                        if context.scheduler is not None:
+                            context.scheduler.step()
+                elif context.replay_step is not None:
+                    with active.observe_step(batch.inputs, batch.targets, sample_ids=batch.sample_ids,
+                                             epoch=batch.epoch) as observe:
+                        context.replay_step(context, batch, step, observe)
+                    observation = observe.observation
+                    reports = observation.anomalies
                 else:
                     reports = active.step(batch.inputs, batch.targets, sample_ids=batch.sample_ids,
                                           epoch=batch.epoch).anomalies
+                if observation is not None:
+                    signals = getattr(observation, "suspicious_signals", None)
+                    if signals is None:
+                        signals = tuple(sorted({event.anomaly_type for event in reports if event.severity == "warning"}))
+                    if signals:
+                        suspicion.append([step, list(signals)])
+                    tier = getattr(observation.metrics, "monitoring_tier", None)
+                    if tier is not None and tier != previous_tier:
+                        transitions.append({"step": step, "from": previous_tier, "to": tier})
+                        previous_tier = tier
                 if reports:
                     delay = (perf_counter() - elapsed_injection) * 1000 if elapsed_injection is not None else None
                     events.extend(dict(event.to_dict(), observed_step=step, delay_ms=delay) for event in reports)
@@ -308,7 +378,8 @@ def run_trial(row, device, output):
         status = json.loads((output / "status.json").read_text(encoding="utf-8"))
         if status["checkpoint_errors"]:
             raise RuntimeError(f"Checkpoint errors: {status['checkpoint_errors']}")
-    report = resource.report if group == "replay" else None
+        transitions = status.get("tier_events", [])
+    report = resource.report if group in {"replay", "diagnosis"} else None
     fingerprint = None
     if fault == "clean":
         digest = sha256()
@@ -318,11 +389,14 @@ def run_trial(row, device, output):
     return {
         **row, "status": "completed", "attempts": step, "planned": planned, "events": events, "stops": stops,
         "wall_seconds": wall_seconds, "loop_seconds": loop_seconds, "runtime": runtime,
+        "init_seconds": loop_started - started, "steady_seconds": started + loop_seconds - loop_started,
+        "shutdown_seconds": wall_seconds - loop_seconds,
         "cuda_event_seconds": begin.elapsed_time(end) / 1000 if begin is not None else None,
         "rss_peak_bytes": max(rss[0], process.memory_info().rss), "rss_start_bytes": rss_start,
         "cuda_peak_bytes": torch.cuda.max_memory_allocated() if cuda else None,
         "fingerprint": fingerprint, "replay": report.to_dict() if report is not None else None,
         "rss_by_step": rss_by_step or None,
+        "suspicious": suspicion, "tier_events": transitions,
     }
 
 

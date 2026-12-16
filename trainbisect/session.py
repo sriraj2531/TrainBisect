@@ -20,6 +20,7 @@ from .instrumented_replay import InstrumentedReplayEngine
 from .anomaly_detector import AnomalyDetector, DetectorConfig
 from .checkpoint import CheckpointBudgetError, CheckpointManager
 from .checkpoint_schedule import AdaptiveCheckpointConfig
+from .presets import MonitoringPreset, checkpoint_policy, monitoring_detector
 from .counterfactual import CounterfactualConfig
 from .diagnosis import DiagnosisBudget
 from .debugger import diagnose_stop
@@ -123,7 +124,7 @@ class TrainBisect:
         *,
         detector: str | DetectorConfig | AnomalyDetector = "v3",
         run_dir: str | Path | None = None,
-        checkpoint_interval: int = 25,
+        checkpoint_interval: int | None = None,
         replay_batch: Callable[[int], ReplayBatch] | None = None,
         before_step: Callable[
             [int, torch.optim.Optimizer], None
@@ -144,23 +145,67 @@ class TrainBisect:
         # Replay optimization configuration.
         replay_strategy: ReplayStrategy | str = ReplayStrategy.BINARY,
         replay_cost_model: ReplayCostModel | None = None,
-        checkpoint_cache_entries: int = 0,
+        checkpoint_cache_entries: int | None = None,
         checkpoint_cache_bytes: int = 128 * 1024 * 1024,
         adaptive_checkpointing: AdaptiveCheckpointConfig | None = None,
         checkpoint_storage_budget_bytes: int | None = None,
         max_checkpoints: int | None = None,
         max_replay_distance: int | None = None,
-        checkpoint_async_queue_size: int = 0,
+        checkpoint_async_queue_size: int | None = None,
         checkpoint_snapshot_budget_bytes: int | None = None,
         measure_runtime: bool = False,
-        diagnostic_mode: Literal["on_demand", "localization"] = "on_demand",
+        diagnostic_mode: Literal["on_demand", "localization"] | None = None,
+        monitoring_mode: MonitoringPreset | None = None,
+        checkpoint_on_exit: bool | None = None,
+        checkpoint_stream_integrity: bool | None = None,
     ) -> None:
+        if monitoring_mode is not None:
+            base = (detector.config if isinstance(detector, AnomalyDetector) else
+                    DetectorConfig(mode=detector) if isinstance(detector, str) else detector)
+            configured = monitoring_detector(monitoring_mode, base)
+            if isinstance(detector, AnomalyDetector):
+                if detector.config != configured:
+                    raise ValueError("Build a supplied detector with monitoring_detector() before starting a preset")
+            else:
+                detector = configured
+            if adaptive_checkpointing is None:
+                adaptive_checkpointing = checkpoint_policy(monitoring_mode)
+            if checkpoint_storage_budget_bytes is None:
+                checkpoint_storage_budget_bytes = 1024**3
+            if checkpoint_snapshot_budget_bytes is None:
+                checkpoint_snapshot_budget_bytes = 768 * 1024**2
+            if max_checkpoints is None:
+                max_checkpoints = 4
+            if logging is None:
+                metric_interval = {"lite": 16, "balanced": 8, "full": 1}[monitoring_mode]
+                logging = RunLogConfig(metrics_interval=metric_interval)
+            if diagnosis_budget is None and monitoring_mode == "balanced":
+                diagnosis_budget = DiagnosisBudget(max_seconds=2, max_counterfactual_attempts=2)
+        if checkpoint_interval is None:
+            checkpoint_interval = {"lite": 96, "balanced": 48, "full": 8}.get(monitoring_mode, 25)
+        if checkpoint_async_queue_size is None:
+            checkpoint_async_queue_size = 1 if monitoring_mode is not None else 0
+        if checkpoint_cache_entries is None:
+            checkpoint_cache_entries = {"lite": 1, "balanced": 2, "full": 2}.get(monitoring_mode, 0)
+        if diagnostic_mode is None:
+            diagnostic_mode = "localization" if monitoring_mode == "lite" else "on_demand"
+        if checkpoint_on_exit is None:
+            checkpoint_on_exit = monitoring_mode not in {"lite", "balanced"}
+        if checkpoint_stream_integrity is None:
+            checkpoint_stream_integrity = monitoring_mode is not None
+        if type(checkpoint_on_exit) is not bool or type(checkpoint_stream_integrity) is not bool:
+            raise TypeError("Checkpoint exit and integrity flags must be boolean")
         if diagnostic_mode not in {"on_demand", "localization"}:
             raise ValueError("diagnostic_mode must be on_demand or localization")
         if type(measure_runtime) is not bool:
             raise TypeError("measure_runtime must be boolean")
         self._measure_runtime = measure_runtime
         self._diagnostic_mode = diagnostic_mode
+        self._monitoring_preset = monitoring_mode
+        self._checkpoint_on_exit = checkpoint_on_exit
+        self._tier: str | None = None
+        self._tier_events: deque[dict] = deque(maxlen=64)
+        self._monitor_counts = {"suspicious_signals": 0, "warnings": 0, "confirmed_faults": 0, "tier_changes": 0}
         self._runtime = {name: 0.0 for name in ("metric_seconds", "detector_seconds", "logging_seconds",
                                                 "checkpoint_blocking_seconds")}
         self._suspicion_anchor = None
@@ -303,6 +348,7 @@ class TrainBisect:
             "async_queue_size": checkpoint_async_queue_size,
             "snapshot_budget_bytes": checkpoint_snapshot_budget_bytes,
             "measure_runtime": measure_runtime,
+            "stream_integrity": checkpoint_stream_integrity,
         }
         self._adaptive_checkpointing = adaptive_checkpointing
 
@@ -509,6 +555,9 @@ class TrainBisect:
                     checkpoint_snapshot_budget_bytes=self.checkpoints.snapshot_budget_bytes,
                     diagnostic_mode=self._diagnostic_mode, measure_runtime=self._measure_runtime,
                 )
+            if self._monitoring_preset:
+                replay_configuration["monitoring_preset"] = self._monitoring_preset
+                replay_configuration["checkpoint_on_exit"] = self._checkpoint_on_exit
 
             if not config_path.exists():
 
@@ -588,7 +637,7 @@ class TrainBisect:
                 if exc_type is not None:
                     self._phase = "failed"
                 elif self._phase == "running":
-                    if self.last_completed_step != self._last_checkpoint_requested:
+                    if self._checkpoint_on_exit and self.last_completed_step != self._last_checkpoint_requested:
                         self._save_checkpoint(self.last_completed_step, self.latest_metrics.epoch)
                         self._collect_checkpoints(wait=True)
                     self._phase = "completed"
@@ -760,6 +809,11 @@ class TrainBisect:
     ) -> TrainingStep:
         stop = self._log_observation(observation)
         step = observation.metrics.step
+        if observation.metrics.monitoring_tier is not None:
+            self._record_tier("diagnosis" if stop else observation.metrics.monitoring_tier, step)
+            self._monitor_counts["suspicious_signals"] += len(observation.suspicious_signals)
+            self._monitor_counts["warnings"] += sum(report.severity == "warning" for report in observation.anomalies)
+            self._monitor_counts["confirmed_faults"] += int(stop)
         adaptive = self._adaptive_checkpointing
         if adaptive is not None and adaptive.prioritize_suspicion:
             mode, _ = self.detector.monitoring_collection(step + 1)
@@ -976,6 +1030,12 @@ class TrainBisect:
             self.checkpoints.release(self._suspicion_anchor)
             self._suspicion_anchor = None
 
+    def _record_tier(self, tier: str, step: int) -> None:
+        if tier != self._tier:
+            self._tier_events.append({"step": step, "from": self._tier, "to": tier})
+            self._monitor_counts["tier_changes"] += int(self._tier is not None)
+            self._tier = tier
+
     def runtime_statistics(self) -> dict:
         storage = self.checkpoints.storage_statistics()
         replay = self.report.replay_performance if self.report is not None else None
@@ -990,6 +1050,7 @@ class TrainBisect:
             "interval_changes": list(self._interval_changes),
             "replay": replay.to_dict() if replay is not None else None,
             "diagnosis_seconds": self.diagnosis_seconds,
+            **({"monitoring_signals": self._monitor_counts.copy()} if self._tier else {}),
         }
 
     def _checkpoint_selected(
@@ -1069,6 +1130,9 @@ class TrainBisect:
 
                 "investigation_stages": self._stages,
                 "checkpoint_errors": self._checkpoint_errors,
+                **({"monitoring_preset": self._monitoring_preset, "monitoring_tier": self._tier,
+                    "tier_events": list(self._tier_events), "monitoring_signals": self._monitor_counts.copy()}
+                   if self._monitoring_preset or self._tier else {}),
                 **({"monitoring_mode": self.latest_metrics.monitoring_mode if self.latest_metrics else None,
                     "runtime": self.runtime_statistics()} if self._measure_runtime else {}),
 

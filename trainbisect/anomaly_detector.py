@@ -64,6 +64,8 @@ class DetectorConfig:
             raise ValueError("v3_calibration requires detector mode v3")
         if self.v3_refinement is not None and self.mode != "v3":
             raise ValueError("v3_refinement requires detector mode v3")
+        if self.monitoring and self.monitoring.tiered and self.mode != "v3":
+            raise ValueError("Tiered monitoring requires detector mode v3")
         if self.mode in {"v6", "v7"}:
             if self.rules is None:
                 object.__setattr__(self, "rules", RuleConfig(monitoring_interval=4 if self.mode == "v7" else 1))
@@ -106,8 +108,15 @@ class DetectorConfig:
         for name in ("monitoring", "v3_calibration", "rules", "hybrid_monitoring", "v3_refinement"):
             if values[name] is None:
                 del values[name]
-        if "monitoring" in values and not values["monitoring"]["batch_activation_checks"]:
-            del values["monitoring"]["batch_activation_checks"]
+        for name in ("batch_activation_checks", "tiered"):
+            if "monitoring" in values and not values["monitoring"][name]:
+                del values["monitoring"][name]
+        if "v3_refinement" in values:
+            refine = values["v3_refinement"]
+            defaults = V3RefinementConfig()
+            for name in ("collapse_loss_floor", "transient_collapse_ratio", "warning_confirmation_steps", "warning_cooldown"):
+                if refine[name] == getattr(defaults, name):
+                    del refine[name]
         return values
 
     @property
@@ -148,6 +157,9 @@ class AnomalyDetector:
         self._intensive_until = 0
         self._last_stat_step = 0
         self._monitoring_schedule = MonitoringSchedule()
+        self.suspicious_signals: tuple[str, ...] = ()
+        self._warning_streaks: dict[str, int] = {}
+        self._last_warnings: dict[str, int] = {}
         calibration = self.config.v3_calibration
         self._calibration = Calibration(calibration) if calibration is not None else None
 
@@ -168,7 +180,7 @@ class AnomalyDetector:
             mode = self._rule_mode(step)
             return mode, mode == "investigation" or self.config.monitoring.mode in {"full", "investigation"}
         config = self.config.monitoring
-        if config is None or config.mode == "full":
+        if config is None or (config.mode == "full" and not config.tiered):
             return None, True
         return self._monitoring_schedule.collection(config, step)
 
@@ -214,6 +226,7 @@ class AnomalyDetector:
             raise ValueError("Training steps must be positive and strictly increasing")
 
         consecutive = metrics.step == self._last_step + 1
+        self.suspicious_signals = ()
         if self._rules is not None:
             return self._detect_rules(metrics, consecutive)
         previous_streaks = self._low_gradients if consecutive else {}
@@ -254,7 +267,26 @@ class AnomalyDetector:
             self._monitoring_schedule.observe(config, metrics.step, bool(reports), critical)
         if self._calibration is not None:
             reports = self._calibration.apply(metrics, reports)
+        refinement = self.config.v3_refinement
+        if refinement is not None or (config is not None and config.tiered):
+            self.suspicious_signals = tuple(sorted({r.anomaly_type for r in reports if r.severity == "warning"}))
+        if refinement is not None and (refinement.warning_confirmation_steps > 1 or refinement.warning_cooldown):
+            reports = self._confirmed_warnings(reports, metrics.step, consecutive, refinement)
         return reports
+
+    def _confirmed_warnings(self, reports, step, consecutive, config):
+        advisory = {"adaptive_loss_spike", "adaptive_gradient_shift", "learning_rate_shift",
+                    "suspicious_samples", "sample_loss_outlier"}
+        present = advisory.intersection(self.suspicious_signals)
+        previous = self._warning_streaks if consecutive else {}
+        self._warning_streaks = {name: min(previous.get(name, 0) + 1, config.warning_confirmation_steps)
+                                 for name in present}
+        allowed = {name for name, count in self._warning_streaks.items()
+                   if count >= config.warning_confirmation_steps
+                   and step - self._last_warnings.get(name, -config.warning_cooldown) > config.warning_cooldown}
+        self._last_warnings.update({name: step for name in allowed})
+        return [report for report in reports if report.severity != "warning"
+                or report.anomaly_type not in advisory or report.anomaly_type in allowed]
 
     def _detect_rules(self, metrics: TrainingMetrics, consecutive: bool) -> list[AnomalyReport]:
         step = metrics.step
@@ -304,6 +336,8 @@ class AnomalyDetector:
             state["provenance"] = self._provenance.state_dict()
         if self.config.monitoring and self.config.monitoring.mode == "adaptive":
             state["monitoring_schedule"] = asdict(self._monitoring_schedule)
+        if self._warning_streaks or self._last_warnings:
+            state["warning_confirmation"] = {"streaks": self._warning_streaks.copy(), "last": self._last_warnings.copy()}
         if self._calibration is not None:
             state["v3_calibration"] = self._calibration.state_dict()
         if self._rules is not None:
@@ -339,6 +373,10 @@ class AnomalyDetector:
         if self._provenance is not None:
             self._provenance.load_state_dict(state["provenance"])
         self._monitoring_schedule = MonitoringSchedule(**state.get("monitoring_schedule", {}))
+        self.suspicious_signals = ()
+        warnings = state.get("warning_confirmation", {})
+        self._warning_streaks = warnings.get("streaks", {}).copy()
+        self._last_warnings = warnings.get("last", {}).copy()
         self._calibration = Calibration(config.v3_calibration) if config.v3_calibration is not None else None
         if self._calibration is not None and "v3_calibration" in state:
             self._calibration.load_state_dict(state["v3_calibration"])

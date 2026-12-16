@@ -48,8 +48,10 @@ class AdaptiveSignals:
         values = {"loss": metrics.loss}
         if available:
             values["gradient"] = math.hypot(*available.values())
+        if metrics.global_grad_norm is not None:
+            values["gradient"] = metrics.global_grad_norm
         pre_clip = metrics.pre_clip_grad_norm
-        if (use_pre_clip_norm and available and not (metrics.amp_skipped or metrics.amp_overflow_pending)
+        if (use_pre_clip_norm and "gradient" in values and not (metrics.amp_skipped or metrics.amp_overflow_pending)
                 and pre_clip is not None and math.isfinite(pre_clip) and pre_clip >= 0):
             values["gradient"] = pre_clip
 
@@ -145,15 +147,19 @@ class AdaptiveSignals:
             and not (metrics.amp_skipped or metrics.amp_overflow_pending)
             and metrics.optimizer_update_boundary is not False and metrics.loss_is_finite
         )
-        collapsed = (eligible and loss_base > self.epsilon and metrics.loss >= 0.8 * loss_base
+        collapsed = (eligible and loss_base > self.epsilon and metrics.loss >= config.collapse_loss_floor * loss_base
                      and gradient <= gradient_base * config.gradient_collapse_ratio)
+        transient = (collapsed and config.transient_collapse_ratio is not None
+                     and gradient_base > 1e-6 and gradient <= gradient_base * config.transient_collapse_ratio)
         prior = self.collapse_streak if consecutive else 0
         self.collapse_streak = min(config.collapse_persistence, prior + 1) if collapsed else 0
-        if self.collapse_streak == config.collapse_persistence:
+        if transient or self.collapse_streak == config.collapse_persistence:
+            limit = config.transient_collapse_ratio if transient else config.gradient_collapse_ratio
             reports.append(_report(
                 metrics, "vanishing_gradient", "global_gradient_norm", gradient, gradient_base,
-                gradient_base * config.gradient_collapse_ratio, 1 - gradient / gradient_base,
-                "training_dynamics", "The global gradient remained near zero relative to its prior reference.",
+                gradient_base * limit, 1 - gradient / gradient_base, "training_dynamics",
+                ("The global gradient collapsed abruptly under a substantial loss." if transient else
+                 "The global gradient remained near zero relative to its prior reference."),
                 critical=True, consecutive_steps=self.collapse_streak,
             ))
         return bool(

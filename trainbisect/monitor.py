@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import partial
 import json
+import math
 from numbers import Integral, Real
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -127,7 +128,8 @@ class TrainingMonitor:
         self._active_step = None
 
     @torch.no_grad()
-    def collect(self, loss: float | Tensor, *, gradients_computed: bool = True) -> TrainingMetrics:
+    def collect(self, loss: float | Tensor, *, gradients_computed: bool = True,
+                gradient_limit: float | None = None) -> TrainingMetrics:
         """Record and return a snapshot before the optimizer update.
 
         Pass ``gradients_computed=False`` when an attempt stops before backward
@@ -143,11 +145,15 @@ class TrainingMonitor:
             for name, parameter in self._model.named_parameters()
         )
         config = self.config
-        parameters = (
-            _collect_parameter_metrics(list(pairs), config)
-            if config and (config.batch_scalar_transfers or config.fast_norms) else
-            {name: _parameter_metrics(parameter, gradient) for name, parameter, gradient in pairs}
-        )
+        tiered = config is not None and config.tiered
+        compact = tiered and not active_step.detailed and gradient_limit is not None
+        global_norm = None
+        if compact:
+            parameters, global_norm = _screen_parameters(list(pairs), config, gradient_limit)
+        elif config and (config.batch_scalar_transfers or config.fast_norms):
+            parameters = _collect_parameter_metrics(list(pairs), config)
+        else:
+            parameters = {name: _parameter_metrics(parameter, gradient) for name, parameter, gradient in pairs}
         activations = (
             resolve_activations(active_step.activations, config.batch_scalar_transfers)
             if config is not None else active_step.activations
@@ -159,7 +165,8 @@ class TrainingMonitor:
             for names in by_device.values():
                 readings = torch.stack([active_step.validity_records[name] for name in names]).tolist()
                 for name, (has_nan, has_inf) in zip(names, readings, strict=True):
-                    activations[name] = ActivationStats(has_nan=has_nan, has_inf=has_inf)
+                    if not compact or has_nan or has_inf:
+                        activations[name] = ActivationStats(has_nan=has_nan, has_inf=has_inf)
         relu_fractions = None
         if active_step.relu_records:
             groups = {}
@@ -185,6 +192,9 @@ class TrainingMonitor:
             monitoring_mode=active_step.mode,
             activation_details_sampled=active_step.detailed if active_step.mode else None,
             relu_zero_fractions=relu_fractions,
+            global_grad_norm=global_norm,
+            monitoring_tier=("enhanced" if active_step.mode in {"full", "investigation", "recovery"}
+                             else "lightweight") if tiered else None,
         )
         if self._retain_history:
             self._history.append(metrics)
@@ -302,14 +312,29 @@ def _parameter_metrics(parameter: Tensor, gradient: Tensor | None) -> ParameterM
 
 
 def _collect_parameter_metrics(pairs, config: MonitoringConfig) -> dict[str, ParameterMetrics]:
+    return {name: ParameterMetrics(*reading) for name, reading in _parameter_readings(pairs, config)}
+
+
+def _parameter_readings(pairs, config: MonitoringConfig):
     values = [tensor for _, weight, gradient in pairs for tensor in (weight, gradient) if tensor is not None]
     norms = iter(tensor_norms(values, fast=config.fast_norms, batch=config.batch_scalar_transfers))
-    parameters = {}
     for name, _, gradient in pairs:
         weight_norm, weight_nan, weight_inf = next(norms)
         grad_norm, grad_nan, grad_inf = next(norms) if gradient is not None else (None, False, False)
-        parameters[name] = ParameterMetrics(weight_norm, grad_norm, weight_nan, weight_inf, grad_nan, grad_inf)
-    return parameters
+        yield name, (weight_norm, grad_norm, weight_nan, weight_inf, grad_nan, grad_inf)
+
+
+def _screen_parameters(pairs, config, gradient_limit):
+    """Retain individual evidence for hard failures and aggregate healthy gradients."""
+    exceptional = {}
+    gradients = []
+    for name, reading in _parameter_readings(pairs, config):
+        _, norm, weight_nan, weight_inf, grad_nan, grad_inf = reading
+        if norm is not None and not (grad_nan or grad_inf):
+            gradients.append(norm)
+        if weight_nan or weight_inf or grad_nan or grad_inf or (norm is not None and norm > gradient_limit):
+            exceptional[name] = ParameterMetrics(*reading)
+    return exceptional, math.hypot(*gradients) if gradients else None
 
 
 def tensor_norm_and_flags(tensor: Tensor) -> tuple[float, bool, bool]:

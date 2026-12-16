@@ -175,7 +175,35 @@ def _read_manifest(stream: BinaryIO, *, verify: bool) -> dict | None:
     return manifest
 
 
-def _seal_archive(path: Path, step: int, protected: bool) -> int:
+class _ArchiveWriter:
+    """Hash the ZIP stream as PyTorch writes it, excluding its final two bytes."""
+
+    def __init__(self, stream: BinaryIO):
+        self.stream = stream
+        self.digest = hashlib.sha256()
+        self.tail = b""
+        self.size = 0
+
+    def write(self, data) -> int:
+        view = memoryview(data).cast("B")
+        count = self.stream.write(view)
+        if count != len(view):
+            raise OSError("Incomplete checkpoint archive write")
+        self.size += count
+        if count >= 2:
+            self.digest.update(self.tail)
+            self.digest.update(view[:-2])
+            self.tail = bytes(view[-2:])
+        elif count:
+            self.digest.update(self.tail[:-1])
+            self.tail = self.tail[-1:] + bytes(view)
+        return count
+
+    def flush(self) -> None:
+        self.stream.flush()
+
+
+def _seal_archive(path: Path, step: int, protected: bool, writer: _ArchiveWriter | None = None) -> int:
     """Store integrity metadata inside the same atomically committed file."""
     with path.open("r+b") as stream:
         size = stream.seek(0, os.SEEK_END)
@@ -189,7 +217,15 @@ def _seal_archive(path: Path, step: int, protected: bool) -> int:
             "protected": protected,
             "archive_bytes": size,
         }
-        comment = _manifest_bytes({**metadata, "sha256": _archive_digest(stream, metadata)})
+        if writer is None:
+            digest = _archive_digest(stream, metadata)
+        else:
+            if writer.size != size or writer.tail != b"\0\0":
+                raise CheckpointIntegrityError("Written checkpoint archive does not match its digest")
+            writer.digest.update(_manifest_bytes(metadata))
+            digest = writer.digest.hexdigest()
+            stream.seek(size - 2)
+        comment = _manifest_bytes({**metadata, "sha256": digest})
         stream.write(len(comment).to_bytes(2, "little"))
         stream.write(comment)
         stream.flush()
@@ -220,6 +256,7 @@ class CheckpointManager:
         snapshot_budget_bytes: int | None = None,
         measure_runtime: bool = False,
         trusted_legacy: bool = False,
+        stream_integrity: bool = False,
     ):
         if interval <= 0:
             raise ValueError("Checkpoint interval must be positive")
@@ -236,6 +273,8 @@ class CheckpointManager:
             raise ValueError("async_queue_size must be a nonnegative integer")
         if type(trusted_legacy) is not bool:
             raise TypeError("trusted_legacy must be a boolean")
+        if type(stream_integrity) is not bool:
+            raise TypeError("stream_integrity must be a boolean")
 
         self.checkpoint_dir = Path(checkpoint_dir)
         self.interval = interval
@@ -246,6 +285,7 @@ class CheckpointManager:
         self.snapshot_budget_bytes = snapshot_budget_bytes
         self.measure_runtime = measure_runtime
         self.trusted_legacy = trusted_legacy
+        self.stream_integrity = stream_integrity
         self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
 
         self._index = CheckpointIndex(self.checkpoint_dir)
@@ -447,10 +487,17 @@ class CheckpointManager:
                 temporary = Path(stream.name)
             try:
                 serialization_started = perf_counter()
-                torch.save(checkpoint, temporary)
+                writer = None
+                if self.stream_integrity:
+                    with temporary.open("wb") as stream:
+                        writer = _ArchiveWriter(stream)
+                        torch.save(checkpoint, writer)
+                else:
+                    torch.save(checkpoint, temporary)
                 serialization_seconds = perf_counter() - serialization_started
                 integrity_started = perf_counter()
-                size = _seal_archive(temporary, step, protected)
+                size = (_seal_archive(temporary, step, protected, writer) if writer is not None
+                        else _seal_archive(temporary, step, protected))
                 integrity_seconds = perf_counter() - integrity_started
                 evictions = self._plan_retention(path, size)
                 self._publish(temporary, path, evictions)

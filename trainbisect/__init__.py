@@ -7,6 +7,7 @@ from .calibration import CalibrationConfig
 from .checkpoint_schedule import AdaptiveCheckpointConfig
 from .diagnosis import DiagnosisBudget
 from .monitoring import HybridMonitoringConfig, MonitoringConfig
+from .presets import MonitoringPreset, monitoring_detector
 from .rule_detection import RuleConfig, RuleDetector, TaskContract
 
 from .replay import (
@@ -40,6 +41,7 @@ __all__ = [
     "DiagnosisBudget",
     "HybridMonitoringConfig",
     "MonitoringConfig",
+    "MonitoringPreset",
     "ReplayBatch",
     "ReplayContext",
     "ReplayCostModel",
@@ -56,5 +58,6 @@ __all__ = [
     "TrainingStep",
     "TrainingState",
     "V3RefinementConfig",
+    "monitoring_detector",
     "gradient_norm",
 ]

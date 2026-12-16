@@ -15,12 +15,25 @@ class V3RefinementConfig:
     shock_loss_ratio: float = 4.0
     shock_gradient_ratio: float = 3.0
     max_learning_rate_jump: float | None = None
+    collapse_loss_floor: float = 0.8
+    transient_collapse_ratio: float | None = None
+    warning_confirmation_steps: int = 1
+    warning_cooldown: int = 0
 
     def __post_init__(self) -> None:
         if not math.isfinite(self.gradient_collapse_ratio) or not 0 < self.gradient_collapse_ratio < 1:
             raise ValueError("gradient_collapse_ratio must lie strictly between zero and one")
         if type(self.collapse_persistence) is not int or self.collapse_persistence < 2:
             raise ValueError("collapse_persistence must be an integer of at least two")
+        if not math.isfinite(self.collapse_loss_floor) or not 0 < self.collapse_loss_floor <= 1:
+            raise ValueError("collapse_loss_floor must be in (0, 1]")
+        ratio = self.transient_collapse_ratio
+        if ratio is not None and (not math.isfinite(ratio) or not 0 < ratio < self.gradient_collapse_ratio):
+            raise ValueError("transient_collapse_ratio must be below gradient_collapse_ratio")
+        for name, minimum in (("warning_confirmation_steps", 1), ("warning_cooldown", 0)):
+            value = getattr(self, name)
+            if type(value) is not int or value < minimum:
+                raise ValueError(f"{name} must be an integer of at least {minimum}")
         for name in ("shock_loss_ratio", "shock_gradient_ratio", "max_learning_rate_jump"):
             value = getattr(self, name)
             if value is None and name == "max_learning_rate_jump":

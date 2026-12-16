@@ -98,6 +98,8 @@ class TrainingMetrics:
     activation_details_sampled: bool | None = None
     relu_zero_fractions: dict[str, float] | None = None
     parameter_update_ratio: float | None = None
+    global_grad_norm: float | None = None
+    monitoring_tier: str | None = None
 
     @property
     def loss_is_finite(self) -> bool:
@@ -106,6 +108,9 @@ class TrainingMetrics:
     def to_dict(self) -> dict[str, JSONValue]:
         """Return a payload that can be serialized with strict JSON encoding."""
         values = asdict(self)
+        for name in ("global_grad_norm", "monitoring_tier"):
+            if values[name] is None:
+                del values[name]
         # Keep the original payload shape when no batch metadata was supplied.
         for name in (
             "batch_id", "sample_ids", "input_rows", "sample_losses", "learning_rates",

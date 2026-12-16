@@ -153,6 +153,8 @@ class TrainBisect:
                                                 "checkpoint_blocking_seconds")}
         self._suspicion_anchor = None
         self._suspicious = False
+        self._checkpoint_warning_streak = 0
+        self._last_logged_metric_step = 0
         self._interval_changes = deque(maxlen=256)
         if logging is not None and not isinstance(logging, RunLogConfig):
             raise TypeError("logging must be a RunLogConfig")
@@ -470,6 +472,8 @@ class TrainBisect:
                     encoding="utf-8",
                 )
             )
+            if self._logging is not None and self._logging.buffer_bytes and self._logging.metrics_interval > 1:
+                self._events = BufferedMetrics(self._events, self._logging.buffer_bytes)
 
             config_path = self.run_dir / "config.json"
 
@@ -569,6 +573,8 @@ class TrainBisect:
 
         try:
             try:
+                if self.latest_metrics is not None and self.latest_metrics.step != self._last_logged_metric_step:
+                    self._write_metric(self.latest_metrics)
                 self._metrics.flush()
                 self._events.flush()
                 self._collect_checkpoints(wait=True)
@@ -693,13 +699,10 @@ class TrainBisect:
     def _log_observation(self, observation: StepObservation) -> bool:
         started = perf_counter() if self._measure_runtime else 0.0
         self.latest_metrics = observation.metrics
-
-        self._metrics.write(
-            json.dumps(
-                observation.metrics.to_dict(),
-                allow_nan=False,
-            ) + "\n"
-        )
+        step = observation.metrics.step
+        interval = self._logging.metrics_interval if self._logging is not None else 1
+        if step == 1 or step % interval == 0 or observation.anomalies:
+            self._write_metric(observation.metrics)
 
         stopping_flags = observation.stopping
         if stopping_flags is None:
@@ -729,6 +732,10 @@ class TrainBisect:
             self._runtime["logging_seconds"] += perf_counter() - started
         return any(stopping_flags)
 
+    def _write_metric(self, metrics: TrainingMetrics) -> None:
+        self._metrics.write(json.dumps(metrics.to_dict(), allow_nan=False) + "\n")
+        self._last_logged_metric_step = metrics.step
+
     def _log_interrupted_attempt(self, observe: StepObserver, error: BaseException) -> None:
         try:
             observation = observe.observation
@@ -746,9 +753,18 @@ class TrainBisect:
     ) -> TrainingStep:
         stop = self._log_observation(observation)
         step = observation.metrics.step
-        if self._adaptive_checkpointing is not None and self._adaptive_checkpointing.prioritize_suspicion:
+        adaptive = self._adaptive_checkpointing
+        if adaptive is not None and adaptive.prioritize_suspicion:
             mode, _ = self.detector.monitoring_collection(step + 1)
-            suspicious = bool(observation.anomalies) or mode in {"investigation", "recovery"}
+            if observation.anomalies:
+                self._checkpoint_warning_streak = min(adaptive.warning_patience, self._checkpoint_warning_streak + 1)
+            else:
+                self._checkpoint_warning_streak = 0
+            investigating = mode in {"investigation", "recovery"}
+            suspicious = (
+                stop or self._checkpoint_warning_streak >= adaptive.warning_patience
+                or (investigating and (adaptive.warning_patience == 1 or self._suspicious))
+            )
             if suspicious and not self._suspicious:
                 for candidate in reversed(self.checkpoints.checkpoint_steps):
                     if self.checkpoints.hold(candidate):

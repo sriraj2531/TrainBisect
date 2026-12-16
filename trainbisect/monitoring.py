@@ -18,10 +18,13 @@ class MonitoringConfig:
     batch_scalar_transfers: bool = True
     fast_norms: bool = True
     fast_activation_hooks: bool = True
+    batch_activation_checks: bool = False
 
     def __post_init__(self) -> None:
         if self.mode not in {"full", "lightweight", "adaptive", "investigation"}:
             raise ValueError("Unsupported monitoring mode")
+        if type(self.batch_activation_checks) is not bool:
+            raise ValueError("batch_activation_checks must be boolean")
         for name in ("detail_interval", "escalation_steps", "cooldown_steps", "recovery_steps"):
             value = getattr(self, name)
             if type(value) is not int or value < 1:

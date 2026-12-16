@@ -161,8 +161,8 @@ class StepObserver:
         if config.mode == "v5":
             if self._input_rows is not None and config.adaptive.roughness_score is not None:
                 self._roughness = summarize_spatial_roughness(batch.inputs, self._input_rows)
-            if config.adaptive.target_history_size and batch.sample_ids is not None:
-                self._target_labels = observed_class_targets(batch.targets, self.loss_fn, len(batch.sample_ids))
+        if config.monitors_stable_targets and batch.sample_ids is not None:
+            self._target_labels = observed_class_targets(batch.targets, self.loss_fn, len(batch.sample_ids))
         mode, detailed = self.detector.monitoring_collection(self.step)
         if config.monitoring is not None or self.monitor.config is not None:
             self.monitor.config = config.monitoring
@@ -281,7 +281,10 @@ def observe_batch(
     ) as observe:
         predictions = model(batch.inputs)
         loss = loss_fn(predictions, batch.targets)
-        if detector.config.rules is not None and loss.numel() == 1 and not loss.is_complex():
+        config = detector.config
+        if (config.rules is not None or (config.monitoring and config.monitoring.batch_scalar_transfers)) and (
+            loss.numel() == 1 and not loss.is_complex()
+        ):
             loss_reading = float(loss.detach())
             gradients_computed = math.isfinite(loss_reading)
         else:

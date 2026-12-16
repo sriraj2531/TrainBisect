@@ -8,12 +8,15 @@ from typing import TextIO
 class RunLogConfig:
     buffer_bytes: int = 64 * 1024
     status_interval: int = 50
+    metrics_interval: int = 1
 
     def __post_init__(self) -> None:
         for name in ("buffer_bytes", "status_interval"):
             value = getattr(self, name)
             if type(value) is not int or value < 0:
                 raise ValueError(f"{name} must be a nonnegative integer")
+        if type(self.metrics_interval) is not int or self.metrics_interval < 1:
+            raise ValueError("metrics_interval must be a positive integer")
 
 
 class BufferedMetrics:

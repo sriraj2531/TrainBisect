@@ -6,7 +6,7 @@ import gzip
 import json
 from pathlib import Path
 
-from experiments.day13_benchmark import write_csv
+from experiments.day12_benchmark import write_csv
 
 
 def audit_day12(root, output):

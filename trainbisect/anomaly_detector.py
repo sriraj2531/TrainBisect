@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass, field
 import math
 from statistics import median
 
-from .adaptive import AdaptiveConfig
+from .adaptive import AdaptiveConfig, V3RefinementConfig
 from .adaptive_detection import AdaptiveSignals
 from .calibration import Calibration, CalibrationConfig
 from .monitoring import HybridMonitoringConfig, MonitoringConfig, MonitoringSchedule
@@ -47,12 +47,14 @@ class DetectorConfig:
     v3_calibration: CalibrationConfig | None = None
     rules: RuleConfig | None = None
     hybrid_monitoring: HybridMonitoringConfig | None = None
+    v3_refinement: V3RefinementConfig | None = None
 
     def __post_init__(self) -> None:
         if self.mode not in DETECTOR_MODES:
             raise ValueError(f"Detector mode must be one of {', '.join(DETECTOR_MODES)}")
         for name, config_type in (("monitoring", MonitoringConfig), ("v3_calibration", CalibrationConfig),
-                                  ("rules", RuleConfig), ("hybrid_monitoring", HybridMonitoringConfig)):
+                                  ("rules", RuleConfig), ("hybrid_monitoring", HybridMonitoringConfig),
+                                  ("v3_refinement", V3RefinementConfig)):
             value = getattr(self, name)
             if isinstance(value, dict):
                 object.__setattr__(self, name, config_type(**value))
@@ -60,6 +62,8 @@ class DetectorConfig:
                 raise TypeError(f"{name} must be a {config_type.__name__}")
         if self.v3_calibration is not None and self.mode != "v3":
             raise ValueError("v3_calibration requires detector mode v3")
+        if self.v3_refinement is not None and self.mode != "v3":
+            raise ValueError("v3_refinement requires detector mode v3")
         if self.mode in {"v6", "v7"}:
             if self.rules is None:
                 object.__setattr__(self, "rules", RuleConfig(monitoring_interval=4 if self.mode == "v7" else 1))
@@ -99,10 +103,16 @@ class DetectorConfig:
 
     def to_dict(self) -> dict:
         values = asdict(self)
-        for name in ("monitoring", "v3_calibration", "rules", "hybrid_monitoring"):
+        for name in ("monitoring", "v3_calibration", "rules", "hybrid_monitoring", "v3_refinement"):
             if values[name] is None:
                 del values[name]
+        if "monitoring" in values and not values["monitoring"]["batch_activation_checks"]:
+            del values["monitoring"]["batch_activation_checks"]
         return values
+
+    @property
+    def monitors_stable_targets(self) -> bool:
+        return bool(self.adaptive.target_history_size and (self.mode == "v5" or self.v3_refinement is not None))
 
 
 @dataclass(frozen=True)
@@ -132,14 +142,26 @@ class AnomalyDetector:
         self._low_gradients: dict[str, int] = {}
         self._stagnation_losses: deque[float] = deque(maxlen=self.config.stagnation_window or 0)
         self._stagnating = False
-        self._adaptive = AdaptiveSignals(self.config.adaptive, self.config.epsilon) if self.config.mode in {"v2", "v3", "v5", "v7"} else None
-        self._provenance = ProvenanceSignals(self.config.adaptive, self.config.epsilon) if self.config.mode == "v5" else None
+        self._adaptive = self._make_adaptive()
+        self._provenance = self._make_provenance()
         self._rules = RuleDetector(self.config.rules) if self.config.rules is not None else None
         self._intensive_until = 0
         self._last_stat_step = 0
         self._monitoring_schedule = MonitoringSchedule()
         calibration = self.config.v3_calibration
         self._calibration = Calibration(calibration) if calibration is not None else None
+
+    def _make_adaptive(self) -> AdaptiveSignals | None:
+        config = self.config
+        if config.mode in {"v2", "v3", "v5", "v7"}:
+            return AdaptiveSignals(config.adaptive, config.epsilon, config.v3_refinement)
+        return None
+
+    def _make_provenance(self) -> ProvenanceSignals | None:
+        config = self.config
+        if config.mode == "v5" or config.monitors_stable_targets:
+            return ProvenanceSignals(config.adaptive, config.epsilon)
+        return None
 
     def monitoring_collection(self, step: int) -> tuple[str | None, bool]:
         if self._rules is not None:
@@ -222,7 +244,7 @@ class AnomalyDetector:
             reports.extend(self._adaptive.detect(
                 metrics, hybrid=self.config.mode in {"v3", "v5"},
                 hard_failure=any(report.severity == "critical" for report in reports), consecutive=consecutive,
-                use_pre_clip_norm=self._calibration is not None,
+                use_pre_clip_norm=self._calibration is not None or self.config.v3_refinement is not None,
             ))
         if provenance is not None and not any(report.severity == "critical" for report in reports):
             provenance.update(metrics)
@@ -310,10 +332,10 @@ class AnomalyDetector:
         self._stagnating = state.get("stagnating", False)
         self._run_id = run_id
         self._last_step = last_step
-        self._adaptive = AdaptiveSignals(config.adaptive, config.epsilon) if config.mode in {"v2", "v3", "v5", "v7"} else None
+        self._adaptive = self._make_adaptive()
         if self._adaptive is not None:
             self._adaptive.load_state_dict(state["adaptive"])
-        self._provenance = ProvenanceSignals(config.adaptive, config.epsilon) if config.mode == "v5" else None
+        self._provenance = self._make_provenance()
         if self._provenance is not None:
             self._provenance.load_state_dict(state["provenance"])
         self._monitoring_schedule = MonitoringSchedule(**state.get("monitoring_schedule", {}))

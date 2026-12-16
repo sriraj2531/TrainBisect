@@ -29,6 +29,7 @@ class _ActiveStep:
     rule_sample: bool | None = None
     activations: dict[str, ActivationStats | Tensor] = field(default_factory=dict)
     relu_records: dict[str, Tensor] = field(default_factory=dict)
+    validity_records: dict[str, Tensor] = field(default_factory=dict)
 
 
 class TrainingMonitor:
@@ -151,6 +152,14 @@ class TrainingMonitor:
             resolve_activations(active_step.activations, config.batch_scalar_transfers)
             if config is not None else active_step.activations
         )
+        if active_step.validity_records:
+            by_device = {}
+            for name, flags in active_step.validity_records.items():
+                by_device.setdefault(flags.device, []).append(name)
+            for names in by_device.values():
+                readings = torch.stack([active_step.validity_records[name] for name in names]).tolist()
+                for name, (has_nan, has_inf) in zip(names, readings, strict=True):
+                    activations[name] = ActivationStats(has_nan=has_nan, has_inf=has_inf)
         relu_fractions = None
         if active_step.relu_records:
             groups = {}
@@ -235,6 +244,14 @@ class TrainingMonitor:
         if active_step.rule_sample is not None and not active_step.detailed:
             return
         config = self.config
+        if config and config.batch_activation_checks and not active_step.detailed and output.is_cuda:
+            if output.numel():
+                flags = torch.stack((output.isnan().any(), output.isinf().any()))
+                previous = active_step.validity_records.get(name)
+                active_step.validity_records[name] = flags if previous is None else previous.logical_or(flags)
+            else:
+                active_step.activations[name] = ActivationStats()
+            return
         current = (
             activation_reading(output, active_step.detailed)
             if (config and config.fast_activation_hooks) or not active_step.detailed else _activation_stats(output)

@@ -1,6 +1,6 @@
 """Public TrainBisect interface for external PyTorch training runs."""
 
-from .adaptive import AdaptiveConfig
+from .adaptive import AdaptiveConfig, V3RefinementConfig
 
 from .anomaly_detector import DetectorConfig
 from .calibration import CalibrationConfig
@@ -53,5 +53,6 @@ __all__ = [
     "TaskContract",
     "TrainingStep",
     "TrainingState",
+    "V3RefinementConfig",
     "gradient_norm",
 ]

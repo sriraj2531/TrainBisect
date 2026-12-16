@@ -7,6 +7,29 @@ from statistics import fmean, median, pstdev
 
 
 @dataclass(frozen=True)
+class V3RefinementConfig:
+    """Opt-in confirmation and declared learning-rate limits for V3."""
+
+    gradient_collapse_ratio: float = 1e-4
+    collapse_persistence: int = 2
+    shock_loss_ratio: float = 4.0
+    shock_gradient_ratio: float = 3.0
+    max_learning_rate_jump: float | None = None
+
+    def __post_init__(self) -> None:
+        if not math.isfinite(self.gradient_collapse_ratio) or not 0 < self.gradient_collapse_ratio < 1:
+            raise ValueError("gradient_collapse_ratio must lie strictly between zero and one")
+        if type(self.collapse_persistence) is not int or self.collapse_persistence < 2:
+            raise ValueError("collapse_persistence must be an integer of at least two")
+        for name in ("shock_loss_ratio", "shock_gradient_ratio", "max_learning_rate_jump"):
+            value = getattr(self, name)
+            if value is None and name == "max_learning_rate_jump":
+                continue
+            if not math.isfinite(value) or value <= 1:
+                raise ValueError(f"{name} must be finite and greater than one")
+
+
+@dataclass(frozen=True)
 class AdaptiveConfig:
     window: int = 16
     warmup: int = 6

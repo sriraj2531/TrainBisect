@@ -105,10 +105,13 @@ def _context(device, *, replay_step=_amp_accumulation_step, optimized=False):
     adapter = Stream(device)
     config = DetectorConfig(mode="v1")
     if optimized:
-        from trainbisect import CalibrationConfig, MonitoringConfig
+        from trainbisect import CalibrationConfig, MonitoringConfig, V3RefinementConfig
 
+        phase3 = optimized == "phase3"
         config = DetectorConfig(
-            mode="v3", monitoring=MonitoringConfig(mode="adaptive"), v3_calibration=CalibrationConfig(),
+            mode="v3", monitoring=MonitoringConfig(mode="adaptive", batch_activation_checks=phase3),
+            v3_calibration=None if phase3 else CalibrationConfig(),
+            v3_refinement=V3RefinementConfig() if phase3 else None,
         )
     return ReplayContext(
         model, optimizer, AnomalyDetector(config), adapter,
@@ -142,7 +145,7 @@ class RecordingReplay(ReplayEngine):
     "cpu",
     pytest.param("cuda", marks=pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA unavailable")),
 ])
-@pytest.mark.parametrize("optimized", [False, True], ids=["reference", "optimized"])
+@pytest.mark.parametrize("optimized", [False, True, "phase3"], ids=["reference", "optimized", "phase3"])
 def test_amp_clipping_dropout_batchnorm_and_partial_accumulation_replay(tmp_path, device_name, optimized):
     device = torch.device(device_name)
     live = _context(device, optimized=optimized)

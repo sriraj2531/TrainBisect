@@ -5,6 +5,7 @@ from .adaptive import AdaptiveConfig, V3RefinementConfig
 from .anomaly_detector import DetectorConfig
 from .calibration import CalibrationConfig
 from .checkpoint_schedule import AdaptiveCheckpointConfig
+from .diagnosis import DiagnosisBudget
 from .monitoring import HybridMonitoringConfig, MonitoringConfig
 from .rule_detection import RuleConfig, RuleDetector, TaskContract
 
@@ -36,6 +37,7 @@ __all__ = [
     "AdaptiveCheckpointConfig",
     "CalibrationConfig",
     "DetectorConfig",
+    "DiagnosisBudget",
     "HybridMonitoringConfig",
     "MonitoringConfig",
     "ReplayBatch",

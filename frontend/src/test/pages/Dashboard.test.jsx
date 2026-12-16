@@ -24,7 +24,8 @@ import {
   getErrorMessage,
 } from '../../api/client'
 
-vi.mock('../../api/client', () => ({
+vi.mock('../../api/client', async (importOriginal) => ({
+  ...await importOriginal(),
   trainBisectApi: {
     getHealth: vi.fn(),
     getDashboard: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock('../../api/client', () => ({
     getMetrics: vi.fn(),
     getAnomalies: vi.fn(),
     getReport: vi.fn(),
+    compareRuns: vi.fn(),
     bisect: vi.fn(),
   },
 
@@ -210,6 +212,30 @@ beforeEach(() => {
   )
 
   trainBisectApi.getReport.mockResolvedValue(report)
+})
+
+it('compares the selected run with another saved run', async () => {
+  const user = userEvent.setup()
+  trainBisectApi.compareRuns.mockResolvedValue({
+    left: {
+      run_id: primaryRun.run_id, first_failing_step: 73, replay_strategy: 'sequential',
+      latest_global_gradient_norm: 5.0, latest_learning_rates: [0.002, null],
+    },
+    right: { run_id: secondaryRun.run_id, first_failing_step: null, recorded_steps: 20 },
+  })
+  render(<Dashboard />)
+  await waitForRun()
+
+  await user.click(screen.getByText('Compare training runs'))
+  await user.selectOptions(screen.getByLabelText('Compare with'), secondaryRun.run_id)
+  await user.click(screen.getByRole('button', { name: 'Compare' }))
+
+  const table = await screen.findByRole('table', { name: 'Run comparison' })
+  expect(trainBisectApi.compareRuns).toHaveBeenCalledWith(primaryRun.run_id, secondaryRun.run_id)
+  expect(within(table).getByRole('columnheader', { name: secondaryRun.run_id })).toBeVisible()
+  expect(within(table).getByRole('row', { name: /First verified failing step/ })).toHaveTextContent('73')
+  expect(within(table).getByRole('row', { name: /Latest global gradient norm/ })).toHaveTextContent('5')
+  expect(within(table).getByRole('row', { name: /Latest learning rates/ })).toHaveTextContent('Group 1 0.002, Group 2 N/A')
 })
 
 // --------------------------------------------------

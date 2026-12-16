@@ -1,0 +1,162 @@
+{
+  "run_id": "fault",
+  "detected_step": 4,
+  "metrics": {
+    "run_id": "fault",
+    "step": 4,
+    "epoch": 2,
+    "loss": null,
+    "parameters": {
+      "weight": {
+        "weight_norm": 1.8387500047683716,
+        "gradient_norm": null,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "bias": {
+        "weight_norm": 0.43424999713897705,
+        "gradient_norm": null,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      }
+    },
+    "activations": {
+      "<root>": {
+        "mean": 5.031125009059906,
+        "std": 2.0557849488330566,
+        "minimum": 2.2730000019073486,
+        "maximum": 7.789249897003174,
+        "has_nan": false,
+        "has_inf": false
+      }
+    },
+    "batch_id": "batch-4",
+    "sample_ids": [
+      11,
+      22,
+      33,
+      44
+    ],
+    "input_rows": [
+      {
+        "mean": 1.0,
+        "variance": 0.0,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "rms": 1.0
+      },
+      {
+        "mean": 2.0,
+        "variance": 0.0,
+        "minimum": 2.0,
+        "maximum": 2.0,
+        "rms": 2.0
+      },
+      {
+        "mean": 3.0,
+        "variance": 0.0,
+        "minimum": 3.0,
+        "maximum": 3.0,
+        "rms": 3.0
+      },
+      {
+        "mean": 4.0,
+        "variance": 0.0,
+        "minimum": 4.0,
+        "maximum": 4.0,
+        "rms": 4.0
+      }
+    ],
+    "sample_losses": {
+      "values": [
+        0.0745289996266365,
+        0.012488090433180332,
+        null,
+        0.04441560432314873
+      ],
+      "maximum": 0.0745289996266365,
+      "median": 0.04441560432314873,
+      "variance": 0.0006416952370498799,
+      "upper_quantiles": {
+        "p90": 0.06850632056593894,
+        "p95": 0.07151766009628772
+      },
+      "high_loss_count": 0,
+      "high_loss_fraction": 0.0,
+      "suspicious_sample_ids": [],
+      "disagreements": null,
+      "confidence": null
+    },
+    "learning_rates": [
+      0.04000000000000001
+    ],
+    "non_finite_values": {
+      "/loss": "nan",
+      "/sample_losses/values/2": "nan"
+    },
+    "loss_is_finite": false
+  },
+  "anomalies": [
+    {
+      "run_id": "fault",
+      "step": 4,
+      "affected_target": null,
+      "anomaly_type": "non_finite_loss",
+      "severity": "critical",
+      "observed_value": null,
+      "details": {
+        "metric_name": "loss",
+        "layer_name": null,
+        "expected_baseline": null,
+        "detection_threshold": null,
+        "explanation": "Detected NaN in loss.",
+        "non_finite_kinds": [
+          "nan"
+        ]
+      },
+      "non_finite_values": {
+        "/observed_value": "nan"
+      }
+    }
+  ],
+  "localization": {
+    "failure_found": false,
+    "first_failing_step": null,
+    "last_healthy_step": null,
+    "iterations": 0,
+    "replay_count": 0,
+    "replayed_steps": 0
+  },
+  "localization_status": "unavailable",
+  "investigation": {
+    "estimated_failure_origin": null,
+    "last_verified_healthy_step": null,
+    "origin_definition": "First reproducible stopping anomaly. Causal origin can precede this step.",
+    "cause_evidence": "unverified",
+    "evidence_basis": [],
+    "corrective_actions": []
+  },
+  "localization_note": "A checkpoint or replay input was unavailable.",
+  "replay_performance": {
+    "requested_strategy": "binary",
+    "selected_strategy": "binary",
+    "selection_reason": "Strategy explicitly requested by caller.",
+    "estimated_binary_cost_ms": 46.0,
+    "estimated_sequential_cost_ms": 12.0,
+    "checkpoint_restorations": 0,
+    "replayed_steps": 0,
+    "localization_duration_ms": 0.36639999962062575,
+    "cache_hits": 0,
+    "cache_misses": 0,
+    "cache_evictions": 0,
+    "anchored_verification_completed": false,
+    "verified": false,
+    "status": "unavailable",
+    "note": "A checkpoint or replay input was unavailable.",
+    "schema_version": 1
+  }
+}

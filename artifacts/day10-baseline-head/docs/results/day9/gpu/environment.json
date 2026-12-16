@@ -1,0 +1,34 @@
+{
+  "recorded_at": "2026-12-12T07:04:41+00:00",
+  "platform": "Linux",
+  "machine": "x86_64",
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+  "logical_cpus": 4,
+  "torch_threads": 1,
+  "python": "3.13.16",
+  "versions": {
+    "torch": "2.11.0+cu130",
+    "torchvision": "0.26.0+cu130",
+    "numpy": "2.1.3",
+    "matplotlib": "3.10.0",
+    "psutil": "5.9.5"
+  },
+  "requested_device": "cuda",
+  "cuda_available": true,
+  "cuda_version": "13.0",
+  "gpu": {
+    "name": "Tesla T4",
+    "total_memory_bytes": 15636037632,
+    "capability": [
+      7,
+      5
+    ],
+    "visible_devices": 2
+  },
+  "source": {
+    "revision": "af078425b31dedad0c3287d091ed4fefaadc5050",
+    "method": "git",
+    "tracked_worktree_dirty": false
+  },
+  "deterministic_algorithms": true
+}

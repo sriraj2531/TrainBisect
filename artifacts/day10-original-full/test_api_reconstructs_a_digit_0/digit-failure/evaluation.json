@@ -1,0 +1,132 @@
+{
+  "experiment": "label",
+  "architecture": "MLP 784-128-64-10",
+  "dataset": "synthetic",
+  "injected_faults": [
+    {
+      "kind": "label",
+      "step": 5,
+      "severity": 1.0,
+      "sample_ids": [
+        21
+      ],
+      "batch_rows": [
+        1
+      ],
+      "original_labels": [
+        1
+      ],
+      "modified_labels": [
+        4
+      ]
+    }
+  ],
+  "scheduled_steps": [
+    5
+  ],
+  "last_completed_step": 4,
+  "run_seconds": 0.23692310000114958,
+  "seed": 42,
+  "event_total": 1,
+  "warning_total": 0,
+  "first_loss": 2.2775421142578125,
+  "last_loss": 2.2955706119537354,
+  "attempted_steps": 5,
+  "injected_steps": [
+    5
+  ],
+  "detected_step": 5,
+  "stopping_types": [
+    "target_label_change"
+  ],
+  "detection": {
+    "tp": 1,
+    "fp": 0,
+    "tn": 4,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "warning_alerts": {
+    "tp": 0,
+    "fp": 0,
+    "tn": 4,
+    "fn": 1,
+    "precision": null,
+    "recall": 0.0,
+    "f1": 0.0
+  },
+  "critical_alerts": {
+    "tp": 1,
+    "fp": 0,
+    "tn": 4,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "all_alerts": {
+    "tp": 1,
+    "fp": 0,
+    "tn": 4,
+    "fn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "event_counts": {
+    "target_label_change": 1
+  },
+  "matches": [
+    {
+      "injected_step": 5,
+      "detected_step": 5,
+      "latency_steps": 0
+    }
+  ],
+  "alert_steps": [
+    5
+  ],
+  "warning_steps": [],
+  "critical_steps": [
+    5
+  ],
+  "all_alert_steps": [
+    5
+  ],
+  "replay_status": "verified",
+  "failure_window": [
+    4,
+    5
+  ],
+  "failure_window_size": 1,
+  "fault_in_window": true,
+  "localization_error_steps": 0,
+  "diagnosis_seconds": 0.15796100000079605,
+  "sample_identification": {
+    "affected_sample_ids": [
+      21
+    ],
+    "ranked_suspicious_ids": [
+      21
+    ],
+    "identified_sample_ids": [
+      21
+    ],
+    "precision": 1.0,
+    "recall": 1.0,
+    "top_k": 3,
+    "top_k_hit": true
+  },
+  "cause_category": "target_label_change",
+  "evidence": [
+    "Sample 21 (batch row 1). This row also matched the stopping detector evidence.",
+    "A previously observed sample ID now has a different class target.",
+    "At least one sample removal reduced the stopping evidence in this replay."
+  ],
+  "counterfactual_outcomes": {
+    "21": "disappeared"
+  },
+  "status": "pass"
+}

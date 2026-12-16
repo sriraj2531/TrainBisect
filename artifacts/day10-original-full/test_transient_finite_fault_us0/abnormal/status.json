@@ -1,0 +1,49 @@
+{
+  "run_id": "abnormal",
+  "phase": "stopped",
+  "detector_mode": "v1",
+  "last_completed_step": 29,
+  "current_step": 30,
+  "current_epoch": 3,
+  "detected_step": 30,
+  "diagnosis_seconds": 0.5652460000019346,
+  "localization_status": "verified",
+  "diagnosis_status": "completed",
+  "selected_checkpoint": "checkpoint_000024.pt",
+  "investigation_stages": [
+    {
+      "stage": "anomaly_detected",
+      "step": 30
+    },
+    {
+      "stage": "checkpoint_selected",
+      "step": 30
+    },
+    {
+      "stage": "replay_started",
+      "step": 30
+    },
+    {
+      "stage": "localizing",
+      "step": 30
+    },
+    {
+      "stage": "verifying_replay",
+      "step": 30
+    },
+    {
+      "stage": "root_cause",
+      "step": 30
+    },
+    {
+      "stage": "investigation_finished",
+      "step": 30
+    }
+  ],
+  "checkpoints": [
+    "checkpoints/checkpoint_000000.pt",
+    "checkpoints/checkpoint_000008.pt",
+    "checkpoints/checkpoint_000016.pt",
+    "checkpoints/checkpoint_000024.pt"
+  ]
+}

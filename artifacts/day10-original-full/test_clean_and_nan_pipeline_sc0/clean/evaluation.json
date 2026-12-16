@@ -1,0 +1,77 @@
+{
+  "experiment": "clean",
+  "architecture": "MLP 784-128-64-10",
+  "dataset": "synthetic",
+  "injected_faults": [],
+  "scheduled_steps": [],
+  "last_completed_step": 8,
+  "run_seconds": 0.08865579999837792,
+  "seed": 42,
+  "event_total": 1,
+  "warning_total": 1,
+  "first_loss": 2.3055453300476074,
+  "last_loss": 2.167976140975952,
+  "attempted_steps": 8,
+  "injected_steps": [],
+  "detected_step": null,
+  "stopping_types": [],
+  "detection": {
+    "tp": 0,
+    "fp": 0,
+    "tn": 8,
+    "fn": 0,
+    "precision": null,
+    "recall": null,
+    "f1": null
+  },
+  "warning_alerts": {
+    "tp": 0,
+    "fp": 1,
+    "tn": 7,
+    "fn": 0,
+    "precision": 0.0,
+    "recall": null,
+    "f1": 0.0
+  },
+  "critical_alerts": {
+    "tp": 0,
+    "fp": 0,
+    "tn": 8,
+    "fn": 0,
+    "precision": null,
+    "recall": null,
+    "f1": null
+  },
+  "all_alerts": {
+    "tp": 0,
+    "fp": 1,
+    "tn": 7,
+    "fn": 0,
+    "precision": 0.0,
+    "recall": null,
+    "f1": 0.0
+  },
+  "event_counts": {
+    "suspicious_layer": 1
+  },
+  "matches": [],
+  "alert_steps": [],
+  "warning_steps": [
+    6
+  ],
+  "critical_steps": [],
+  "all_alert_steps": [
+    6
+  ],
+  "replay_status": null,
+  "failure_window": null,
+  "failure_window_size": null,
+  "fault_in_window": null,
+  "localization_error_steps": null,
+  "diagnosis_seconds": null,
+  "sample_identification": null,
+  "cause_category": null,
+  "evidence": [],
+  "counterfactual_outcomes": {},
+  "status": "pass"
+}

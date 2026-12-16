@@ -1,5 +1,6 @@
 """Application services for accessing TrainBisect runs."""
 
+from collections.abc import Iterator
 import json
 from pathlib import Path
 from typing import Any
@@ -9,7 +10,8 @@ import os
 from threading import Lock
 
 from trainbisect.bisect import BisectionEngine, BisectionResult
-from trainbisect.checkpoint import CheckpointManager
+from trainbisect.checkpoint import CheckpointIntegrityError, CheckpointManager
+from trainbisect.checkpoint_index import CheckpointIndex
 from trainbisect.replay import ReplayBudgetExceeded, ReplayEngine, is_failure
 from trainbisect.replay_probe import ReplayProbe
 
@@ -27,6 +29,30 @@ DEFAULT_RUNS_DIRECTORY = PROJECT_ROOT / "runs"
 logger = logging.getLogger(__name__)
 
 REPLAY_LOCK = Lock()
+RUN_ARTIFACTS = ("metrics.jsonl", "anomalies.jsonl", "diagnostic.json")
+
+
+def _is_direct_path(path: Path) -> bool:
+    """Exclude symlinks, junctions, and filesystem aliases."""
+    try:
+        return not path.is_symlink() and path.resolve() == path
+    except (OSError, RuntimeError):
+        return False
+
+
+def _valid_run_id(run_id: str) -> bool:
+    return (
+        bool(run_id)
+        and run_id not in {".", ".."}
+        and not any(character in run_id for character in "/\\:")
+        and all(character.isprintable() for character in run_id)
+    )
+
+
+def _checkpoint_name(value: object) -> str | None:
+    if isinstance(value, str) and CheckpointIndex.PATTERN.fullmatch(value):
+        return value
+    return None
 
 
 class RunNotFoundError(Exception):
@@ -71,13 +97,13 @@ class RunService:
         """Check whether a directory contains training artifacts."""
 
         return directory.is_dir() and (any(
-            (directory / filename).is_file()
-            for filename in (
-                "metrics.jsonl",
-                "anomalies.jsonl",
-                "diagnostic.json",
-            )
-        ) or (directory.name.startswith("dashboard-") and (directory / "config.json").is_file()))
+            path.is_file() and _is_direct_path(path)
+            for path in (directory / filename for filename in RUN_ARTIFACTS)
+        ) or (
+            directory.name.startswith("dashboard-")
+            and (directory / "config.json").is_file()
+            and _is_direct_path(directory / "config.json")
+        ))
 
     def list_runs(self) -> list[str]:
         """Return the identifiers of available training runs."""
@@ -88,32 +114,19 @@ class RunService:
         return sorted(
             directory.name
             for directory in self.runs_directory.iterdir()
-            if directory.resolve().parent == self.runs_directory
-            and not directory.is_symlink()
+            if _valid_run_id(directory.name) and _is_direct_path(directory)
             and self._is_run_directory(directory)
         )
 
     def get_run_directory(self, run_id: str) -> Path:
         """Resolve the directory belonging to a training run."""
 
-        if (
-            not run_id
-            or run_id in {".", ".."}
-            or "/" in run_id
-            or "\\" in run_id
-            or ":" in run_id
-            or "\x00" in run_id
-        ):
+        if not _valid_run_id(run_id):
             raise RunNotFoundError("Invalid run identifier")
 
-        candidate = self.runs_directory / run_id
-        directory = candidate.resolve()
+        directory = self.runs_directory / run_id
 
-        if (
-            candidate.is_symlink()
-            or directory.parent != self.runs_directory
-            or not self._is_run_directory(directory)
-        ):
+        if not _is_direct_path(directory) or not self._is_run_directory(directory):
             raise RunNotFoundError(
                 f"Training run '{run_id}' was not found"
             )
@@ -131,10 +144,7 @@ class RunService:
 
         artifact = directory / filename
 
-        if (
-            artifact.is_symlink()
-            or artifact.resolve().parent != directory
-        ):
+        if not _is_direct_path(artifact):
             raise ArtifactReadError(
                 f"Invalid artifact location: {filename}"
             )
@@ -172,10 +182,8 @@ class RunService:
         return data
     
     @staticmethod
-    def _read_jsonl(path: Path) -> list[dict[str, Any]]:
-        """Read training records from a JSON Lines file."""
-
-        records: list[dict[str, Any]] = []
+    def _iter_jsonl(path: Path) -> Iterator[dict[str, Any]]:
+        """Stream training records from a JSON Lines file."""
 
         try:
             with path.open("r", encoding="utf-8") as file:
@@ -205,14 +213,22 @@ class RunService:
                             f"'{path.name}' at line {line_number}"
                         )
 
-                    records.append(record)
+                    yield record
 
         except (OSError, UnicodeError) as error:
             raise ArtifactReadError(
                 f"Unable to read JSONL artifact '{path.name}'"
             ) from error
 
-        return records
+    @staticmethod
+    def _read_jsonl(path: Path) -> list[dict[str, Any]]:
+        return list(RunService._iter_jsonl(path))
+
+    def iter_metrics(self, run_id: str) -> Iterator[dict[str, Any]]:
+        return self._iter_jsonl(self._get_artifact(run_id, "metrics.jsonl"))
+
+    def iter_anomalies(self, run_id: str) -> Iterator[dict[str, Any]]:
+        return self._iter_jsonl(self._get_artifact(run_id, "anomalies.jsonl"))
     
     def get_metrics(
         self,
@@ -286,11 +302,14 @@ class RunService:
                 phase = "completed"
         fields = (
             "last_completed_step", "current_step", "current_epoch", "detected_step",
-            "diagnosis_seconds", "localization_status", "diagnosis_status", "selected_checkpoint",
+            "diagnosis_seconds", "localization_status", "diagnosis_status",
         )
         extra = {key: recorded[key] for key in ("monitoring_mode", "runtime", "error") if key in recorded}
         if config.get("fault_step") is not None:
             extra["fault_step"] = config["fault_step"]
+        checkpoints = recorded.get("checkpoints", [])
+        if not isinstance(checkpoints, list):
+            raise ArtifactReadError("Invalid checkpoints in status.json")
         return {
             **extra,
             **{key: recorded.get(key) for key in fields},
@@ -299,7 +318,8 @@ class RunService:
             "detector_mode": recorded.get("detector_mode", detector.get("mode")),
             "detector_config": detector or None,
             "investigation_stages": recorded.get("investigation_stages", []),
-            "checkpoints": recorded.get("checkpoints", []),
+            "selected_checkpoint": _checkpoint_name(recorded.get("selected_checkpoint")),
+            "checkpoints": [name for item in checkpoints if (name := _checkpoint_name(item)) is not None],
             "checkpoint_count": summary["checkpoint_count"],
             "has_report": summary["has_report"],
             "experiment_id": config.get("experiment_id"),
@@ -315,17 +335,12 @@ class RunService:
 
         artifacts = {}
 
-        for filename in (
-            "metrics.jsonl",
-            "anomalies.jsonl",
-            "diagnostic.json",
-        ):
+        for filename in RUN_ARTIFACTS:
             path = directory / filename
 
             artifacts[filename] = (
                 path.is_file()
-                and not path.is_symlink()
-                and path.resolve().parent == directory
+                and _is_direct_path(path)
             )
 
         checkpoints_directory = directory / "checkpoints"
@@ -334,15 +349,14 @@ class RunService:
 
         if (
             checkpoints_directory.is_dir()
-            and not checkpoints_directory.is_symlink()
-            and checkpoints_directory.resolve().parent == directory
+            and _is_direct_path(checkpoints_directory)
         ):
             checkpoint_count = sum(
                 1
                 for path in checkpoints_directory.glob(
                     "checkpoint_*.pt"
                 )
-                if path.is_file() and not path.is_symlink()
+                if _checkpoint_name(path.name) and path.is_file() and _is_direct_path(path)
             )
 
         return {
@@ -388,19 +402,15 @@ class DebugService:
         checkpoint_directory = directory / "checkpoints"
 
         if (
-            checkpoint_directory.is_symlink()
-            or not checkpoint_directory.is_dir()
-            or checkpoint_directory.resolve().parent != directory
+            not checkpoint_directory.is_dir()
+            or not _is_direct_path(checkpoint_directory)
         ):
             raise ReplayUnavailableError(
                 f"Checkpoints are unavailable for run '{run_id}'"
             )
 
         for path in checkpoint_directory.glob("checkpoint_*.pt"):
-            if (
-                path.is_symlink()
-                or path.resolve().parent != checkpoint_directory
-            ):
+            if not _is_direct_path(path):
                 raise ReplayUnavailableError(
                     "Invalid checkpoint location"
                 )
@@ -496,8 +506,9 @@ class DebugService:
         if manifest.get("experiment_id") == "digit-mlp":
             try:
                 batch_plan, fault_plan = self.run_service.get_digit_replay_plans(run_id, manifest["replay_adapter"])
+                data_dir = Path(os.getenv("TRAINBISECT_DATA_DIR") or (PROJECT_ROOT / "data")).resolve()
                 context_factory, failure_policy = digit_replay(
-                    experiment_id, manifest, batch_plan, fault_plan, PROJECT_ROOT / "data",
+                    experiment_id, manifest, batch_plan, fault_plan, data_dir,
                 )
             except (ArtifactNotFoundError, OSError, RuntimeError, KeyError, TypeError, ValueError) as error:
                 raise ReplayUnavailableError("Unable to reconstruct the saved digit run and its replay settings") from error
@@ -517,7 +528,8 @@ class DebugService:
         )
 
         checkpoint_manager = CheckpointManager(
-            checkpoint_dir=checkpoint_directory
+            checkpoint_dir=checkpoint_directory,
+            trusted_legacy=False,
         )
 
         replay_engine = ReplayEngine(
@@ -576,6 +588,9 @@ class DebugService:
 
             except ReplayBudgetExceeded as error:
                 raise ReplayUnavailableError(str(error)) from error
+
+            except CheckpointIntegrityError as error:
+                raise ReplayUnavailableError("A checkpoint could not be safely verified for replay") from error
 
             except Exception as error:
                 logger.exception(

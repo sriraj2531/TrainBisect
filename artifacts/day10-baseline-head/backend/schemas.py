@@ -1,0 +1,175 @@
+from typing import Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class APIModel(BaseModel):
+    """Base configuration shared by API schemas."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        strict=True,
+        allow_inf_nan=False,
+    )
+
+
+class HealthResponse(APIModel):
+    """Response returned by the health endpoint."""
+
+    status: Literal["healthy"]
+    service: str
+
+
+class MessageResponse(APIModel):
+    """Generic response containing a message."""
+
+    message: str
+
+
+class BisectionRequest(APIModel):
+    """Request containing the bounds for failure localization."""
+
+    start_step: int = Field(
+        default=0,
+        ge=0,
+        description="Lower boundary of the search interval.",
+    )
+
+    end_step: int = Field(
+        gt=0,
+        description="Upper boundary of the search interval.",
+    )
+
+    @model_validator(mode="after")
+    def validate_bounds(self) -> Self:
+        if self.end_step <= self.start_step:
+            raise ValueError(
+                "end_step must be greater than start_step"
+            )
+
+        return self
+    
+
+class RunSummary(APIModel):
+    """Summary of an available training run."""
+
+    run_id: str
+    has_metrics: bool
+    has_anomalies: bool
+    has_report: bool
+    checkpoint_count: int = Field(ge=0)
+
+
+class RunListResponse(APIModel):
+    """Response containing available training runs."""
+
+    total: int = Field(ge=0)
+    runs: list[RunSummary]
+
+
+class BisectionResponse(APIModel):
+    """Result of failure localization."""
+
+    failure_found: bool
+    first_failing_step: int | None = Field(default=None, ge=0)
+    last_healthy_step: int | None = Field(default=None, ge=0)
+    iterations: int = Field(ge=0)
+    replay_count: int = Field(ge=0)
+    replayed_steps: int = Field(ge=0)
+
+
+class ErrorResponse(APIModel):
+    """Standard API error response."""
+
+    detail: str
+    
+
+class DashboardSummary(APIModel):
+    """Aggregate statistics for the dashboard."""
+
+    total_runs: int = Field(ge=0)
+    runs_with_metrics: int = Field(ge=0)
+    runs_with_anomalies: int = Field(ge=0)
+    runs_with_reports: int = Field(ge=0)
+    total_checkpoints: int = Field(ge=0)
+
+
+class DashboardResponse(APIModel):
+    """Complete dashboard overview response."""
+
+    summary: DashboardSummary
+    runs: list[RunSummary]
+    supported_experiments: list[str]
+
+
+class LossPoint(APIModel):
+    step: int = Field(ge=1)
+    epoch: int | None = Field(default=None, ge=1)
+    loss: float | None
+    non_finite_kind: Literal["nan", "inf", "-inf"] | None = None
+
+
+class LossHistory(APIModel):
+    run_id: str
+    points: list[LossPoint]
+
+
+class GradientPoint(APIModel):
+    step: int = Field(ge=1)
+    epoch: int | None = Field(default=None, ge=1)
+    global_norm: float | None
+    parameter_norms: dict[str, float | None]
+    non_finite_parameters: list[str]
+
+
+class GradientHistory(APIModel):
+    run_id: str
+    points: list[GradientPoint]
+
+
+class RankedSample(APIModel):
+    sample_id: int
+    batch_index: int | None = Field(default=None, ge=0)
+    rank: int = Field(ge=1)
+    loss: float | None
+    gradient_norm: float | None
+    suspicion_score: float
+    explanation: str | None = None
+
+
+class SuspiciousSamples(APIModel):
+    run_id: str
+    detected_step: int | None = Field(default=None, ge=1)
+    suspicious_sample_ids: list[int]
+    samples: list[RankedSample]
+    non_finite_values: dict[str, Literal["nan", "inf", "-inf"]]
+
+
+class BenchmarkSummary(APIModel):
+    benchmark_id: str
+    title: str
+
+
+class InvestigationStage(APIModel):
+    stage: str
+    step: int = Field(ge=1)
+
+
+class RunStatus(APIModel):
+    run_id: str
+    phase: Literal["unknown", "running", "investigating", "completed", "stopped", "failed"]
+    detector_mode: str | None
+    detector_config: dict | None
+    experiment_id: str | None
+    last_completed_step: int | None = Field(ge=0)
+    current_step: int | None = Field(ge=0)
+    current_epoch: int | None = Field(ge=1)
+    detected_step: int | None = Field(ge=1)
+    checkpoint_count: int = Field(ge=0)
+    checkpoints: list[str]
+    selected_checkpoint: str | None
+    investigation_stages: list[InvestigationStage]
+    localization_status: str | None
+    diagnosis_status: str | None
+    diagnosis_seconds: float | None
+    has_report: bool

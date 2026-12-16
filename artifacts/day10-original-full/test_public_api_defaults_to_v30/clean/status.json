@@ -1,0 +1,18 @@
+{
+  "run_id": "clean",
+  "phase": "completed",
+  "detector_mode": "v3",
+  "last_completed_step": 1,
+  "current_step": 1,
+  "current_epoch": 2,
+  "detected_step": null,
+  "diagnosis_seconds": null,
+  "localization_status": null,
+  "diagnosis_status": null,
+  "selected_checkpoint": null,
+  "investigation_stages": [],
+  "checkpoints": [
+    "checkpoints/checkpoint_000000.pt",
+    "checkpoints/checkpoint_000001.pt"
+  ]
+}

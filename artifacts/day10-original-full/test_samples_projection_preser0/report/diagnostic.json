@@ -1,0 +1,1 @@
+{"detected_step": 3, "root_cause": {"suspicious_sample_ids": [10, 11], "ranked_samples": [{"sample_id": 10, "rank": 1, "loss": null, "gradient_norm": null, "suspicion_score": 3.0}, {"sample_id": 11, "rank": 2, "loss": null, "gradient_norm": null, "suspicion_score": 2.0}], "non_finite_values": {"/ranked_samples/0/loss": "nan", "/ranked_samples/1/loss": "inf"}}}

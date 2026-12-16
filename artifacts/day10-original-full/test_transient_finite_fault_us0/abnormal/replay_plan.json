@@ -1,0 +1,12 @@
+{
+  "seed": 73,
+  "faults": [
+    {
+      "kind": "abnormal",
+      "step": 30,
+      "count": 4,
+      "fraction": null,
+      "severity": null
+    }
+  ]
+}

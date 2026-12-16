@@ -1,0 +1,1991 @@
+{
+  "calibration_seeds": [
+    7,
+    53
+  ],
+  "datasets": [
+    "synthetic",
+    "mnist"
+  ],
+  "scenarios": [
+    "clean",
+    "label",
+    "gaussian",
+    "blank",
+    "abnormal"
+  ],
+  "criterion": "Prefer precision >= 0.95, then F1, fewer false alarms, and recall. Ties retain declaration order.",
+  "candidates": {
+    "v2-robust": {
+      "config": {
+        "window_size": 25,
+        "min_history": 5,
+        "loss_spike_sensitivity": 6.0,
+        "gradient_explosion_threshold": 1000.0,
+        "gradient_explosion_sensitivity": 8.0,
+        "vanishing_gradient_threshold": 1e-08,
+        "vanishing_gradient_persistence": 3,
+        "epsilon": 1e-12,
+        "suspicious_layer_sensitivity": 8.0,
+        "stagnation_window": null,
+        "stagnation_relative_range": 0.01,
+        "stagnation_loss_floor": 0.1,
+        "mode": "v2",
+        "adaptive": {
+          "window": 16,
+          "warmup": 6,
+          "method": "robust",
+          "score_threshold": 4.0,
+          "relative_floor": 0.12,
+          "short_alpha": 0.35,
+          "long_alpha": 0.12,
+          "persistence": 2,
+          "input_range": [
+            0,
+            1
+          ],
+          "input_range_tolerance": 1e-05,
+          "blank_rms": 1e-05,
+          "input_shift_score": 4.0,
+          "input_ratio": 1.5,
+          "sample_confidence": 0.65,
+          "mature_loss": 0.95,
+          "sample_loss_floor": 1.6,
+          "minimum_fraction": 0.125,
+          "sample_loss_monitoring": true,
+          "input_monitoring": true
+        }
+      },
+      "summary": {
+        "detection": {
+          "tp": 2,
+          "fp": 0,
+          "tn": 700,
+          "fn": 14,
+          "precision": 1.0,
+          "recall": 0.125,
+          "f1": 0.2222222222222222
+        },
+        "all_alerts": {
+          "tp": 5,
+          "fp": 39,
+          "tn": 661,
+          "fn": 11,
+          "precision": 0.11363636363636363,
+          "recall": 0.3125,
+          "f1": 0.16666666666666666
+        },
+        "mean_latency_steps": 0.0,
+        "mean_localization_error_steps": 0.0,
+        "mean_failure_window_size": 1.0,
+        "localizations_measured": 2,
+        "fault_in_window_accuracy": 1.0,
+        "mean_diagnosis_seconds": 0.33934224999393336,
+        "sample_rankings_measured": 2,
+        "mean_sample_precision": 1.0,
+        "mean_sample_recall": 0.8333333333333334,
+        "top_k_accuracy": 1.0,
+        "levels": {
+          "stopping": {
+            "steps": {
+              "tp": 2,
+              "fp": 0,
+              "tn": 700,
+              "fn": 14,
+              "precision": 1.0,
+              "recall": 0.125,
+              "f1": 0.2222222222222222,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 14,
+              "precision": 1.0,
+              "recall": 0.125,
+              "f1": 0.2222222222222222
+            }
+          },
+          "warning": {
+            "steps": {
+              "tp": 5,
+              "fp": 39,
+              "tn": 661,
+              "fn": 11,
+              "precision": 0.11363636363636363,
+              "recall": 0.3125,
+              "f1": 0.16666666666666666,
+              "false_positive_rate": 0.055714285714285716
+            },
+            "events": {
+              "tp": 6,
+              "fp": 38,
+              "fn": 10,
+              "precision": 0.13636363636363635,
+              "recall": 0.375,
+              "f1": 0.2
+            }
+          },
+          "critical": {
+            "steps": {
+              "tp": 2,
+              "fp": 0,
+              "tn": 700,
+              "fn": 14,
+              "precision": 1.0,
+              "recall": 0.125,
+              "f1": 0.2222222222222222,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 14,
+              "precision": 1.0,
+              "recall": 0.125,
+              "f1": 0.2222222222222222
+            }
+          },
+          "any": {
+            "steps": {
+              "tp": 5,
+              "fp": 39,
+              "tn": 661,
+              "fn": 11,
+              "precision": 0.11363636363636363,
+              "recall": 0.3125,
+              "f1": 0.16666666666666666,
+              "false_positive_rate": 0.055714285714285716
+            },
+            "events": {
+              "tp": 6,
+              "fp": 38,
+              "fn": 10,
+              "precision": 0.13636363636363635,
+              "recall": 0.375,
+              "f1": 0.2
+            }
+          }
+        },
+        "runs": 20,
+        "executed_fault_runs": 16,
+        "unreached_fault_runs": 0,
+        "clean_runs": 4,
+        "clean_premature_stops": 0,
+        "clean_informational_warning_count": 8,
+        "clean_false_alarms_per_run": 0.0,
+        "clean_stopping_false_positive_rate": 0.0,
+        "median_clean_run_seconds": 0.21154450000904035,
+        "median_diagnosis_seconds": 0.33934224999393336,
+        "fault_family_accuracy_conditional": 0.0,
+        "fault_family_accuracy_overall": 0.0,
+        "top_1_accuracy_conditional": 1.0,
+        "top_3_accuracy_conditional": 1.0,
+        "top_1_accuracy_overall": 0.125,
+        "top_3_accuracy_overall": 0.125,
+        "end_to_end_success_rate": 0.125,
+        "detection_by_fault": {
+          "abnormal": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 2,
+            "rate": 0.5
+          },
+          "blank": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 0,
+            "rate": 0.0
+          },
+          "gaussian": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 0,
+            "rate": 0.0
+          },
+          "label": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 0,
+            "rate": 0.0
+          }
+        },
+        "detection_by_severity": {
+          "mild": {
+            "planned": 2,
+            "executed": 2,
+            "detected": 0,
+            "rate": 0.0
+          },
+          "moderate": {
+            "planned": 6,
+            "executed": 6,
+            "detected": 0,
+            "rate": 0.0
+          },
+          "severe": {
+            "planned": 8,
+            "executed": 8,
+            "detected": 2,
+            "rate": 0.25
+          }
+        },
+        "by_seed": [
+          {
+            "seed": 7,
+            "executed": 8,
+            "detected": 2,
+            "recall": 0.25
+          },
+          {
+            "seed": 53,
+            "executed": 8,
+            "detected": 0,
+            "recall": 0.0
+          }
+        ],
+        "seed_recall_sd": 0.125
+      }
+    },
+    "v2-zscore": {
+      "config": {
+        "window_size": 25,
+        "min_history": 5,
+        "loss_spike_sensitivity": 6.0,
+        "gradient_explosion_threshold": 1000.0,
+        "gradient_explosion_sensitivity": 8.0,
+        "vanishing_gradient_threshold": 1e-08,
+        "vanishing_gradient_persistence": 3,
+        "epsilon": 1e-12,
+        "suspicious_layer_sensitivity": 8.0,
+        "stagnation_window": null,
+        "stagnation_relative_range": 0.01,
+        "stagnation_loss_floor": 0.1,
+        "mode": "v2",
+        "adaptive": {
+          "window": 16,
+          "warmup": 6,
+          "method": "zscore",
+          "score_threshold": 4.0,
+          "relative_floor": 0.12,
+          "short_alpha": 0.35,
+          "long_alpha": 0.12,
+          "persistence": 2,
+          "input_range": [
+            0,
+            1
+          ],
+          "input_range_tolerance": 1e-05,
+          "blank_rms": 1e-05,
+          "input_shift_score": 4.0,
+          "input_ratio": 1.5,
+          "sample_confidence": 0.65,
+          "mature_loss": 0.95,
+          "sample_loss_floor": 1.6,
+          "minimum_fraction": 0.125,
+          "sample_loss_monitoring": true,
+          "input_monitoring": true
+        }
+      },
+      "summary": {
+        "detection": {
+          "tp": 2,
+          "fp": 0,
+          "tn": 700,
+          "fn": 14,
+          "precision": 1.0,
+          "recall": 0.125,
+          "f1": 0.2222222222222222
+        },
+        "all_alerts": {
+          "tp": 5,
+          "fp": 4,
+          "tn": 696,
+          "fn": 11,
+          "precision": 0.5555555555555556,
+          "recall": 0.3125,
+          "f1": 0.4
+        },
+        "mean_latency_steps": 0.0,
+        "mean_localization_error_steps": 0.0,
+        "mean_failure_window_size": 1.0,
+        "localizations_measured": 2,
+        "fault_in_window_accuracy": 1.0,
+        "mean_diagnosis_seconds": 0.3827166999981273,
+        "sample_rankings_measured": 2,
+        "mean_sample_precision": 1.0,
+        "mean_sample_recall": 0.8333333333333334,
+        "top_k_accuracy": 1.0,
+        "levels": {
+          "stopping": {
+            "steps": {
+              "tp": 2,
+              "fp": 0,
+              "tn": 700,
+              "fn": 14,
+              "precision": 1.0,
+              "recall": 0.125,
+              "f1": 0.2222222222222222,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 14,
+              "precision": 1.0,
+              "recall": 0.125,
+              "f1": 0.2222222222222222
+            }
+          },
+          "warning": {
+            "steps": {
+              "tp": 5,
+              "fp": 4,
+              "tn": 696,
+              "fn": 11,
+              "precision": 0.5555555555555556,
+              "recall": 0.3125,
+              "f1": 0.4,
+              "false_positive_rate": 0.005714285714285714
+            },
+            "events": {
+              "tp": 5,
+              "fp": 4,
+              "fn": 11,
+              "precision": 0.5555555555555556,
+              "recall": 0.3125,
+              "f1": 0.4
+            }
+          },
+          "critical": {
+            "steps": {
+              "tp": 2,
+              "fp": 0,
+              "tn": 700,
+              "fn": 14,
+              "precision": 1.0,
+              "recall": 0.125,
+              "f1": 0.2222222222222222,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 14,
+              "precision": 1.0,
+              "recall": 0.125,
+              "f1": 0.2222222222222222
+            }
+          },
+          "any": {
+            "steps": {
+              "tp": 5,
+              "fp": 4,
+              "tn": 696,
+              "fn": 11,
+              "precision": 0.5555555555555556,
+              "recall": 0.3125,
+              "f1": 0.4,
+              "false_positive_rate": 0.005714285714285714
+            },
+            "events": {
+              "tp": 5,
+              "fp": 4,
+              "fn": 11,
+              "precision": 0.5555555555555556,
+              "recall": 0.3125,
+              "f1": 0.4
+            }
+          }
+        },
+        "runs": 20,
+        "executed_fault_runs": 16,
+        "unreached_fault_runs": 0,
+        "clean_runs": 4,
+        "clean_premature_stops": 0,
+        "clean_informational_warning_count": 1,
+        "clean_false_alarms_per_run": 0.0,
+        "clean_stopping_false_positive_rate": 0.0,
+        "median_clean_run_seconds": 0.1985374499927275,
+        "median_diagnosis_seconds": 0.3827166999981273,
+        "fault_family_accuracy_conditional": 0.0,
+        "fault_family_accuracy_overall": 0.0,
+        "top_1_accuracy_conditional": 1.0,
+        "top_3_accuracy_conditional": 1.0,
+        "top_1_accuracy_overall": 0.125,
+        "top_3_accuracy_overall": 0.125,
+        "end_to_end_success_rate": 0.125,
+        "detection_by_fault": {
+          "abnormal": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 2,
+            "rate": 0.5
+          },
+          "blank": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 0,
+            "rate": 0.0
+          },
+          "gaussian": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 0,
+            "rate": 0.0
+          },
+          "label": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 0,
+            "rate": 0.0
+          }
+        },
+        "detection_by_severity": {
+          "mild": {
+            "planned": 2,
+            "executed": 2,
+            "detected": 0,
+            "rate": 0.0
+          },
+          "moderate": {
+            "planned": 6,
+            "executed": 6,
+            "detected": 0,
+            "rate": 0.0
+          },
+          "severe": {
+            "planned": 8,
+            "executed": 8,
+            "detected": 2,
+            "rate": 0.25
+          }
+        },
+        "by_seed": [
+          {
+            "seed": 7,
+            "executed": 8,
+            "detected": 2,
+            "recall": 0.25
+          },
+          {
+            "seed": 53,
+            "executed": 8,
+            "detected": 0,
+            "recall": 0.0
+          }
+        ],
+        "seed_recall_sd": 0.125
+      }
+    },
+    "v2-ema": {
+      "config": {
+        "window_size": 25,
+        "min_history": 5,
+        "loss_spike_sensitivity": 6.0,
+        "gradient_explosion_threshold": 1000.0,
+        "gradient_explosion_sensitivity": 8.0,
+        "vanishing_gradient_threshold": 1e-08,
+        "vanishing_gradient_persistence": 3,
+        "epsilon": 1e-12,
+        "suspicious_layer_sensitivity": 8.0,
+        "stagnation_window": null,
+        "stagnation_relative_range": 0.01,
+        "stagnation_loss_floor": 0.1,
+        "mode": "v2",
+        "adaptive": {
+          "window": 16,
+          "warmup": 6,
+          "method": "ema",
+          "score_threshold": 4.0,
+          "relative_floor": 0.12,
+          "short_alpha": 0.35,
+          "long_alpha": 0.12,
+          "persistence": 2,
+          "input_range": [
+            0,
+            1
+          ],
+          "input_range_tolerance": 1e-05,
+          "blank_rms": 1e-05,
+          "input_shift_score": 4.0,
+          "input_ratio": 1.5,
+          "sample_confidence": 0.65,
+          "mature_loss": 0.95,
+          "sample_loss_floor": 1.6,
+          "minimum_fraction": 0.125,
+          "sample_loss_monitoring": true,
+          "input_monitoring": true
+        }
+      },
+      "summary": {
+        "detection": {
+          "tp": 2,
+          "fp": 0,
+          "tn": 700,
+          "fn": 14,
+          "precision": 1.0,
+          "recall": 0.125,
+          "f1": 0.2222222222222222
+        },
+        "all_alerts": {
+          "tp": 5,
+          "fp": 0,
+          "tn": 700,
+          "fn": 11,
+          "precision": 1.0,
+          "recall": 0.3125,
+          "f1": 0.47619047619047616
+        },
+        "mean_latency_steps": 0.0,
+        "mean_localization_error_steps": 0.0,
+        "mean_failure_window_size": 1.0,
+        "localizations_measured": 2,
+        "fault_in_window_accuracy": 1.0,
+        "mean_diagnosis_seconds": 0.35254675000032876,
+        "sample_rankings_measured": 2,
+        "mean_sample_precision": 1.0,
+        "mean_sample_recall": 0.8333333333333334,
+        "top_k_accuracy": 1.0,
+        "levels": {
+          "stopping": {
+            "steps": {
+              "tp": 2,
+              "fp": 0,
+              "tn": 700,
+              "fn": 14,
+              "precision": 1.0,
+              "recall": 0.125,
+              "f1": 0.2222222222222222,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 14,
+              "precision": 1.0,
+              "recall": 0.125,
+              "f1": 0.2222222222222222
+            }
+          },
+          "warning": {
+            "steps": {
+              "tp": 5,
+              "fp": 0,
+              "tn": 700,
+              "fn": 11,
+              "precision": 1.0,
+              "recall": 0.3125,
+              "f1": 0.47619047619047616,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 5,
+              "fp": 0,
+              "fn": 11,
+              "precision": 1.0,
+              "recall": 0.3125,
+              "f1": 0.47619047619047616
+            }
+          },
+          "critical": {
+            "steps": {
+              "tp": 2,
+              "fp": 0,
+              "tn": 700,
+              "fn": 14,
+              "precision": 1.0,
+              "recall": 0.125,
+              "f1": 0.2222222222222222,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 14,
+              "precision": 1.0,
+              "recall": 0.125,
+              "f1": 0.2222222222222222
+            }
+          },
+          "any": {
+            "steps": {
+              "tp": 5,
+              "fp": 0,
+              "tn": 700,
+              "fn": 11,
+              "precision": 1.0,
+              "recall": 0.3125,
+              "f1": 0.47619047619047616,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 5,
+              "fp": 0,
+              "fn": 11,
+              "precision": 1.0,
+              "recall": 0.3125,
+              "f1": 0.47619047619047616
+            }
+          }
+        },
+        "runs": 20,
+        "executed_fault_runs": 16,
+        "unreached_fault_runs": 0,
+        "clean_runs": 4,
+        "clean_premature_stops": 0,
+        "clean_informational_warning_count": 0,
+        "clean_false_alarms_per_run": 0.0,
+        "clean_stopping_false_positive_rate": 0.0,
+        "median_clean_run_seconds": 0.2042877499916358,
+        "median_diagnosis_seconds": 0.35254675000032876,
+        "fault_family_accuracy_conditional": 0.0,
+        "fault_family_accuracy_overall": 0.0,
+        "top_1_accuracy_conditional": 1.0,
+        "top_3_accuracy_conditional": 1.0,
+        "top_1_accuracy_overall": 0.125,
+        "top_3_accuracy_overall": 0.125,
+        "end_to_end_success_rate": 0.125,
+        "detection_by_fault": {
+          "abnormal": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 2,
+            "rate": 0.5
+          },
+          "blank": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 0,
+            "rate": 0.0
+          },
+          "gaussian": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 0,
+            "rate": 0.0
+          },
+          "label": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 0,
+            "rate": 0.0
+          }
+        },
+        "detection_by_severity": {
+          "mild": {
+            "planned": 2,
+            "executed": 2,
+            "detected": 0,
+            "rate": 0.0
+          },
+          "moderate": {
+            "planned": 6,
+            "executed": 6,
+            "detected": 0,
+            "rate": 0.0
+          },
+          "severe": {
+            "planned": 8,
+            "executed": 8,
+            "detected": 2,
+            "rate": 0.25
+          }
+        },
+        "by_seed": [
+          {
+            "seed": 7,
+            "executed": 8,
+            "detected": 2,
+            "recall": 0.25
+          },
+          {
+            "seed": 53,
+            "executed": 8,
+            "detected": 0,
+            "recall": 0.0
+          }
+        ],
+        "seed_recall_sd": 0.125
+      }
+    },
+    "v3-conservative": {
+      "config": {
+        "window_size": 25,
+        "min_history": 5,
+        "loss_spike_sensitivity": 6.0,
+        "gradient_explosion_threshold": 1000.0,
+        "gradient_explosion_sensitivity": 8.0,
+        "vanishing_gradient_threshold": 1e-08,
+        "vanishing_gradient_persistence": 3,
+        "epsilon": 1e-12,
+        "suspicious_layer_sensitivity": 8.0,
+        "stagnation_window": null,
+        "stagnation_relative_range": 0.01,
+        "stagnation_loss_floor": 0.1,
+        "mode": "v3",
+        "adaptive": {
+          "window": 16,
+          "warmup": 6,
+          "method": "robust",
+          "score_threshold": 4.0,
+          "relative_floor": 0.12,
+          "short_alpha": 0.35,
+          "long_alpha": 0.12,
+          "persistence": 2,
+          "input_range": [
+            0,
+            1
+          ],
+          "input_range_tolerance": 1e-05,
+          "blank_rms": 1e-05,
+          "input_shift_score": 4.0,
+          "input_ratio": 1.5,
+          "sample_confidence": 0.65,
+          "mature_loss": 0.95,
+          "sample_loss_floor": 1.6,
+          "minimum_fraction": 0.125,
+          "sample_loss_monitoring": true,
+          "input_monitoring": true
+        }
+      },
+      "summary": {
+        "detection": {
+          "tp": 11,
+          "fp": 0,
+          "tn": 611,
+          "fn": 5,
+          "precision": 1.0,
+          "recall": 0.6875,
+          "f1": 0.8148148148148148
+        },
+        "all_alerts": {
+          "tp": 13,
+          "fp": 58,
+          "tn": 553,
+          "fn": 3,
+          "precision": 0.18309859154929578,
+          "recall": 0.8125,
+          "f1": 0.2988505747126437
+        },
+        "mean_latency_steps": 0.0,
+        "mean_localization_error_steps": 0.0,
+        "mean_failure_window_size": 1.0,
+        "localizations_measured": 11,
+        "fault_in_window_accuracy": 1.0,
+        "mean_diagnosis_seconds": 0.34340836364109156,
+        "sample_rankings_measured": 11,
+        "mean_sample_precision": 1.0,
+        "mean_sample_recall": 0.9696969696969697,
+        "top_k_accuracy": 1.0,
+        "levels": {
+          "stopping": {
+            "steps": {
+              "tp": 11,
+              "fp": 0,
+              "tn": 611,
+              "fn": 5,
+              "precision": 1.0,
+              "recall": 0.6875,
+              "f1": 0.8148148148148148,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 11,
+              "fp": 0,
+              "fn": 5,
+              "precision": 1.0,
+              "recall": 0.6875,
+              "f1": 0.8148148148148148
+            }
+          },
+          "warning": {
+            "steps": {
+              "tp": 8,
+              "fp": 58,
+              "tn": 553,
+              "fn": 8,
+              "precision": 0.12121212121212122,
+              "recall": 0.5,
+              "f1": 0.1951219512195122,
+              "false_positive_rate": 0.09492635024549918
+            },
+            "events": {
+              "tp": 9,
+              "fp": 57,
+              "fn": 7,
+              "precision": 0.13636363636363635,
+              "recall": 0.5625,
+              "f1": 0.21951219512195122
+            }
+          },
+          "critical": {
+            "steps": {
+              "tp": 11,
+              "fp": 0,
+              "tn": 611,
+              "fn": 5,
+              "precision": 1.0,
+              "recall": 0.6875,
+              "f1": 0.8148148148148148,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 11,
+              "fp": 0,
+              "fn": 5,
+              "precision": 1.0,
+              "recall": 0.6875,
+              "f1": 0.8148148148148148
+            }
+          },
+          "any": {
+            "steps": {
+              "tp": 13,
+              "fp": 58,
+              "tn": 553,
+              "fn": 3,
+              "precision": 0.18309859154929578,
+              "recall": 0.8125,
+              "f1": 0.2988505747126437,
+              "false_positive_rate": 0.09492635024549918
+            },
+            "events": {
+              "tp": 14,
+              "fp": 57,
+              "fn": 2,
+              "precision": 0.19718309859154928,
+              "recall": 0.875,
+              "f1": 0.3218390804597701
+            }
+          }
+        },
+        "runs": 20,
+        "executed_fault_runs": 16,
+        "unreached_fault_runs": 0,
+        "clean_runs": 4,
+        "clean_premature_stops": 0,
+        "clean_informational_warning_count": 14,
+        "clean_false_alarms_per_run": 0.0,
+        "clean_stopping_false_positive_rate": 0.0,
+        "median_clean_run_seconds": 0.23728654999285936,
+        "median_diagnosis_seconds": 0.36203190000378527,
+        "fault_family_accuracy_conditional": 1.0,
+        "fault_family_accuracy_overall": 0.6875,
+        "top_1_accuracy_conditional": 1.0,
+        "top_3_accuracy_conditional": 1.0,
+        "top_1_accuracy_overall": 0.6875,
+        "top_3_accuracy_overall": 0.6875,
+        "end_to_end_success_rate": 0.6875,
+        "detection_by_fault": {
+          "abnormal": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 4,
+            "rate": 1.0
+          },
+          "blank": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 4,
+            "rate": 1.0
+          },
+          "gaussian": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 2,
+            "rate": 0.5
+          },
+          "label": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 1,
+            "rate": 0.25
+          }
+        },
+        "detection_by_severity": {
+          "mild": {
+            "planned": 2,
+            "executed": 2,
+            "detected": 2,
+            "rate": 1.0
+          },
+          "moderate": {
+            "planned": 6,
+            "executed": 6,
+            "detected": 3,
+            "rate": 0.5
+          },
+          "severe": {
+            "planned": 8,
+            "executed": 8,
+            "detected": 6,
+            "rate": 0.75
+          }
+        },
+        "by_seed": [
+          {
+            "seed": 7,
+            "executed": 8,
+            "detected": 5,
+            "recall": 0.625
+          },
+          {
+            "seed": 53,
+            "executed": 8,
+            "detected": 6,
+            "recall": 0.75
+          }
+        ],
+        "seed_recall_sd": 0.0625
+      }
+    },
+    "v3-balanced": {
+      "config": {
+        "window_size": 25,
+        "min_history": 5,
+        "loss_spike_sensitivity": 6.0,
+        "gradient_explosion_threshold": 1000.0,
+        "gradient_explosion_sensitivity": 8.0,
+        "vanishing_gradient_threshold": 1e-08,
+        "vanishing_gradient_persistence": 3,
+        "epsilon": 1e-12,
+        "suspicious_layer_sensitivity": 8.0,
+        "stagnation_window": null,
+        "stagnation_relative_range": 0.01,
+        "stagnation_loss_floor": 0.1,
+        "mode": "v3",
+        "adaptive": {
+          "window": 16,
+          "warmup": 6,
+          "method": "robust",
+          "score_threshold": 4.0,
+          "relative_floor": 0.12,
+          "short_alpha": 0.35,
+          "long_alpha": 0.12,
+          "persistence": 2,
+          "input_range": [
+            0,
+            1
+          ],
+          "input_range_tolerance": 1e-05,
+          "blank_rms": 1e-05,
+          "input_shift_score": 4.0,
+          "input_ratio": 1.5,
+          "sample_confidence": 0.5,
+          "mature_loss": 1.35,
+          "sample_loss_floor": 1.6,
+          "minimum_fraction": 0.125,
+          "sample_loss_monitoring": true,
+          "input_monitoring": true
+        }
+      },
+      "summary": {
+        "detection": {
+          "tp": 11,
+          "fp": 0,
+          "tn": 611,
+          "fn": 5,
+          "precision": 1.0,
+          "recall": 0.6875,
+          "f1": 0.8148148148148148
+        },
+        "all_alerts": {
+          "tp": 13,
+          "fp": 58,
+          "tn": 553,
+          "fn": 3,
+          "precision": 0.18309859154929578,
+          "recall": 0.8125,
+          "f1": 0.2988505747126437
+        },
+        "mean_latency_steps": 0.0,
+        "mean_localization_error_steps": 0.0,
+        "mean_failure_window_size": 1.0,
+        "localizations_measured": 11,
+        "fault_in_window_accuracy": 1.0,
+        "mean_diagnosis_seconds": 0.33803480908814393,
+        "sample_rankings_measured": 11,
+        "mean_sample_precision": 1.0,
+        "mean_sample_recall": 0.9696969696969697,
+        "top_k_accuracy": 1.0,
+        "levels": {
+          "stopping": {
+            "steps": {
+              "tp": 11,
+              "fp": 0,
+              "tn": 611,
+              "fn": 5,
+              "precision": 1.0,
+              "recall": 0.6875,
+              "f1": 0.8148148148148148,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 11,
+              "fp": 0,
+              "fn": 5,
+              "precision": 1.0,
+              "recall": 0.6875,
+              "f1": 0.8148148148148148
+            }
+          },
+          "warning": {
+            "steps": {
+              "tp": 8,
+              "fp": 58,
+              "tn": 553,
+              "fn": 8,
+              "precision": 0.12121212121212122,
+              "recall": 0.5,
+              "f1": 0.1951219512195122,
+              "false_positive_rate": 0.09492635024549918
+            },
+            "events": {
+              "tp": 9,
+              "fp": 57,
+              "fn": 7,
+              "precision": 0.13636363636363635,
+              "recall": 0.5625,
+              "f1": 0.21951219512195122
+            }
+          },
+          "critical": {
+            "steps": {
+              "tp": 11,
+              "fp": 0,
+              "tn": 611,
+              "fn": 5,
+              "precision": 1.0,
+              "recall": 0.6875,
+              "f1": 0.8148148148148148,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 11,
+              "fp": 0,
+              "fn": 5,
+              "precision": 1.0,
+              "recall": 0.6875,
+              "f1": 0.8148148148148148
+            }
+          },
+          "any": {
+            "steps": {
+              "tp": 13,
+              "fp": 58,
+              "tn": 553,
+              "fn": 3,
+              "precision": 0.18309859154929578,
+              "recall": 0.8125,
+              "f1": 0.2988505747126437,
+              "false_positive_rate": 0.09492635024549918
+            },
+            "events": {
+              "tp": 14,
+              "fp": 57,
+              "fn": 2,
+              "precision": 0.19718309859154928,
+              "recall": 0.875,
+              "f1": 0.3218390804597701
+            }
+          }
+        },
+        "runs": 20,
+        "executed_fault_runs": 16,
+        "unreached_fault_runs": 0,
+        "clean_runs": 4,
+        "clean_premature_stops": 0,
+        "clean_informational_warning_count": 14,
+        "clean_false_alarms_per_run": 0.0,
+        "clean_stopping_false_positive_rate": 0.0,
+        "median_clean_run_seconds": 0.24690640000335407,
+        "median_diagnosis_seconds": 0.34969489998184144,
+        "fault_family_accuracy_conditional": 1.0,
+        "fault_family_accuracy_overall": 0.6875,
+        "top_1_accuracy_conditional": 1.0,
+        "top_3_accuracy_conditional": 1.0,
+        "top_1_accuracy_overall": 0.6875,
+        "top_3_accuracy_overall": 0.6875,
+        "end_to_end_success_rate": 0.6875,
+        "detection_by_fault": {
+          "abnormal": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 4,
+            "rate": 1.0
+          },
+          "blank": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 4,
+            "rate": 1.0
+          },
+          "gaussian": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 2,
+            "rate": 0.5
+          },
+          "label": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 1,
+            "rate": 0.25
+          }
+        },
+        "detection_by_severity": {
+          "mild": {
+            "planned": 2,
+            "executed": 2,
+            "detected": 2,
+            "rate": 1.0
+          },
+          "moderate": {
+            "planned": 6,
+            "executed": 6,
+            "detected": 3,
+            "rate": 0.5
+          },
+          "severe": {
+            "planned": 8,
+            "executed": 8,
+            "detected": 6,
+            "rate": 0.75
+          }
+        },
+        "by_seed": [
+          {
+            "seed": 7,
+            "executed": 8,
+            "detected": 5,
+            "recall": 0.625
+          },
+          {
+            "seed": 53,
+            "executed": 8,
+            "detected": 6,
+            "recall": 0.75
+          }
+        ],
+        "seed_recall_sd": 0.0625
+      }
+    },
+    "v3-sensitive": {
+      "config": {
+        "window_size": 25,
+        "min_history": 5,
+        "loss_spike_sensitivity": 6.0,
+        "gradient_explosion_threshold": 1000.0,
+        "gradient_explosion_sensitivity": 8.0,
+        "vanishing_gradient_threshold": 1e-08,
+        "vanishing_gradient_persistence": 3,
+        "epsilon": 1e-12,
+        "suspicious_layer_sensitivity": 8.0,
+        "stagnation_window": null,
+        "stagnation_relative_range": 0.01,
+        "stagnation_loss_floor": 0.1,
+        "mode": "v3",
+        "adaptive": {
+          "window": 16,
+          "warmup": 6,
+          "method": "robust",
+          "score_threshold": 4.0,
+          "relative_floor": 0.12,
+          "short_alpha": 0.35,
+          "long_alpha": 0.12,
+          "persistence": 2,
+          "input_range": [
+            0,
+            1
+          ],
+          "input_range_tolerance": 1e-05,
+          "blank_rms": 1e-05,
+          "input_shift_score": 3.5,
+          "input_ratio": 1.4,
+          "sample_confidence": 0.45,
+          "mature_loss": 1.75,
+          "sample_loss_floor": 1.6,
+          "minimum_fraction": 0.125,
+          "sample_loss_monitoring": true,
+          "input_monitoring": true
+        }
+      },
+      "summary": {
+        "detection": {
+          "tp": 12,
+          "fp": 0,
+          "tn": 605,
+          "fn": 4,
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1": 0.8571428571428571
+        },
+        "all_alerts": {
+          "tp": 13,
+          "fp": 80,
+          "tn": 525,
+          "fn": 3,
+          "precision": 0.13978494623655913,
+          "recall": 0.8125,
+          "f1": 0.23853211009174313
+        },
+        "mean_latency_steps": 0.0,
+        "mean_localization_error_steps": 0.0,
+        "mean_failure_window_size": 1.0,
+        "localizations_measured": 12,
+        "fault_in_window_accuracy": 1.0,
+        "mean_diagnosis_seconds": 0.34613085833067697,
+        "sample_rankings_measured": 12,
+        "mean_sample_precision": 1.0,
+        "mean_sample_recall": 0.9722222222222222,
+        "top_k_accuracy": 1.0,
+        "levels": {
+          "stopping": {
+            "steps": {
+              "tp": 12,
+              "fp": 0,
+              "tn": 605,
+              "fn": 4,
+              "precision": 1.0,
+              "recall": 0.75,
+              "f1": 0.8571428571428571,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 12,
+              "fp": 0,
+              "fn": 4,
+              "precision": 1.0,
+              "recall": 0.75,
+              "f1": 0.8571428571428571
+            }
+          },
+          "warning": {
+            "steps": {
+              "tp": 7,
+              "fp": 80,
+              "tn": 525,
+              "fn": 9,
+              "precision": 0.08045977011494253,
+              "recall": 0.4375,
+              "f1": 0.13592233009708737,
+              "false_positive_rate": 0.1322314049586777
+            },
+            "events": {
+              "tp": 8,
+              "fp": 79,
+              "fn": 8,
+              "precision": 0.09195402298850575,
+              "recall": 0.5,
+              "f1": 0.1553398058252427
+            }
+          },
+          "critical": {
+            "steps": {
+              "tp": 12,
+              "fp": 0,
+              "tn": 605,
+              "fn": 4,
+              "precision": 1.0,
+              "recall": 0.75,
+              "f1": 0.8571428571428571,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 12,
+              "fp": 0,
+              "fn": 4,
+              "precision": 1.0,
+              "recall": 0.75,
+              "f1": 0.8571428571428571
+            }
+          },
+          "any": {
+            "steps": {
+              "tp": 13,
+              "fp": 80,
+              "tn": 525,
+              "fn": 3,
+              "precision": 0.13978494623655913,
+              "recall": 0.8125,
+              "f1": 0.23853211009174313,
+              "false_positive_rate": 0.1322314049586777
+            },
+            "events": {
+              "tp": 14,
+              "fp": 79,
+              "fn": 2,
+              "precision": 0.15053763440860216,
+              "recall": 0.875,
+              "f1": 0.25688073394495414
+            }
+          }
+        },
+        "runs": 20,
+        "executed_fault_runs": 16,
+        "unreached_fault_runs": 0,
+        "clean_runs": 4,
+        "clean_premature_stops": 0,
+        "clean_informational_warning_count": 19,
+        "clean_false_alarms_per_run": 0.0,
+        "clean_stopping_false_positive_rate": 0.0,
+        "median_clean_run_seconds": 0.2384429500089027,
+        "median_diagnosis_seconds": 0.36473029998887796,
+        "fault_family_accuracy_conditional": 1.0,
+        "fault_family_accuracy_overall": 0.75,
+        "top_1_accuracy_conditional": 1.0,
+        "top_3_accuracy_conditional": 1.0,
+        "top_1_accuracy_overall": 0.75,
+        "top_3_accuracy_overall": 0.75,
+        "end_to_end_success_rate": 0.75,
+        "detection_by_fault": {
+          "abnormal": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 4,
+            "rate": 1.0
+          },
+          "blank": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 4,
+            "rate": 1.0
+          },
+          "gaussian": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 2,
+            "rate": 0.5
+          },
+          "label": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 2,
+            "rate": 0.5
+          }
+        },
+        "detection_by_severity": {
+          "mild": {
+            "planned": 2,
+            "executed": 2,
+            "detected": 2,
+            "rate": 1.0
+          },
+          "moderate": {
+            "planned": 6,
+            "executed": 6,
+            "detected": 4,
+            "rate": 0.6666666666666666
+          },
+          "severe": {
+            "planned": 8,
+            "executed": 8,
+            "detected": 6,
+            "rate": 0.75
+          }
+        },
+        "by_seed": [
+          {
+            "seed": 7,
+            "executed": 8,
+            "detected": 6,
+            "recall": 0.75
+          },
+          {
+            "seed": 53,
+            "executed": 8,
+            "detected": 6,
+            "recall": 0.75
+          }
+        ],
+        "seed_recall_sd": 0.0
+      }
+    },
+    "input-only": {
+      "config": {
+        "window_size": 25,
+        "min_history": 5,
+        "loss_spike_sensitivity": 6.0,
+        "gradient_explosion_threshold": 1000.0,
+        "gradient_explosion_sensitivity": 8.0,
+        "vanishing_gradient_threshold": 1e-08,
+        "vanishing_gradient_persistence": 3,
+        "epsilon": 1e-12,
+        "suspicious_layer_sensitivity": 8.0,
+        "stagnation_window": null,
+        "stagnation_relative_range": 0.01,
+        "stagnation_loss_floor": 0.1,
+        "mode": "v3",
+        "adaptive": {
+          "window": 16,
+          "warmup": 6,
+          "method": "robust",
+          "score_threshold": 4.0,
+          "relative_floor": 0.12,
+          "short_alpha": 0.35,
+          "long_alpha": 0.12,
+          "persistence": 2,
+          "input_range": [
+            0,
+            1
+          ],
+          "input_range_tolerance": 1e-05,
+          "blank_rms": 1e-05,
+          "input_shift_score": 3.5,
+          "input_ratio": 1.4,
+          "sample_confidence": 0.45,
+          "mature_loss": 1.75,
+          "sample_loss_floor": 1.6,
+          "minimum_fraction": 0.125,
+          "sample_loss_monitoring": false,
+          "input_monitoring": true
+        }
+      },
+      "summary": {
+        "detection": {
+          "tp": 10,
+          "fp": 0,
+          "tn": 613,
+          "fn": 6,
+          "precision": 1.0,
+          "recall": 0.625,
+          "f1": 0.7692307692307693
+        },
+        "all_alerts": {
+          "tp": 10,
+          "fp": 67,
+          "tn": 546,
+          "fn": 6,
+          "precision": 0.12987012987012986,
+          "recall": 0.625,
+          "f1": 0.21505376344086022
+        },
+        "mean_latency_steps": 0.0,
+        "mean_localization_error_steps": 0.0,
+        "mean_failure_window_size": 1.0,
+        "localizations_measured": 10,
+        "fault_in_window_accuracy": 1.0,
+        "mean_diagnosis_seconds": 0.3658178999990923,
+        "sample_rankings_measured": 10,
+        "mean_sample_precision": 1.0,
+        "mean_sample_recall": 1.0,
+        "top_k_accuracy": 1.0,
+        "levels": {
+          "stopping": {
+            "steps": {
+              "tp": 10,
+              "fp": 0,
+              "tn": 613,
+              "fn": 6,
+              "precision": 1.0,
+              "recall": 0.625,
+              "f1": 0.7692307692307693,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 10,
+              "fp": 0,
+              "fn": 6,
+              "precision": 1.0,
+              "recall": 0.625,
+              "f1": 0.7692307692307693
+            }
+          },
+          "warning": {
+            "steps": {
+              "tp": 5,
+              "fp": 67,
+              "tn": 546,
+              "fn": 11,
+              "precision": 0.06944444444444445,
+              "recall": 0.3125,
+              "f1": 0.11363636363636363,
+              "false_positive_rate": 0.10929853181076672
+            },
+            "events": {
+              "tp": 6,
+              "fp": 66,
+              "fn": 10,
+              "precision": 0.08333333333333333,
+              "recall": 0.375,
+              "f1": 0.13636363636363635
+            }
+          },
+          "critical": {
+            "steps": {
+              "tp": 10,
+              "fp": 0,
+              "tn": 613,
+              "fn": 6,
+              "precision": 1.0,
+              "recall": 0.625,
+              "f1": 0.7692307692307693,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 10,
+              "fp": 0,
+              "fn": 6,
+              "precision": 1.0,
+              "recall": 0.625,
+              "f1": 0.7692307692307693
+            }
+          },
+          "any": {
+            "steps": {
+              "tp": 10,
+              "fp": 67,
+              "tn": 546,
+              "fn": 6,
+              "precision": 0.12987012987012986,
+              "recall": 0.625,
+              "f1": 0.21505376344086022,
+              "false_positive_rate": 0.10929853181076672
+            },
+            "events": {
+              "tp": 11,
+              "fp": 66,
+              "fn": 5,
+              "precision": 0.14285714285714285,
+              "recall": 0.6875,
+              "f1": 0.23655913978494625
+            }
+          }
+        },
+        "runs": 20,
+        "executed_fault_runs": 16,
+        "unreached_fault_runs": 0,
+        "clean_runs": 4,
+        "clean_premature_stops": 0,
+        "clean_informational_warning_count": 15,
+        "clean_false_alarms_per_run": 0.0,
+        "clean_stopping_false_positive_rate": 0.0,
+        "median_clean_run_seconds": 0.27422814998135436,
+        "median_diagnosis_seconds": 0.3653355999995256,
+        "fault_family_accuracy_conditional": 1.0,
+        "fault_family_accuracy_overall": 0.625,
+        "top_1_accuracy_conditional": 1.0,
+        "top_3_accuracy_conditional": 1.0,
+        "top_1_accuracy_overall": 0.625,
+        "top_3_accuracy_overall": 0.625,
+        "end_to_end_success_rate": 0.625,
+        "detection_by_fault": {
+          "abnormal": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 4,
+            "rate": 1.0
+          },
+          "blank": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 4,
+            "rate": 1.0
+          },
+          "gaussian": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 2,
+            "rate": 0.5
+          },
+          "label": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 0,
+            "rate": 0.0
+          }
+        },
+        "detection_by_severity": {
+          "mild": {
+            "planned": 2,
+            "executed": 2,
+            "detected": 2,
+            "rate": 1.0
+          },
+          "moderate": {
+            "planned": 6,
+            "executed": 6,
+            "detected": 3,
+            "rate": 0.5
+          },
+          "severe": {
+            "planned": 8,
+            "executed": 8,
+            "detected": 5,
+            "rate": 0.625
+          }
+        },
+        "by_seed": [
+          {
+            "seed": 7,
+            "executed": 8,
+            "detected": 5,
+            "recall": 0.625
+          },
+          {
+            "seed": 53,
+            "executed": 8,
+            "detected": 5,
+            "recall": 0.625
+          }
+        ],
+        "seed_recall_sd": 0.0
+      }
+    },
+    "sample-only": {
+      "config": {
+        "window_size": 25,
+        "min_history": 5,
+        "loss_spike_sensitivity": 6.0,
+        "gradient_explosion_threshold": 1000.0,
+        "gradient_explosion_sensitivity": 8.0,
+        "vanishing_gradient_threshold": 1e-08,
+        "vanishing_gradient_persistence": 3,
+        "epsilon": 1e-12,
+        "suspicious_layer_sensitivity": 8.0,
+        "stagnation_window": null,
+        "stagnation_relative_range": 0.01,
+        "stagnation_loss_floor": 0.1,
+        "mode": "v3",
+        "adaptive": {
+          "window": 16,
+          "warmup": 6,
+          "method": "robust",
+          "score_threshold": 4.0,
+          "relative_floor": 0.12,
+          "short_alpha": 0.35,
+          "long_alpha": 0.12,
+          "persistence": 2,
+          "input_range": [
+            0,
+            1
+          ],
+          "input_range_tolerance": 1e-05,
+          "blank_rms": 1e-05,
+          "input_shift_score": 3.5,
+          "input_ratio": 1.4,
+          "sample_confidence": 0.45,
+          "mature_loss": 1.75,
+          "sample_loss_floor": 1.6,
+          "minimum_fraction": 0.125,
+          "sample_loss_monitoring": true,
+          "input_monitoring": false
+        }
+      },
+      "summary": {
+        "detection": {
+          "tp": 4,
+          "fp": 0,
+          "tn": 692,
+          "fn": 12,
+          "precision": 1.0,
+          "recall": 0.25,
+          "f1": 0.4
+        },
+        "all_alerts": {
+          "tp": 9,
+          "fp": 57,
+          "tn": 635,
+          "fn": 7,
+          "precision": 0.13636363636363635,
+          "recall": 0.5625,
+          "f1": 0.21951219512195122
+        },
+        "mean_latency_steps": 0.0,
+        "mean_localization_error_steps": 0.0,
+        "mean_failure_window_size": 1.0,
+        "localizations_measured": 4,
+        "fault_in_window_accuracy": 1.0,
+        "mean_diagnosis_seconds": 0.345733875001315,
+        "sample_rankings_measured": 4,
+        "mean_sample_precision": 1.0,
+        "mean_sample_recall": 0.8333333333333334,
+        "top_k_accuracy": 1.0,
+        "levels": {
+          "stopping": {
+            "steps": {
+              "tp": 4,
+              "fp": 0,
+              "tn": 692,
+              "fn": 12,
+              "precision": 1.0,
+              "recall": 0.25,
+              "f1": 0.4,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 12,
+              "precision": 1.0,
+              "recall": 0.25,
+              "f1": 0.4
+            }
+          },
+          "warning": {
+            "steps": {
+              "tp": 7,
+              "fp": 57,
+              "tn": 635,
+              "fn": 9,
+              "precision": 0.109375,
+              "recall": 0.4375,
+              "f1": 0.175,
+              "false_positive_rate": 0.08236994219653179
+            },
+            "events": {
+              "tp": 8,
+              "fp": 56,
+              "fn": 8,
+              "precision": 0.125,
+              "recall": 0.5,
+              "f1": 0.2
+            }
+          },
+          "critical": {
+            "steps": {
+              "tp": 4,
+              "fp": 0,
+              "tn": 692,
+              "fn": 12,
+              "precision": 1.0,
+              "recall": 0.25,
+              "f1": 0.4,
+              "false_positive_rate": 0.0
+            },
+            "events": {
+              "tp": 4,
+              "fp": 0,
+              "fn": 12,
+              "precision": 1.0,
+              "recall": 0.25,
+              "f1": 0.4
+            }
+          },
+          "any": {
+            "steps": {
+              "tp": 9,
+              "fp": 57,
+              "tn": 635,
+              "fn": 7,
+              "precision": 0.13636363636363635,
+              "recall": 0.5625,
+              "f1": 0.21951219512195122,
+              "false_positive_rate": 0.08236994219653179
+            },
+            "events": {
+              "tp": 10,
+              "fp": 56,
+              "fn": 6,
+              "precision": 0.15151515151515152,
+              "recall": 0.625,
+              "f1": 0.24390243902439024
+            }
+          }
+        },
+        "runs": 20,
+        "executed_fault_runs": 16,
+        "unreached_fault_runs": 0,
+        "clean_runs": 4,
+        "clean_premature_stops": 0,
+        "clean_informational_warning_count": 12,
+        "clean_false_alarms_per_run": 0.0,
+        "clean_stopping_false_positive_rate": 0.0,
+        "median_clean_run_seconds": 0.20242485000926536,
+        "median_diagnosis_seconds": 0.3399797500023851,
+        "fault_family_accuracy_conditional": 0.5,
+        "fault_family_accuracy_overall": 0.125,
+        "top_1_accuracy_conditional": 1.0,
+        "top_3_accuracy_conditional": 1.0,
+        "top_1_accuracy_overall": 0.25,
+        "top_3_accuracy_overall": 0.25,
+        "end_to_end_success_rate": 0.25,
+        "detection_by_fault": {
+          "abnormal": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 2,
+            "rate": 0.5
+          },
+          "blank": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 0,
+            "rate": 0.0
+          },
+          "gaussian": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 0,
+            "rate": 0.0
+          },
+          "label": {
+            "planned": 4,
+            "executed": 4,
+            "detected": 2,
+            "rate": 0.5
+          }
+        },
+        "detection_by_severity": {
+          "mild": {
+            "planned": 2,
+            "executed": 2,
+            "detected": 0,
+            "rate": 0.0
+          },
+          "moderate": {
+            "planned": 6,
+            "executed": 6,
+            "detected": 1,
+            "rate": 0.16666666666666666
+          },
+          "severe": {
+            "planned": 8,
+            "executed": 8,
+            "detected": 3,
+            "rate": 0.375
+          }
+        },
+        "by_seed": [
+          {
+            "seed": 7,
+            "executed": 8,
+            "detected": 3,
+            "recall": 0.375
+          },
+          {
+            "seed": 53,
+            "executed": 8,
+            "detected": 1,
+            "recall": 0.125
+          }
+        ],
+        "seed_recall_sd": 0.125
+      }
+    }
+  },
+  "selected": {
+    "v2": "v2-robust",
+    "v3": "v3-sensitive"
+  },
+  "frozen": {
+    "v1": {
+      "window_size": 25,
+      "min_history": 5,
+      "loss_spike_sensitivity": 6.0,
+      "gradient_explosion_threshold": 1000.0,
+      "gradient_explosion_sensitivity": 8.0,
+      "vanishing_gradient_threshold": 1e-08,
+      "vanishing_gradient_persistence": 3,
+      "epsilon": 1e-12,
+      "suspicious_layer_sensitivity": 8.0,
+      "stagnation_window": null,
+      "stagnation_relative_range": 0.01,
+      "stagnation_loss_floor": 0.1,
+      "mode": "v1",
+      "adaptive": {
+        "window": 16,
+        "warmup": 6,
+        "method": "robust",
+        "score_threshold": 4.0,
+        "relative_floor": 0.12,
+        "short_alpha": 0.35,
+        "long_alpha": 0.12,
+        "persistence": 2,
+        "input_range": [
+          0,
+          1
+        ],
+        "input_range_tolerance": 1e-05,
+        "blank_rms": 1e-05,
+        "input_shift_score": 4.0,
+        "input_ratio": 1.5,
+        "sample_confidence": 0.65,
+        "mature_loss": 0.95,
+        "sample_loss_floor": 1.6,
+        "minimum_fraction": 0.125,
+        "sample_loss_monitoring": true,
+        "input_monitoring": true
+      }
+    },
+    "v2": {
+      "window_size": 25,
+      "min_history": 5,
+      "loss_spike_sensitivity": 6.0,
+      "gradient_explosion_threshold": 1000.0,
+      "gradient_explosion_sensitivity": 8.0,
+      "vanishing_gradient_threshold": 1e-08,
+      "vanishing_gradient_persistence": 3,
+      "epsilon": 1e-12,
+      "suspicious_layer_sensitivity": 8.0,
+      "stagnation_window": null,
+      "stagnation_relative_range": 0.01,
+      "stagnation_loss_floor": 0.1,
+      "mode": "v2",
+      "adaptive": {
+        "window": 16,
+        "warmup": 6,
+        "method": "robust",
+        "score_threshold": 4.0,
+        "relative_floor": 0.12,
+        "short_alpha": 0.35,
+        "long_alpha": 0.12,
+        "persistence": 2,
+        "input_range": [
+          0,
+          1
+        ],
+        "input_range_tolerance": 1e-05,
+        "blank_rms": 1e-05,
+        "input_shift_score": 4.0,
+        "input_ratio": 1.5,
+        "sample_confidence": 0.65,
+        "mature_loss": 0.95,
+        "sample_loss_floor": 1.6,
+        "minimum_fraction": 0.125,
+        "sample_loss_monitoring": true,
+        "input_monitoring": true
+      }
+    },
+    "v3": {
+      "window_size": 25,
+      "min_history": 5,
+      "loss_spike_sensitivity": 6.0,
+      "gradient_explosion_threshold": 1000.0,
+      "gradient_explosion_sensitivity": 8.0,
+      "vanishing_gradient_threshold": 1e-08,
+      "vanishing_gradient_persistence": 3,
+      "epsilon": 1e-12,
+      "suspicious_layer_sensitivity": 8.0,
+      "stagnation_window": null,
+      "stagnation_relative_range": 0.01,
+      "stagnation_loss_floor": 0.1,
+      "mode": "v3",
+      "adaptive": {
+        "window": 16,
+        "warmup": 6,
+        "method": "robust",
+        "score_threshold": 4.0,
+        "relative_floor": 0.12,
+        "short_alpha": 0.35,
+        "long_alpha": 0.12,
+        "persistence": 2,
+        "input_range": [
+          0,
+          1
+        ],
+        "input_range_tolerance": 1e-05,
+        "blank_rms": 1e-05,
+        "input_shift_score": 3.5,
+        "input_ratio": 1.4,
+        "sample_confidence": 0.45,
+        "mature_loss": 1.75,
+        "sample_loss_floor": 1.6,
+        "minimum_fraction": 0.125,
+        "sample_loss_monitoring": true,
+        "input_monitoring": true
+      }
+    }
+  }
+}

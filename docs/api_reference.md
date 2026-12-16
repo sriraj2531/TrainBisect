@@ -30,6 +30,7 @@ Use `TrainBisect(model, optimizer, loss_fn, *, ...)` as a context manager. It ac
 | `max_replayed_steps` | Maximum replayed training attempts for an investigation, default 10,000. Batch time and per-sample analysis time depend on the model |
 | `failure_policy` | Predicate shared by live training and replay. The default stops on error and critical events |
 | `root_cause_config`, `counterfactual_config` | Optional settings for sample and counterfactual analysis |
+| `diagnosis_budget` | Optional `DiagnosisBudget(max_seconds=30.0, max_counterfactual_attempts=6)` for work scheduled after boundary and stopping-attempt verification |
 
 `TrainingStep` exposes `metrics`, `anomalies`, `should_stop`, and `report`. `session.last_completed_step` counts completed attempts, including accumulation micro-batches and expected AMP skips when using a custom loop. Read `training_state.optimizer_updates` for the number of applied updates. Export `session.report.to_dict()` or `session.report.save(path)` when a report exists. The same report is saved automatically in `diagnostic.json`. Metrics and events reach the dashboard when writer buffers flush at checkpoints, on a stop, or when the session exits.
 
@@ -56,29 +57,35 @@ All paths below are relative to `/api/runs/{run_id}` unless stated otherwise.
 
 | Method and path | Response |
 | --- | --- |
-| GET `/api/runs` | Existing discovered run summaries |
+| GET `/api/runs` | Discovered run summaries, with optional name and report filters |
 | GET run root | Existing summary, including available artifacts and checkpoint count |
+| GET `/compare?other_run_id=...` | Side-by-side run summaries with available metric, anomaly, localization and replay evidence |
 | GET `/status` | Recorded phase, current epoch and step, last completed and detected steps, detector mode and configuration, checkpoint list and count, selected checkpoint, timeline, localization and diagnosis outcomes, and report availability |
 | GET `/metrics` | Existing array of full, schema-version-compatible training snapshots |
 | GET `/loss` | Object with `run_id` and `points` carrying `step`, optional `epoch`, `loss`, and `non_finite_kind` |
 | GET `/gradients` | Object with `run_id` and per-step `global_norm`, `parameter_norms`, and `non_finite_parameters` |
 | GET `/anomalies` | Existing array of recorded detector reports |
 | GET `/samples` | Detected step, suspicious IDs, ranked evidence, and JSON Pointer markers for non-finite values |
-| GET `/report` | Existing complete diagnosis. New reports may include the additive `investigation` object |
+| GET `/report` | Complete saved diagnosis. New reports can include `root_cause.ranked_causes`, `replay_fidelity`, `investigation_budget` and `missing_evidence` |
+| GET `/report/export?format=markdown` | Downloadable diagnostic summary. Set `format=html` to download HTML |
 | POST `/bisect` | Existing verified bisection result for the requested interval |
 | GET `/api/benchmarks` | Available committed benchmark IDs and titles |
 | GET `/api/benchmarks/{benchmark_id}` | Stored JSON result, including `day7` and `day8` |
 | GET `/api/dashboard` | Existing dashboard overview |
 
-History query parameters are `start_step` (positive, default 1), `end_step` (optional, inclusive), and `limit` (1–5000, default 5000). The projections preserve artifact order. Missing loss or gradients are null. A global norm is the Euclidean combination of available per-parameter norms. It is null when no gradients are recorded or the step has a reported non-finite gradient. Ranked samples default to the first 100 rows and accept `limit` from 1 to 5000. A diagnosis without sample evidence returns empty lists.
+Run listing accepts a case-insensitive `q` substring of the run ID and a boolean `has_report`. `total` counts matching runs before pagination. `/metrics`, `/loss`, `/gradients`, and `/anomalies` accept positive inclusive `start_step` and `end_step` bounds. `/anomalies` also accepts exact `severity` and `anomaly_type` filters. Filters run before `offset` (zero-based, default 0) and `limit` (1–5000). Results preserve run ID order in the run list and stored row order in the artifacts. The run list, `/metrics`, and `/anomalies` return all matching rows when `limit` is omitted. `/loss` and `/gradients` default to 5000 points and `/samples` defaults to 100 ranked rows. Sample non-finite pointers are relative to the returned page.
+
+Missing loss or gradients are null. A global norm combines available per-parameter norms using the Euclidean norm. It is null when no gradients are recorded or the step has a reported non-finite gradient. A diagnosis without sample evidence returns empty lists. Run comparisons show the loss, global gradient norm and learning rates from each run's latest recorded step. Learning rates follow optimizer parameter group order, with null values for unavailable groups. Comparisons include recorded alert counts and show a verified interval only when the saved report records verified localization. Missing artifacts and measurements produce null fields in the comparison.
 
 Missing runs or artifacts return `404`. Invalid query parameters or steps return `422`. Stored invalid artifact data returns `500` with a `detail` message. Unsupported replay plans and inconsistent replay return `409`.
 
-Set `TRAINBISECT_RUNS_DIR` before starting the backend to serve runs from an alternate directory. The dashboard polls active sessions about every two seconds. Recorded phases include `running`, `investigating`, `stopped`, `completed`, and `failed`. Older runs can return `unknown` and null values. Stage entries record a name and the global step when reached. Checkpoint names and counts describe the artifacts available to the service.
+Set `TRAINBISECT_RUNS_DIR` before starting the backend to serve runs from an alternate directory. The dashboard polls active sessions about every two seconds. Recorded phases include `running`, `investigating`, `stopped`, `completed`, and `failed`. Older runs can return `unknown` and null values. Stage entries record a name and the global step when reached. Checkpoint names and counts describe the artifacts available to the service. With a run selected, open **Compare training runs** to compare it with another run. Saved diagnostics offer Markdown, HTML, and JSON downloads.
+
+Set `TRAINBISECT_DATA_DIR` to the local data directory that contains `MNIST/raw/` for digit replay. A wheel includes the published benchmark JSON files. Launch the frontend from the source checkout.
 
 ## Replay and root cause
 
-For known legacy experiments, bisection uses the existing registered contexts. Newly generated digit runs persist a declared experiment, CPU model settings, ordered sample IDs, and a replay recipe where needed. The service reconstructs that fixed context with the saved stopping policy and checks the recorded batch order. For MNIST it uses locally cached data. The server uses trusted local run artifacts and checkpoints. Replay recipes contain only inputs needed to reproduce the schedule. Evaluation ground truth is not an input to detection or replay.
+For known legacy experiments, bisection uses the existing registered contexts. Newly generated digit runs persist a declared experiment, CPU model settings, ordered sample IDs, and a replay recipe where needed. The service reconstructs that fixed context with the saved stopping policy and checks the recorded batch order. For MNIST it uses locally cached data. The server restricts reads to known artifacts within the configured runs directory, rejects filesystem aliases, and uses the restricted checkpoint loader for replay. Raw datasets and checkpoint files stay on disk. Replay recipes contain only inputs needed to reproduce the schedule. Evaluation ground truth is not an input to detection or replay.
 
 The backend serves reports already produced by external scripts. The manual `/bisect` route needs a registered or supported digit context, because an external Python callback is local to the training process. Automatic investigation records an explicit localization status and retains the observed anomaly when replay evidence is incomplete. A verified window can coexist with `diagnosis_status` of `unavailable`, `partial`, or `failed` when later sample analysis cannot finish. Optional fields are omitted or returned as null. Tensor and NumPy values are converted to JSON-native values. Non-finite numbers use null with JSON Pointer markers or the specialized loss and gradient flags.
 
@@ -114,3 +121,31 @@ with TrainBisect(
 `diagnostic_mode="localization"` verifies the replay boundary and skips expensive root-cause diagnosis. Use `checkpoint_snapshot_budget_bytes` to limit owned snapshot tensor payload. Rule configuration, state, event output, and runtime measurement are described in the [detection guide](detection_v6_v7.md) and [runtime guide](runtime_optimization.md).
 
 `POST /api/runs` starts a bounded synthetic CPU run and returns HTTP 202 with a `run_id`. The request accepts a built-in `mlp` or `cnn`, detector, nested monitoring options, checkpoint strategy and budgets, replay strategy and budget, and diagnostic mode. Supported detector IDs are `v1`, `v2`, `v3`, `v5`, `v6` and `v7`. Use `GET /api/runs/{run_id}/status` for phase, monitoring mode and runtime metrics. `GET /api/runs/{run_id}/anomalies` returns the raw events, including their severity and rule evidence when available. The existing bisection endpoint accepts managed runs as well.
+
+
+### Diagnosis and report formats
+
+`root_cause.ranked_causes` lists up to three candidates with observations, conflicting evidence and limitations, suggested manual checks, and an evidence status. `intervention_supported` means the stopping symptom cleared on candidate removal and persisted under a matched control. It describes the observed intervention for that batch. A report can abstain when the observations fail to distinguish possible causes. The legacy single-category fields summarize the highest-ranked lead.
+
+`replay_fidelity.status` records the match between the restored stopping attempt and recorded metrics and anomalies. Use `replay_self_test()` for independent trajectory and state comparisons. A diagnosis time limit is cooperative. TrainBisect checks before additional attribution work and replays. A single model operation can run beyond the deadline. The counterfactual limit counts candidate and matched-control evaluations. Localization keeps its separate replay-step limit.
+
+Sample ranking can use vectorized gradients for supported row-independent models and losses. When the detector provides a loss-focused signal, the default limit is 32 samples for gradient attribution after measuring row losses. Set `RootCauseConfig(max_gradient_samples=None)` to measure all eligible rows or `use_vectorized_gradients=False` to use the original-batch autograd path. Stateful, stochastic and batch-coupled models preserve the original forward, including training BatchNorm. A changed loss or gradient after sample removal can also reflect the batch composition. The report includes the measured rows, the available control and the observed outcome.
+
+Call `trainbisect.report.render_report(report, format="markdown")` with a `DiagnosticReport` or a saved diagnostic object. Set `format="html"` for standalone HTML. Exports summarize evidence and budgets without copying raw datasets or checkpoint contents. Use `report.to_dict()` for programmatic access to complete structured evidence.
+
+### Hugging Face Trainer
+
+Install the optional adapter with `python -m pip install -e ".[huggingface]"`. It was exercised with Transformers 5.27.0 and Accelerate 1.16.0.
+
+```python
+from transformers import Trainer
+from trainbisect.integrations.huggingface import TrainBisectCallback
+
+callback = TrainBisectCallback("runs/trainer-demo", input_name="input_ids")
+trainer = Trainer(model=model, args=training_args, train_dataset=dataset,
+                  callbacks=[callback])
+with callback:
+    trainer.train()
+```
+
+Use a fresh single-process CPU Trainer run with one forward per update, a named input tensor, a labels tensor, and a model-computed scalar loss. The adapter records the current attempt and can stop before an unsafe optimizer update. On a diagnosed stop, inspect `callback.session.report` after the context. The early exit can bypass Trainer's normal end-of-run finalization. Replay and ranking require a separate replayable training path. The adapter supports FP32 without accumulation, gradient checkpointing, compilation or distributed wrappers. The core TrainBisect observer separately supports AMP and accumulation.

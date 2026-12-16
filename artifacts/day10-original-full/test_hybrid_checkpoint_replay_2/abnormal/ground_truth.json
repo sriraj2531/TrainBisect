@@ -1,0 +1,29 @@
+{
+  "seed": 103,
+  "scheduled": [
+    {
+      "kind": "abnormal",
+      "step": 8,
+      "count": 2,
+      "fraction": null,
+      "severity": null
+    }
+  ],
+  "applied": [
+    {
+      "kind": "abnormal",
+      "step": 8,
+      "severity": 8.0,
+      "sample_ids": [
+        48,
+        57
+      ],
+      "batch_rows": [
+        1,
+        6
+      ],
+      "original_labels": null,
+      "modified_labels": null
+    }
+  ]
+}

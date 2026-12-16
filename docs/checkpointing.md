@@ -103,6 +103,8 @@ Run the complete project test suite using:
 
 `PreparedStep.evaluate()` measures the original batch with the same forward, backward, monitor, and detector logic that runs during training. Pass a smaller `ReplayBatch` to evaluate a sample removal from the same pre-forward state. These observations end before an optimizer update.
 
+Counterfactual diagnosis reuses that restored state for candidate and control removals. Training-mode BatchNorm recomputes its batch statistics for each replay. If a matched comparison cannot separate the candidate effect from the changed batch composition, the report records an ambiguous result. A diagnosis budget can limit counterfactual work after the boundary has been verified.
+
 ## Day 2 Validation Results
 
 - Checkpoint tests: 25 passed

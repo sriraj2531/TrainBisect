@@ -5,19 +5,24 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.config import (
     API_VERSION,
     ALLOWED_ORIGINS,
+    MAX_PAGE_OFFSET,
+    MAX_PAGE_SIZE,
 )
 
 from backend.schemas import DashboardResponse
 
 from backend.services import DashboardService
-from typing import Annotated, Any
+from itertools import islice
+from typing import Annotated, Any, Literal
+from urllib.parse import quote
 
-from fastapi import Depends, FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi import Depends, FastAPI, Query, Request
+from fastapi.responses import JSONResponse, Response
 from dataclasses import asdict
 
 from backend.registry import UnsupportedExperimentError
-from backend.investigation import investigation_router
+from backend.investigation import filter_rows, investigation_router
+from trainbisect import report as report_views
 from backend.training import training_router
 
 from backend.schemas import (
@@ -76,6 +81,11 @@ RunServiceDependency = Annotated[
     RunService,
     Depends(get_run_service),
 ]
+
+PageOffset = Annotated[int, Query(ge=0, le=MAX_PAGE_OFFSET)]
+PageLimit = Annotated[int | None, Query(ge=1, le=MAX_PAGE_SIZE)]
+FilterText = Annotated[str | None, Query(min_length=1, max_length=160)]
+FilterStep = Annotated[int | None, Query(ge=1)]
 
 def get_debug_service(
     service: RunServiceDependency,
@@ -246,21 +256,21 @@ def health_check() -> HealthResponse:
 )
 def list_runs(
     service: RunServiceDependency,
+    q: FilterText = None,
+    has_report: bool | None = None,
+    offset: PageOffset = 0,
+    limit: PageLimit = None,
 ) -> RunListResponse:
-
-    run_ids = service.list_runs()
-
+    search = q.casefold() if q is not None else ""
     runs = [
-        RunSummary.model_validate(
-            service.get_run(run_id)
-        )
-        for run_id in run_ids
+        RunSummary.model_validate(service.get_run(run_id))
+        for run_id in service.list_runs()
+        if search in run_id.casefold()
     ]
-
-    return RunListResponse(
-        total=len(runs),
-        runs=runs,
-    )
+    if has_report is not None:
+        runs = [run for run in runs if run.has_report == has_report]
+    stop = offset + limit if limit is not None else None
+    return RunListResponse(total=len(runs), runs=runs[offset:stop])
 
 
 @app.get(
@@ -297,9 +307,13 @@ def get_run(
 def get_metrics(
     run_id: str,
     service: RunServiceDependency,
+    start_step: FilterStep = None,
+    end_step: FilterStep = None,
+    offset: PageOffset = 0,
+    limit: PageLimit = None,
 ) -> list[dict[str, Any]]:
-
-    return service.get_metrics(run_id)
+    rows = filter_rows(service.iter_metrics(run_id), start_step, end_step, filename="metrics.jsonl")
+    return list(islice(rows, offset, offset + limit if limit is not None else None))
 
 
 @app.get(
@@ -314,9 +328,18 @@ def get_metrics(
 def get_anomalies(
     run_id: str,
     service: RunServiceDependency,
+    start_step: FilterStep = None,
+    end_step: FilterStep = None,
+    severity: FilterText = None,
+    anomaly_type: FilterText = None,
+    offset: PageOffset = 0,
+    limit: PageLimit = None,
 ) -> list[dict[str, Any]]:
-
-    return service.get_anomalies(run_id)
+    rows = filter_rows(
+        service.iter_anomalies(run_id), start_step, end_step, filename="anomalies.jsonl",
+        fields={"severity": severity, "anomaly_type": anomaly_type},
+    )
+    return list(islice(rows, offset, offset + limit if limit is not None else None))
 
 
 @app.get(
@@ -335,6 +358,38 @@ def get_report(
 
     return service.get_report(run_id)
 
+
+@app.get(
+    "/api/runs/{run_id}/report/export",
+    response_class=Response,
+    tags=["Training Artifacts"],
+    responses={
+        200: {"content": {"text/markdown": {}, "text/html": {}}},
+        404: {"model": ErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+)
+def export_report(
+    run_id: str,
+    service: RunServiceDependency,
+    export_format: Annotated[Literal["markdown", "html"], Query(alias="format")] = "markdown",
+) -> Response:
+    report = service.get_report(run_id)
+    try:
+        content = report_views.render_report(report, format=export_format)
+    except (TypeError, ValueError) as error:
+        raise ArtifactReadError("Invalid summary data in diagnostic.json") from error
+    extension = "md" if export_format == "markdown" else "html"
+    filename = quote(f"{run_id}-diagnostic.{extension}", safe="")
+    return Response(
+        content=content,
+        media_type=f"text/{export_format}",
+        headers={
+            "Content-Disposition": f"attachment; filename=diagnostic.{extension}; filename*=UTF-8''{filename}",
+            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 # --------------------------------------------------

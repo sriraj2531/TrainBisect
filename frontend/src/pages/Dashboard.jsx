@@ -15,6 +15,7 @@ import LoadingSpinner from '../components/LoadingSpinner'
 import ErrorMessage from '../components/ErrorMessage'
 
 import RunSelector from '../components/RunSelector'
+import RunComparison from '../components/RunComparison'
 import TrainingChart from '../components/TrainingChart'
 import AnomalyTable from '../components/AnomalyTable'
 import BisectionPanel from '../components/BisectionPanel'
@@ -458,6 +459,10 @@ function Dashboard() {
               selectedRunId={selectedRunId}
               onSelect={setSelectedRunId}
             />
+
+            {selectedRun && runs.length > 1 && (
+              <RunComparison key={`compare-${selectedRun.run_id}`} runId={selectedRun.run_id} runs={runs} />
+            )}
 
             {selectedRun && (
               <RunDetails

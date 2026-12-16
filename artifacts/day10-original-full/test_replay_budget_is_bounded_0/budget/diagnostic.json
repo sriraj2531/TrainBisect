@@ -1,0 +1,152 @@
+{
+  "run_id": "budget",
+  "detected_step": 2,
+  "metrics": {
+    "run_id": "budget",
+    "step": 2,
+    "epoch": 1,
+    "loss": null,
+    "parameters": {
+      "weight": {
+        "weight_norm": 0.2553820312023163,
+        "gradient_norm": null,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "bias": {
+        "weight_norm": 0.5296493172645569,
+        "gradient_norm": null,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      }
+    },
+    "activations": {
+      "<root>": {
+        "mean": 1.0404133796691895,
+        "std": 0.0,
+        "minimum": 1.0404133796691895,
+        "maximum": 1.0404133796691895,
+        "has_nan": false,
+        "has_inf": false
+      }
+    },
+    "batch_id": 2,
+    "sample_ids": [
+      0,
+      1,
+      2
+    ],
+    "input_rows": [
+      {
+        "mean": 1.0,
+        "variance": 0.0,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "rms": 1.0
+      },
+      {
+        "mean": 1.0,
+        "variance": 0.0,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "rms": 1.0
+      },
+      {
+        "mean": 1.0,
+        "variance": 0.0,
+        "minimum": 1.0,
+        "maximum": 1.0,
+        "rms": 1.0
+      }
+    ],
+    "sample_losses": {
+      "values": [
+        null,
+        null,
+        null
+      ],
+      "maximum": null,
+      "median": null,
+      "variance": null,
+      "upper_quantiles": {},
+      "high_loss_count": 0,
+      "high_loss_fraction": 0.0,
+      "suspicious_sample_ids": [],
+      "disagreements": null,
+      "confidence": null
+    },
+    "learning_rates": [
+      0.01
+    ],
+    "non_finite_values": {
+      "/loss": "nan",
+      "/sample_losses/values/0": "nan",
+      "/sample_losses/values/1": "nan",
+      "/sample_losses/values/2": "nan"
+    },
+    "loss_is_finite": false
+  },
+  "anomalies": [
+    {
+      "run_id": "budget",
+      "step": 2,
+      "affected_target": null,
+      "anomaly_type": "non_finite_loss",
+      "severity": "critical",
+      "observed_value": null,
+      "details": {
+        "metric_name": "loss",
+        "layer_name": null,
+        "expected_baseline": null,
+        "detection_threshold": null,
+        "explanation": "Detected NaN in loss.",
+        "non_finite_kinds": [
+          "nan"
+        ]
+      },
+      "non_finite_values": {
+        "/observed_value": "nan"
+      }
+    }
+  ],
+  "localization": {
+    "failure_found": false,
+    "first_failing_step": null,
+    "last_healthy_step": null,
+    "iterations": 0,
+    "replay_count": 0,
+    "replayed_steps": 0
+  },
+  "localization_status": "replay_budget_exhausted",
+  "investigation": {
+    "estimated_failure_origin": null,
+    "last_verified_healthy_step": null,
+    "origin_definition": "First reproducible stopping anomaly. Causal origin can precede this step.",
+    "cause_evidence": "unverified",
+    "evidence_basis": [],
+    "corrective_actions": []
+  },
+  "localization_note": "The configured replay step budget was exhausted.",
+  "replay_performance": {
+    "requested_strategy": "binary",
+    "selected_strategy": "binary",
+    "selection_reason": "Strategy explicitly requested by caller.",
+    "estimated_binary_cost_ms": 40.0,
+    "estimated_sequential_cost_ms": 10.0,
+    "checkpoint_restorations": 2,
+    "replayed_steps": 1,
+    "localization_duration_ms": 36.820900000748225,
+    "cache_hits": 0,
+    "cache_misses": 2,
+    "cache_evictions": 0,
+    "anchored_verification_completed": false,
+    "verified": false,
+    "status": "replay_budget_exhausted",
+    "note": "The configured replay step budget was exhausted.",
+    "schema_version": 1
+  }
+}

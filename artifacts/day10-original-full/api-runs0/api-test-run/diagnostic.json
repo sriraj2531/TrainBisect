@@ -1,0 +1,326 @@
+{
+  "run_id": "root-cause-demo",
+  "detected_step": 7,
+  "metrics": {
+    "run_id": "root-cause-demo",
+    "step": 7,
+    "epoch": 1,
+    "loss": null,
+    "parameters": {
+      "0.weight": {
+        "weight_norm": 1.3408247897921346,
+        "gradient_norm": null,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "0.bias": {
+        "weight_norm": 1.0876300482543628,
+        "gradient_norm": null,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "2.weight": {
+        "weight_norm": 0.5901834974550647,
+        "gradient_norm": null,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      },
+      "2.bias": {
+        "weight_norm": 0.48996973037719727,
+        "gradient_norm": null,
+        "weight_has_nan": false,
+        "weight_has_inf": false,
+        "gradient_has_nan": false,
+        "gradient_has_inf": false
+      }
+    },
+    "activations": {
+      "0": {
+        "mean": 0.5581444151078663,
+        "std": 0.6460737913280935,
+        "minimum": -0.49621737003326416,
+        "maximum": 1.6922719478607178,
+        "has_nan": false,
+        "has_inf": false
+      },
+      "1": {
+        "mean": 0.38559276214800775,
+        "std": 0.44257333778644586,
+        "minimum": -0.45913711190223694,
+        "maximum": 0.9344359636306763,
+        "has_nan": false,
+        "has_inf": false
+      },
+      "2": {
+        "mean": 1.1467398603757222,
+        "std": 0.029926476836354785,
+        "minimum": 1.0941474437713623,
+        "maximum": 1.184598445892334,
+        "has_nan": false,
+        "has_inf": false
+      }
+    },
+    "batch_id": 7,
+    "sample_ids": [
+      600,
+      601,
+      602,
+      603,
+      604,
+      605
+    ],
+    "non_finite_values": {
+      "/loss": "nan"
+    },
+    "loss_is_finite": false
+  },
+  "anomalies": [
+    {
+      "run_id": "root-cause-demo",
+      "step": 7,
+      "affected_target": null,
+      "anomaly_type": "non_finite_loss",
+      "severity": "critical",
+      "observed_value": null,
+      "details": {
+        "metric_name": "loss",
+        "layer_name": null,
+        "expected_baseline": null,
+        "detection_threshold": null,
+        "explanation": "Detected NaN in loss.",
+        "non_finite_kinds": [
+          "nan"
+        ]
+      },
+      "non_finite_values": {
+        "/observed_value": "nan"
+      }
+    }
+  ],
+  "localization": {
+    "failure_found": true,
+    "first_failing_step": 7,
+    "last_healthy_step": 6,
+    "iterations": 3,
+    "replay_count": 5,
+    "replayed_steps": 3
+  },
+  "root_cause": {
+    "run_id": "root-cause-demo",
+    "anomaly_type": "non_finite_loss",
+    "detected_step": 7,
+    "batch_id": 7,
+    "suspicious_sample_ids": [
+      604
+    ],
+    "ranked_samples": [
+      {
+        "sample_id": 604,
+        "batch_index": 4,
+        "loss": null,
+        "gradient_norm": null,
+        "suspicion_score": 150.0,
+        "rank": 1,
+        "explanation": "Loss is non-finite (nan). Gradient norm is non-finite (nan)."
+      },
+      {
+        "sample_id": 600,
+        "batch_index": 0,
+        "loss": 0.09947814047336578,
+        "gradient_norm": 1.0132406617406413,
+        "suspicion_score": 0.0,
+        "rank": 2,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 601,
+        "batch_index": 1,
+        "loss": 0.01635277085006237,
+        "gradient_norm": 0.4123721396013202,
+        "suspicion_score": 0.0,
+        "rank": 3,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 602,
+        "batch_index": 2,
+        "loss": 0.10629704594612122,
+        "gradient_norm": 1.02763928554295,
+        "suspicion_score": 0.0,
+        "rank": 4,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 603,
+        "batch_index": 3,
+        "loss": 0.02410532347857952,
+        "gradient_norm": 0.5021262666469707,
+        "suspicion_score": 0.0,
+        "rank": 5,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      },
+      {
+        "sample_id": 605,
+        "batch_index": 5,
+        "loss": 0.35301119089126587,
+        "gradient_norm": 1.7636672047083555,
+        "suspicion_score": 0.0,
+        "rank": 6,
+        "explanation": "No unusual per-sample loss or gradient norm was observed."
+      }
+    ],
+    "problematic_layers": [
+      {
+        "layer_name": "0",
+        "gradient_norm": null,
+        "has_nan": true,
+        "has_inf": false,
+        "exploding_gradient": false,
+        "vanishing_gradient": false,
+        "severity": "critical",
+        "sample_gradient_evidence": [
+          {
+            "sample_id": 604,
+            "batch_index": 4,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          }
+        ],
+        "evidence": [
+          "Batch or per-sample gradients contain non-finite values.",
+          "Per-sample evidence identifies the rows with abnormal gradient readings."
+        ]
+      },
+      {
+        "layer_name": "2",
+        "gradient_norm": null,
+        "has_nan": true,
+        "has_inf": false,
+        "exploding_gradient": false,
+        "vanishing_gradient": false,
+        "severity": "critical",
+        "sample_gradient_evidence": [
+          {
+            "sample_id": 604,
+            "batch_index": 4,
+            "gradient_norm": null,
+            "has_nan": true,
+            "has_inf": false,
+            "exceeds_absolute_threshold": false
+          }
+        ],
+        "evidence": [
+          "Batch or per-sample gradients contain non-finite values.",
+          "Per-sample evidence identifies the rows with abnormal gradient readings."
+        ]
+      }
+    ],
+    "gradient_statistics": {
+      "batch_gradient_norm": null,
+      "sample_gradient_norms": {
+        "median": 1.0132406617406413,
+        "mad": 0.5111143950936707
+      },
+      "sample_losses": {
+        "median": 0.09947814047336578,
+        "mad": 0.07537281699478626
+      }
+    },
+    "severity": "critical",
+    "suspected_root_cause": "Sample 604 is the highest-ranked candidate for investigation.",
+    "supporting_evidence": [
+      "Sample 604 (batch row 4). Loss is non-finite (nan). Gradient norm is non-finite (nan).",
+      "Layer 0. Batch or per-sample gradients contain non-finite values. Per-sample evidence identifies the rows with abnormal gradient readings.",
+      "Layer 2. Batch or per-sample gradients contain non-finite values. Per-sample evidence identifies the rows with abnormal gradient readings.",
+      "At least one sample removal reduced the stopping evidence in this replay."
+    ],
+    "recommended_actions": [
+      "Inspect the ranked samples, their targets, and their preprocessing.",
+      "Inspect the listed layers and compare their gradients with healthy steps.",
+      "Repeat the comparison on other batches or seeds."
+    ],
+    "counterfactual_results": [
+      {
+        "removed_sample_id": 604,
+        "batch_index": 4,
+        "outcome": "disappeared",
+        "baseline": {
+          "batch_size": 6,
+          "loss": null,
+          "gradient_norm": null,
+          "comparison_loss": null,
+          "comparison_gradient_norm": null,
+          "anomaly_types": [
+            "non_finite_loss"
+          ],
+          "failure_types": [
+            "non_finite_loss"
+          ]
+        },
+        "counterfactual": {
+          "batch_size": 5,
+          "loss": 0.11984889209270477,
+          "gradient_norm": 0.15069846733322093,
+          "comparison_loss": 0.11984889209270477,
+          "comparison_gradient_norm": 0.15069846733322093,
+          "anomaly_types": [],
+          "failure_types": []
+        },
+        "explanation": "The reduced batch completed its checks without a stopping anomaly."
+      }
+    ],
+    "cause_category": "sample_numerical_anomaly",
+    "non_finite_values": {
+      "/ranked_samples/0/loss": "nan",
+      "/ranked_samples/0/gradient_norm": "nan",
+      "/problematic_layers/0/sample_gradient_evidence/0/gradient_norm": "nan",
+      "/problematic_layers/1/sample_gradient_evidence/0/gradient_norm": "nan",
+      "/counterfactual_results/0/baseline/loss": "nan",
+      "/counterfactual_results/0/baseline/comparison_loss": "nan"
+    }
+  },
+  "localization_status": "verified",
+  "investigation": {
+    "estimated_failure_origin": 7,
+    "last_verified_healthy_step": 6,
+    "origin_definition": "First reproducible stopping anomaly. Causal origin can precede this step.",
+    "cause_evidence": "supported",
+    "evidence_basis": [
+      "Checkpoint replay reproduced the first observable stopping anomaly.",
+      "The diagnostic report includes a candidate cause and observed evidence.",
+      "A sample-removal replay cleared the stopping condition."
+    ],
+    "corrective_actions": [
+      "Inspect the ranked samples, their targets, and their preprocessing.",
+      "Inspect the listed layers and compare their gradients with healthy steps.",
+      "Repeat the comparison on other batches or seeds."
+    ]
+  },
+  "diagnosis_status": "completed",
+  "replay_performance": {
+    "requested_strategy": "binary",
+    "selected_strategy": "binary",
+    "selection_reason": "Strategy explicitly requested by caller.",
+    "estimated_binary_cost_ms": 58.0,
+    "estimated_sequential_cost_ms": 15.0,
+    "checkpoint_restorations": 6,
+    "replayed_steps": 10,
+    "localization_duration_ms": 135.13939999756985,
+    "cache_hits": 0,
+    "cache_misses": 6,
+    "cache_evictions": 0,
+    "anchored_verification_completed": true,
+    "verified": true,
+    "status": "verified",
+    "note": null,
+    "schema_version": 1
+  }
+}

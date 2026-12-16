@@ -1,0 +1,47 @@
+{
+  "run_id": "nan",
+  "phase": "stopped",
+  "detector_mode": "v1",
+  "last_completed_step": 4,
+  "current_step": 5,
+  "current_epoch": 2,
+  "detected_step": 5,
+  "diagnosis_seconds": 0.14978159999736818,
+  "localization_status": "verified",
+  "diagnosis_status": "completed",
+  "selected_checkpoint": "checkpoint_000003.pt",
+  "investigation_stages": [
+    {
+      "stage": "anomaly_detected",
+      "step": 5
+    },
+    {
+      "stage": "checkpoint_selected",
+      "step": 5
+    },
+    {
+      "stage": "replay_started",
+      "step": 5
+    },
+    {
+      "stage": "localizing",
+      "step": 5
+    },
+    {
+      "stage": "verifying_replay",
+      "step": 5
+    },
+    {
+      "stage": "root_cause",
+      "step": 5
+    },
+    {
+      "stage": "investigation_finished",
+      "step": 5
+    }
+  ],
+  "checkpoints": [
+    "checkpoints/checkpoint_000000.pt",
+    "checkpoints/checkpoint_000003.pt"
+  ]
+}

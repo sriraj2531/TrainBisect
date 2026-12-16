@@ -1,6 +1,7 @@
 """Read-only investigation views over the artifact formats used by training."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
+from itertools import islice
 import math
 from pathlib import Path
 from typing import Annotated, Any
@@ -8,8 +9,12 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import ValidationError
 
-from .schemas import BenchmarkSummary, ErrorResponse, GradientHistory, LossHistory, RunStatus, SuspiciousSamples
-from .services import ArtifactNotFoundError, ArtifactReadError, PROJECT_ROOT, RunService
+from .config import MAX_PAGE_OFFSET, MAX_PAGE_SIZE
+from .schemas import (
+    BenchmarkSummary, ComparedRun, ErrorResponse, GradientHistory, LossHistory,
+    RunComparison, RunStatus, SuspiciousSamples,
+)
+from .services import ArtifactNotFoundError, ArtifactReadError, PROJECT_ROOT, RunNotFoundError, RunService
 
 
 _BENCHMARKS = {
@@ -25,22 +30,75 @@ _RESULTS = PROJECT_ROOT / "docs" / "results"
 _ERRORS = {404: {"model": ErrorResponse}, 500: {"model": ErrorResponse}}
 
 
-def _history_rows(
-    source: list[dict], start_step: int, end_step: int | None, limit: int,
+def filter_rows(
+    source: Iterable[dict],
+    start_step: int | None,
+    end_step: int | None,
+    *,
+    filename: str,
+    fields: dict[str, str | None] | None = None,
 ) -> Iterator[dict]:
-    if end_step is not None and end_step < start_step:
+    if start_step is not None and end_step is not None and end_step < start_step:
         raise HTTPException(422, "end_step must be greater than or equal to start_step")
-    emitted = 0
+
+    filters = {key: value for key, value in (fields or {}).items() if value is not None}
     for row in source:
-        step = row.get("step")
-        if type(step) is not int or step < 1:
-            raise ArtifactReadError("Invalid step in metrics.jsonl")
-        if step < start_step or end_step is not None and step > end_step:
+        if start_step is not None or end_step is not None:
+            step = row.get("step")
+            if type(step) is not int or step < 1:
+                raise ArtifactReadError(f"Invalid step in {filename}")
+            if (start_step is not None and step < start_step) or (end_step is not None and step > end_step):
+                continue
+        if any(row.get(key) != value for key, value in filters.items()):
             continue
         yield row
-        emitted += 1
-        if emitted == limit:
-            break
+
+
+def compare_run(run_id: str, service: RunService) -> ComparedRun:
+    status = service.get_status(run_id)
+    run = service.get_run(run_id)
+    latest = {}
+    recorded_steps = None
+    if run["has_metrics"]:
+        recorded_steps = 0
+        for row in filter_rows(service.iter_metrics(run_id), 1, None, filename="metrics.jsonl"):
+            recorded_steps += 1
+            if row["step"] >= latest.get("step", 0):
+                latest = row
+
+    anomalies = sum(1 for _ in service.iter_anomalies(run_id)) if run["has_anomalies"] else None
+    report = service.get_report(run_id) if run["has_report"] else {}
+    localization = report.get("localization") or {}
+    performance = report.get("replay_performance") or {}
+    if not isinstance(localization, dict) or not isinstance(performance, dict):
+        raise ArtifactReadError("Invalid replay evidence in diagnostic.json")
+    localization_status = report.get("localization_status", status["localization_status"])
+    verified = localization_status == "verified" and localization.get("failure_found") is True
+    latest_gradient_norm = _gradient_point(latest)["global_norm"] if latest.get("parameters") is not None else None
+    try:
+        return ComparedRun.model_validate({
+            "run_id": run_id,
+            "phase": status["phase"],
+            "detector_mode": status["detector_mode"],
+            "experiment_id": status["experiment_id"] or latest.get("run_id"),
+            "recorded_steps": recorded_steps,
+            "latest_step": latest.get("step"),
+            "latest_loss": latest.get("loss"),
+            "latest_global_gradient_norm": latest_gradient_norm,
+            "latest_learning_rates": latest.get("learning_rates"),
+            "recorded_anomalies": anomalies,
+            "checkpoint_count": run["checkpoint_count"],
+            "detected_step": report.get("detected_step", status["detected_step"]),
+            "localization_status": localization_status,
+            "last_healthy_step": localization.get("last_healthy_step") if verified else None,
+            "first_failing_step": localization.get("first_failing_step") if verified else None,
+            "replay_strategy": performance.get("selected_strategy"),
+            "replayed_steps": performance.get("replayed_steps"),
+            "checkpoint_restorations": performance.get("checkpoint_restorations"),
+            "localization_duration_ms": performance.get("localization_duration_ms"),
+        })
+    except ValidationError as error:
+        raise ArtifactReadError("Invalid comparison data in stored artifacts") from error
 
 
 def _loss_point(row: dict) -> dict:
@@ -93,7 +151,21 @@ def investigation_router(get_run_service: Callable[[], RunService]) -> APIRouter
     RunDependency = Annotated[RunService, Depends(get_run_service)]
     Start = Annotated[int, Query(ge=1)]
     End = Annotated[int | None, Query(ge=1)]
-    Limit = Annotated[int, Query(ge=1, le=5000)]
+    Limit = Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)]
+    Offset = Annotated[int, Query(ge=0, le=MAX_PAGE_OFFSET)]
+
+    @router.get("/api/runs/{run_id}/compare", response_model=RunComparison, tags=["Training Runs"], responses=_ERRORS)
+    def get_comparison(run_id: str, other_run_id: Annotated[str, Query(min_length=1)],
+                       service: RunDependency) -> RunComparison:
+        left = service.get_run_directory(run_id)
+        right = service.get_run_directory(other_run_id)
+        try:
+            same_run = left.samefile(right)
+        except OSError as error:
+            raise RunNotFoundError("A training run was not found") from error
+        if same_run:
+            raise HTTPException(422, "Choose two different training runs")
+        return RunComparison(left=compare_run(run_id, service), right=compare_run(other_run_id, service))
 
     @router.get("/api/runs/{run_id}/status", response_model=RunStatus, response_model_exclude_unset=True,
                 tags=["Training Artifacts"], responses=_ERRORS)
@@ -106,8 +178,10 @@ def investigation_router(get_run_service: Callable[[], RunService]) -> APIRouter
     @router.get("/api/runs/{run_id}/loss", response_model=LossHistory, tags=["Training Artifacts"], responses=_ERRORS)
     def get_loss(
         run_id: str, service: RunDependency, start_step: Start = 1, end_step: End = None, limit: Limit = 5000,
+        offset: Offset = 0,
     ) -> LossHistory:
-        points = [_loss_point(row) for row in _history_rows(service.get_metrics(run_id), start_step, end_step, limit)]
+        rows = filter_rows(service.iter_metrics(run_id), start_step, end_step, filename="metrics.jsonl")
+        points = [_loss_point(row) for row in islice(rows, offset, offset + limit)]
         try:
             return LossHistory.model_validate({"run_id": run_id, "points": points})
         except ValidationError as error:
@@ -117,8 +191,10 @@ def investigation_router(get_run_service: Callable[[], RunService]) -> APIRouter
                 tags=["Training Artifacts"], responses=_ERRORS)
     def get_gradients(
         run_id: str, service: RunDependency, start_step: Start = 1, end_step: End = None, limit: Limit = 5000,
+        offset: Offset = 0,
     ) -> GradientHistory:
-        points = [_gradient_point(row) for row in _history_rows(service.get_metrics(run_id), start_step, end_step, limit)]
+        rows = filter_rows(service.iter_metrics(run_id), start_step, end_step, filename="metrics.jsonl")
+        points = [_gradient_point(row) for row in islice(rows, offset, offset + limit)]
         try:
             return GradientHistory.model_validate({"run_id": run_id, "points": points})
         except ValidationError as error:
@@ -126,7 +202,7 @@ def investigation_router(get_run_service: Callable[[], RunService]) -> APIRouter
 
     @router.get("/api/runs/{run_id}/samples", response_model=SuspiciousSamples,
                 tags=["Training Artifacts"], responses=_ERRORS)
-    def get_samples(run_id: str, service: RunDependency, limit: Limit = 100) -> SuspiciousSamples:
+    def get_samples(run_id: str, service: RunDependency, limit: Limit = 100, offset: Offset = 0) -> SuspiciousSamples:
         report = service.get_report(run_id)
         root_cause = report.get("root_cause")
         if root_cause is None:
@@ -139,16 +215,17 @@ def investigation_router(get_run_service: Callable[[], RunService]) -> APIRouter
         markers = root_cause.get("non_finite_values", {})
         if not isinstance(markers, dict):
             raise ArtifactReadError("Invalid non-finite metadata in diagnostic.json")
+        page = rows[offset:offset + limit]
         sample_markers = {
-            f"/samples/{index}/{field}": markers[f"/ranked_samples/{index}/{field}"]
-            for index, _ in enumerate(rows[:limit])
+            f"/samples/{index}/{field}": markers[f"/ranked_samples/{offset + index}/{field}"]
+            for index, _ in enumerate(page)
             for field in ("loss", "gradient_norm")
-            if f"/ranked_samples/{index}/{field}" in markers
+            if f"/ranked_samples/{offset + index}/{field}" in markers
         }
         try:
             return SuspiciousSamples.model_validate({
                 "run_id": run_id, "detected_step": report.get("detected_step"),
-                "suspicious_sample_ids": root_cause.get("suspicious_sample_ids", []), "samples": rows[:limit],
+                "suspicious_sample_ids": root_cause.get("suspicious_sample_ids", []), "samples": page,
                 "non_finite_values": sample_markers,
             })
         except ValidationError as error:

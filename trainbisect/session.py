@@ -7,10 +7,12 @@ from contextlib import ExitStack, contextmanager
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import json
+from os import getenv
 from pathlib import Path
 from tempfile import NamedTemporaryFile, mkdtemp
 from time import perf_counter, sleep
 from typing import Literal, Self
+from uuid import uuid4
 
 import torch
 from torch import Tensor, nn
@@ -19,6 +21,7 @@ from .anomaly_detector import AnomalyDetector, DetectorConfig
 from .checkpoint import CheckpointBudgetError, CheckpointManager
 from .checkpoint_schedule import AdaptiveCheckpointConfig
 from .counterfactual import CounterfactualConfig
+from .diagnosis import DiagnosisBudget
 from .debugger import diagnose_stop
 from .monitor import TrainingMonitor
 
@@ -49,6 +52,14 @@ from .root_cause import RootCauseConfig
 from .run_logging import BufferedMetrics, RunLogConfig
 from .schemas import AnomalyReport, TrainingMetrics
 from .training_state import TrainingState
+
+
+def _create_run_dir(root: Path | None = None, *, prefix: str = "training") -> Path:
+    root = root if root is not None else Path(getenv("TRAINBISECT_RUNS_DIR", "runs"))
+    root.mkdir(parents=True, exist_ok=True)
+    directory = root / f"{prefix}-{uuid4().hex}"
+    directory.mkdir()
+    return directory
 
 
 @dataclass(frozen=True)
@@ -125,6 +136,7 @@ class TrainBisect:
         failure_policy: FailurePolicy = is_failure,
         root_cause_config: RootCauseConfig | None = None,
         counterfactual_config: CounterfactualConfig | None = None,
+        diagnosis_budget: DiagnosisBudget | None = None,
         checkpoint_manager: CheckpointManager | None = None,
         run_id: str | None = None,
         logging: RunLogConfig | None = None,
@@ -255,13 +267,7 @@ class TrainBisect:
             )
 
         if run_dir is None:
-            root = Path("runs")
-            root.mkdir(exist_ok=True)
-
-            run_dir = mkdtemp(
-                prefix="training-",
-                dir=root,
-            )
+            run_dir = _create_run_dir()
 
         self.run_dir = Path(run_dir)
 
@@ -327,6 +333,7 @@ class TrainBisect:
 
         self._root_config = root_cause_config
         self._counter_config = counterfactual_config
+        self._diagnosis_budget = diagnosis_budget
 
         self._stack = ExitStack()
         self._phase = "new"
@@ -797,21 +804,17 @@ class TrainBisect:
                 observation,
                 root_cause_config=self._root_config,
                 counterfactual_config=self._counter_config,
+                diagnosis_budget=self._diagnosis_budget,
+                preceding_anomalies=tuple(
+                    anomaly for anomaly in self._recent_anomalies
+                    if step - anomaly.step <= 5 and anomaly.anomaly_type == "learning_rate_shift"
+                ),
                 progress=self._mark,
                 replay_strategy=self.replay_strategy,
                 replay_cost_model=self.replay_cost_model,
                 checkpoint_interval=self._checkpoint_interval(),
                 diagnose=self._diagnostic_mode == "on_demand",
             )
-
-            self.report.preceding_anomalies = [
-                anomaly
-                for anomaly in self._recent_anomalies
-                if (
-                    step - anomaly.step <= 5
-                    and anomaly.anomaly_type == "learning_rate_shift"
-                )
-            ]
 
             self.diagnosis_seconds = (
                 perf_counter() - started
@@ -1127,5 +1130,4 @@ class TrainBisect:
                     sleep(0.002 * 2**attempt)
 
         finally:
-
             temporary.unlink(missing_ok=True)

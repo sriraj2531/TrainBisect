@@ -67,6 +67,35 @@ class RunListResponse(APIModel):
     runs: list[RunSummary]
 
 
+class ComparedRun(APIModel):
+    """Run-level evidence included in a comparison."""
+
+    run_id: str
+    phase: str
+    detector_mode: str | None
+    experiment_id: str | None
+    recorded_steps: int | None = Field(ge=0)
+    latest_step: int | None = Field(ge=1)
+    latest_loss: float | None
+    latest_global_gradient_norm: float | None = Field(ge=0)
+    latest_learning_rates: list[float | None] | None
+    recorded_anomalies: int | None = Field(ge=0)
+    checkpoint_count: int = Field(ge=0)
+    detected_step: int | None = Field(ge=1)
+    localization_status: str | None
+    last_healthy_step: int | None = Field(ge=0)
+    first_failing_step: int | None = Field(ge=1)
+    replay_strategy: str | None
+    replayed_steps: int | None = Field(ge=0)
+    checkpoint_restorations: int | None = Field(ge=0)
+    localization_duration_ms: float | None = Field(ge=0)
+
+
+class RunComparison(APIModel):
+    left: ComparedRun
+    right: ComparedRun
+
+
 class BisectionResponse(APIModel):
     """Result of failure localization."""
 

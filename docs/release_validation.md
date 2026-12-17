@@ -59,6 +59,8 @@ to core, backend, examples or GPU-sensitive implementation paths in this phase.
 | CPU faulty/healthy demos and preset examples | Passed; all three preset examples verified step 12 |
 | Installed backend benchmark resources | Index and all seven resource routes returned HTTP 200 |
 | Optional dependency resolution | Serve, test, MNIST, benchmark and Hugging Face groups resolved |
+| Optional dependency installation | All documented groups installed in the isolated wheel environment |
+| Offline Hugging Face regression module | 5 passed after optional dependencies were installed |
 | Technical report | Markdown and 26-page PDF; 18 bookmarked chapters, five figures, equations, tables and page numbering |
 | PDF validation | All pages rendered for contact-sheet review; detailed figure/page inspection; zero text words outside page bounds |
 
@@ -103,11 +105,12 @@ ruleset inspection found no configured required review/check rules; any checks
 introduced by the release branch must pass before merge.
 
 The release workflow `publish.yml` is manually dispatched with the exact
-validated merged commit. It verifies tag ancestry, downloads the validated draft
+validated merged commit. It verifies tag ancestry, downloads the validated GitHub
 release assets, verifies SHA-256 checksums and archive contents, performs an
 external installed-wheel smoke check, and publishes those same files through
 PyPI OIDC. It then verifies a public PyPI installation outside the checkout and
-publishes the matching GitHub release. Build artifacts are never replaced under
+ensures the matching GitHub release is public. GitHub distribution can be made
+public independently while PyPI account setup is pending. Build artifacts are never replaced under
 an already published PyPI version. No credentials are committed or logged.
 
 **Current status:** local release checks passed; PyPI account creation and

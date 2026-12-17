@@ -30,6 +30,95 @@ The Python wheel installed into a fresh virtual environment with existing local 
 
 The Kaggle archive verified all 40 results checksums and matched the pinned source. The executed notebook was unavailable during the audit. All 747 full trials completed without errors, all 109 correctness tests passed, and all 80 replay cases verified exactly, including 28 FP16 cases. Balanced reached 92.3% recall, 100% observed precision and 0.960 F1. Its 4/12 healthy-warning rate and 65.3%–264.2% T4 overhead exceeded their targets. The release corrections affect reporting, packaging, and explicit fixed checkpoint overrides. The verified detector and CUDA/AMP paths retain their benchmarked settings.
 
-Use V3 as the stable default and Balanced as the recommended general-purpose opt-in. Lite offers lower-cost monitoring with sparse diagnosis evidence. Full collects the most detail. The repository currently has no top-level license file. The choice of license remains a project decision before public distribution.
+Use V3 as the stable default and Balanced as the recommended general-purpose opt-in. Lite offers lower-cost monitoring with sparse diagnosis evidence. Full collects the most detail. The historical review preceded licensing; the release now includes MIT terms and both contributor attributions.
 
 [Final benchmark assessment](final_optimization_report.md) · [GPU verification](results/final/gpu/README.md) · [Monitoring modes](monitoring_modes.md)
+
+## Final distribution preparation - 17 December 2026
+
+The final preparation started from merged cleanup PR #20 at
+`d8bb4c031c96d700416328400a80b6bdacee4ec9`. That tree contained exactly 325 tracked
+files. The original checkout's 332 local deletions were preserved; release work
+used a separate worktree and `chore/release-0.3.0` branch. There were no changes
+to core, backend, examples or GPU-sensitive implementation paths in this phase.
+
+### Newly executed local checks
+
+| Check | Result |
+| --- | --- |
+| Complete Python suite, including backend | 1,268 passed, 0 failed, 9 skipped; 304.70 seconds |
+| React unit/component tests | 242 passed across 15 files |
+| Frontend lint | Passed |
+| Frontend production build | Passed |
+| Chromium smoke workflows | Stable default checked; Custom V3, Lite, Balanced and Full each verified fault step 12 |
+| Isolated source and wheel build | Passed; wheel built through the source distribution |
+| Twine metadata and description checks | Both distributions passed strict validation |
+| Archive contents | Core, backend, runtime adapter/examples, exactly seven benchmark JSON resources, metadata and license notices present |
+| Fresh wheel installation | Passed using separately resolved dependencies and execution outside source checkout |
+| Installed public imports and CLI | Passed, including the generated CLI entry point and module CLI |
+| CPU faulty/healthy demos and preset examples | Passed; all three preset examples verified step 12 |
+| Installed backend benchmark resources | Index and all seven resource routes returned HTTP 200 |
+| Optional dependency resolution | Serve, test, MNIST, benchmark and Hugging Face groups resolved |
+| Technical report | Markdown and 26-page PDF; 18 bookmarked chapters, five figures, equations, tables and page numbering |
+| PDF validation | All pages rendered for contact-sheet review; detailed figure/page inspection; zero text words outside page bounds |
+
+The local check environment used Windows, Python 3.13.7, PyTorch 2.15.0+cpu,
+NumPy 2.5.4 and FastAPI 0.165.1. Numerical-library thread counts were set to one
+for the successful full-suite run. Eight skips required CUDA and the ninth was
+the optional Hugging Face test module, whose dependencies were absent from the
+original test environment. The fresh wheel environment independently resolved
+PyTorch 2.15.0, NumPy 2.5.5 and FastAPI 0.168.1. These environments differ from
+the archived GPU campaign and are not new GPU performance evidence.
+
+An initial sandboxed Vitest invocation could not launch workers, and an initial
+sandboxed Python run was stopped after making no visible progress. Both were
+rerun with normal execution access; the successful totals above are from the
+completed runs. Browser and installed-package validation scripts were corrected
+for existing UI panel state and API field names during preparation. No product
+behavior was changed to satisfy those scripts.
+
+### Licensing and packaging
+
+The standard MIT LICENSE credits Sreedhara Sriraj and Sai Nandan Reddy Garlapati
+in 2026, using full-name/handle aliases and project dates from Git history.
+`pyproject.toml` declares the SPDX expression `MIT`, both authors, project URLs,
+Python >=3.11, the existing dependency groups and CLI entry point, and both
+license files. The archive validator checks metadata and required resources and
+rejects bundled tests, frontend, notebooks, checkpoints and raw experiments.
+The only packaged experiment module is the backend's runtime fault adapter.
+
+Third-party review covered installed Python metadata, the npm lockfile and the
+tracked asset inventory. Dependencies are separately installed, not vendored
+into the Python distributions. NumPy/PyTorch composite notices and the
+dashboard's permissive dependencies, Lightning CSS MPL-2.0 and caniuse-lite
+CC-BY-4.0 are acknowledged in THIRD_PARTY_NOTICES.md. No dataset or pretrained
+weights are bundled. This release does not claim ownership of upstream assets.
+
+### Publication coordination
+
+PyPI and TestPyPI returned HTTP 404 for `trainbisect` during the initial check;
+that is an availability observation, not a reservation of the name. No earlier
+GitHub releases or publishing workflows existed. Repository protection and
+ruleset inspection found no configured required review/check rules; any checks
+introduced by the release branch must pass before merge.
+
+The release workflow `publish.yml` is manually dispatched with the exact
+validated merged commit. It verifies tag ancestry, downloads the validated draft
+release assets, verifies SHA-256 checksums and archive contents, performs an
+external installed-wheel smoke check, and publishes those same files through
+PyPI OIDC. It then verifies a public PyPI installation outside the checkout and
+publishes the matching GitHub release. Build artifacts are never replaced under
+an already published PyPI version. No credentials are committed or logged.
+
+**Current status:** local release checks passed; PyPI account creation and
+Trusted Publisher setup are pending. Public installation and the PyPI version
+badge must remain pending until publication succeeds. TestPyPI is deferred
+because it requires a separate account/publisher setup; it is not claimed as
+tested. Final merged-commit checksums belong to the GitHub draft/release's
+SHA256SUMS rather than a self-referential source commit.
+
+For a new PyPI account, register and verify email, enable two-factor
+authentication, then add a pending GitHub publisher at
+https://pypi.org/manage/account/publishing/ with project `trainbisect`, owner
+`sriraj2531`, repository `TrainBisect`, workflow `publish.yml` and environment
+`pypi`. No PayPal account or payment is involved.

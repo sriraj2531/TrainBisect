@@ -1,5 +1,7 @@
 ﻿# TrainBisect
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 TrainBisect helps PyTorch users investigate failed or unstable training runs. It observes each training attempt and uses checkpoints and deterministic replay to find the first reproducible stopping step. Ordinary loss monitoring shows when a curve changed. TrainBisect adds gradient, numerical and sample evidence, then replays the affected interval to help explain the change.
 
 Use it to investigate non-finite losses, unstable gradients, suspect batches, or the point where a reproducible training run first failed. Diagnostic reports include possible causes, the evidence behind them, and manual checks to try.
@@ -17,6 +19,10 @@ Use it to investigate non-finite losses, unstable gradients, suspect batches, or
 ## Install and run the demo
 
 Requires Python 3.11+ and PyTorch 2.1+. Install from a checkout and run the offline demo with a fresh output directory.
+
+The release targets PyPI as `trainbisect==0.3.0`. Publication and public-install verification are tracked in the [release validation record](docs/release_validation.md). Once published, install with `python -m pip install trainbisect==0.3.0`, or `python -m pip install "trainbisect[serve]==0.3.0"` for the backend. The dashboard source is available from this repository.
+
+[GitHub v0.3.0 release](https://github.com/sriraj2531/TrainBisect/releases/tag/v0.3.0) · [PyPI project](https://pypi.org/project/trainbisect/) · [Technical report (PDF)](docs/TrainBisect_Technical_Report.pdf) · [Report source](docs/TrainBisect_Technical_Report.md)
 
 ```sh
 python -m pip install .
@@ -157,3 +163,12 @@ If recent metrics are missing, check the preset's sampling interval and whether 
 - [Checkpointing, determinism and supported state](docs/checkpointing.md)
 - [Final CPU and T4 benchmark report](docs/final_optimization_report.md) and [GPU verification and reproduction](docs/results/final/gpu/README.md)
 - [Release validation](docs/release_validation.md) and [changelog](CHANGELOG.md)
+- [Comprehensive technical report (Markdown)](docs/TrainBisect_Technical_Report.md) and [formatted PDF](docs/TrainBisect_Technical_Report.pdf)
+
+## Contributors
+
+Sreedhara Sriraj ([sriraj2531](https://github.com/sriraj2531)) and Sai Nandan Reddy Garlapati ([nandan075](https://github.com/nandan075)) contributed ML and software engineering work. The [technical report](docs/TrainBisect_Technical_Report.md#15-individual-team-contributions) records implementation contributions with representative commits.
+
+## License
+
+TrainBisect is released under the [MIT License](LICENSE), copyright 2026 Sreedhara Sriraj and Sai Nandan Reddy Garlapati. Dependencies and external datasets retain their own licenses; see [third-party notices](THIRD_PARTY_NOTICES.md).

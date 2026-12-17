@@ -2,6 +2,8 @@
 
 ## 0.3.0
 
+- Licensed the release under MIT with both contributors credited, SPDX package metadata and bundled license notices.
+- Added distribution validation, Trusted Publishing preparation, and a comprehensive technical report in Markdown and PDF.
 - Added opt-in Lite, Balanced, and Full monitoring presets for V3.
 - Added lightweight gradient summaries, tier escalation and recovery, and a separate count for suspicious signals and emitted warnings.
 - Added streaming checkpoint integrity hashing and bounded policies that can avoid extra clean-run writes.

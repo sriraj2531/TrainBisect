@@ -38,7 +38,8 @@ Use V3 as the stable default and Balanced as the recommended general-purpose opt
 
 The final preparation started from merged cleanup PR #20 at
 `d8bb4c031c96d700416328400a80b6bdacee4ec9`. That tree contained exactly 325 tracked
-files. The original checkout's 332 local deletions were preserved; release work
+files. The restricted shell initially reported 332 apparent deletions from
+inaccessible paths; elevated inspection found the original tracked files intact. Release work
 used a separate worktree and `chore/release-0.3.0` branch. There were no changes
 to core, backend, examples or GPU-sensitive implementation paths in this phase.
 
@@ -113,15 +114,42 @@ ensures the matching GitHub release is public. GitHub distribution can be made
 public independently while PyPI account setup is pending. Build artifacts are never replaced under
 an already published PyPI version. No credentials are committed or logged.
 
-**Current status:** local release checks passed; PyPI account creation and
-Trusted Publisher setup are pending. Public installation and the PyPI version
-badge must remain pending until publication succeeds. TestPyPI is deferred
-because it requires a separate account/publisher setup; it is not claimed as
-tested. Final merged-commit checksums belong to the GitHub draft/release's
-SHA256SUMS rather than a self-referential source commit.
+**Current status:** TrainBisect 0.3.0 is published on PyPI through GitHub
+Actions Trusted Publishing. The wheel and source archive on PyPI match the
+validated GitHub release byte-for-byte. TestPyPI was deferred because a separate
+account/publisher setup would have been required; it is not claimed as tested.
 
-For a new PyPI account, register and verify email, enable two-factor
-authentication, then add a pending GitHub publisher at
-https://pypi.org/manage/account/publishing/ with project `trainbisect`, owner
-`sriraj2531`, repository `TrainBisect`, workflow `publish.yml` and environment
-`pypi`. No PayPal account or payment is involved.
+[Successful publishing and Linux public-install workflow](https://github.com/sriraj2531/TrainBisect/actions/runs/50005965228).
+
+### Public PyPI installation verification
+
+A brand-new virtual environment outside the repository installed
+`trainbisect==0.3.0` using only the public PyPI index. The pip installation report
+records the wheel URL on files.pythonhosted.org and the expected SHA-256. The
+installed package resolved from that environment's site-packages rather than the
+checkout. The backend/test extras then installed from PyPI.
+
+Public imports, the generated CLI and module CLI, healthy/faulty CPU demos and
+Lite/Balanced/Full examples passed. Every preset verified the injected fault at
+step 12. The installed FastAPI application started as a live local server;
+health, the benchmark index and all seven benchmark resource routes returned
+HTTP 200. README now includes the PyPI badge and verified installation commands.
+The published Markdown description rendered successfully using the PyPA
+renderer and contains installation, repository and MIT licensing information.
+PyPI's HTML page presented an automated-client challenge, so description checks
+used its public JSON metadata and the local renderer.
+
+The publishing preflight initially stopped at a raw checksum-file comparison:
+Windows CRLF and Linux LF differed despite identical artifact digests. The
+publishing-only fix normalizes text newlines while retaining exact hash and
+filename comparison and the independent sha256sum check. All release assets and
+v0.3.0 remain unchanged. No credentials were committed or logged.
+
+Published release source: `8117d01b7c07861a0c9a96790ce6f06fd722d57e`.
+
+| Distribution | SHA-256 |
+| --- | --- |
+| `trainbisect-0.3.0-py3-none-any.whl` | `80cc9fa96ae606cfcc137b4f745410631473c2477f73204cfce4519538a45736` |
+| `trainbisect-0.3.0.tar.gz` | `25cc82a4ce68577e3c1b2dd7de179956f547e8c7738bd9c12ff75d11e9f0d9b1` |
+
+[PyPI 0.3.0](https://pypi.org/project/trainbisect/0.3.0/) · [GitHub v0.3.0](https://github.com/sriraj2531/TrainBisect/releases/tag/v0.3.0)

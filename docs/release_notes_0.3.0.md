@@ -15,14 +15,7 @@ TrainBisect helps PyTorch users investigate failed training with real-time anoma
 
 ## Installation
 
-PyPI publication is pending account and Trusted Publisher setup. The validated
-wheel is available as a GitHub release asset:
-
-```sh
-python -m pip install https://github.com/sriraj2531/TrainBisect/releases/download/v0.3.0/trainbisect-0.3.0-py3-none-any.whl
-```
-
-After this version is published on PyPI:
+TrainBisect 0.3.0 is [published on PyPI](https://pypi.org/project/trainbisect/0.3.0/). Install the verified release:
 
 ```sh
 python -m pip install trainbisect==0.3.0

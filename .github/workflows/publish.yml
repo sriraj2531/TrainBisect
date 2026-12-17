@@ -1,0 +1,103 @@
+name: Publish validated release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_commit:
+        description: Exact validated merged commit for v0.3.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-v0.3.0
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: v0.3.0
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify immutable release target
+        env:
+          RELEASE_COMMIT: ${{ inputs.release_commit }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$RELEASE_COMMIT"
+          git merge-base --is-ancestor HEAD origin/main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Download the previously validated release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist checksums
+          gh release download v0.3.0 --dir dist --pattern '*.whl' --pattern '*.tar.gz'
+          gh release download v0.3.0 --dir checksums --pattern SHA256SUMS
+          cd dist
+          sha256sum --strict -c ../checksums/SHA256SUMS
+      - name: Validate metadata, contents and installed behavior
+        run: |
+          python -m pip install twine
+          python -m twine check --strict dist/*
+          python tools/validate_release.py
+          cmp dist/SHA256SUMS checksums/SHA256SUMS
+          rm dist/SHA256SUMS
+          python -m venv "$RUNNER_TEMP/release-venv"
+          "$RUNNER_TEMP/release-venv/bin/python" -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+      - name: Install exact wheel and run external smoke checks
+        run: |
+          "$RUNNER_TEMP/release-venv/bin/python" -m pip install "$(find "$GITHUB_WORKSPACE/dist" -name '*.whl')[serve,test]"
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/release-venv/bin/python" "$GITHUB_WORKSPACE/tools/smoke_installed.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-distributions
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/trainbisect/0.3.0/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  public-install:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: v0.3.0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Verify public PyPI installation outside the checkout
+        run: |
+          python -m venv "$RUNNER_TEMP/public-venv"
+          "$RUNNER_TEMP/public-venv/bin/python" -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/public-venv/bin/python" -m pip install --index-url https://pypi.org/simple --no-cache-dir 'trainbisect[serve,test]==0.3.0'
+          "$RUNNER_TEMP/public-venv/bin/python" "$GITHUB_WORKSPACE/tools/smoke_installed.py"
+      - name: Publish the matching GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit v0.3.0 --draft=false

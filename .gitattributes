@@ -1,0 +1,3 @@
+# Generated reports must retain exact byte offsets on every checkout.
+*.pdf binary
+docs/report_figures/*.png binary

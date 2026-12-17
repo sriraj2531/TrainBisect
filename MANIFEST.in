@@ -1,7 +1,19 @@
-prune artifacts
+include LICENSE THIRD_PARTY_NOTICES.md README.md CHANGELOG.md pyproject.toml
+prune tests
 prune frontend
 prune notebooks
+prune artifacts
+prune data
 prune runs
-prune tests
 exclude pytest.ini requirements.txt
-global-exclude *.py[cod]
+prune experiments
+include experiments/data_faults.py
+prune docs
+include docs/results/day6_cpu_evaluation.json
+include docs/results/day7_benchmark.json
+include docs/results/day8_integration_results.json
+include docs/results/detection_adaptive.json
+include docs/results/detection_baseline.json
+include docs/results/detection_hybrid.json
+include docs/results/day12/cpu/summary.json
+global-exclude __pycache__ *.py[cod] .DS_Store

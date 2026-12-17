@@ -147,7 +147,7 @@ class TrainBisect:
         replay_cost_model: ReplayCostModel | None = None,
         checkpoint_cache_entries: int | None = None,
         checkpoint_cache_bytes: int = 128 * 1024 * 1024,
-        adaptive_checkpointing: AdaptiveCheckpointConfig | None = None,
+        adaptive_checkpointing: AdaptiveCheckpointConfig | Literal[False] | None = None,
         checkpoint_storage_budget_bytes: int | None = None,
         max_checkpoints: int | None = None,
         max_replay_distance: int | None = None,
@@ -181,6 +181,8 @@ class TrainBisect:
                 logging = RunLogConfig(metrics_interval=metric_interval)
             if diagnosis_budget is None and monitoring_mode == "balanced":
                 diagnosis_budget = DiagnosisBudget(max_seconds=2, max_counterfactual_attempts=2)
+        if adaptive_checkpointing is False:
+            adaptive_checkpointing = None
         if checkpoint_interval is None:
             checkpoint_interval = {"lite": 96, "balanced": 48, "full": 8}.get(monitoring_mode, 25)
         if checkpoint_async_queue_size is None:

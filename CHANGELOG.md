@@ -7,6 +7,7 @@
 - Added streaming checkpoint integrity hashing and bounded policies that can avoid extra clean-run writes.
 - Improved confirmation of relative gradient collapse and debounced selected V3 advisories.
 - Added dashboard mode selection and tier transition history, an installable training-loop example, and the consolidated CPU and GPU benchmark protocol.
+- Fixed aggregate gradient rendering in compact monitoring, explicit fixed checkpoint overrides, and the installed dashboard benchmark endpoint.
 
 ## 0.2.0
 

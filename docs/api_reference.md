@@ -23,7 +23,7 @@ Use `TrainBisect(model, optimizer, loss_fn, *, ...)` as a context manager. It ac
 | `replay_factory` | Alternative to `replay_batch` for creating a fresh `ReplayContext` with its own model, optimizer, detector, and relevant scheduler and data adapter |
 | `replay_step` | Optional callback `(context, batch, step, observe)` for reproducing the training attempt. When passed to the session, `step()` also uses it for live training |
 | `training_state` | Optional `TrainingState` containing the GradScaler, named generators, sampler, custom components, and accumulation/update counters |
-| `adaptive_checkpointing` | Optional `AdaptiveCheckpointConfig` for measured checkpoint spacing within configurable bounds |
+| `adaptive_checkpointing` | Optional `AdaptiveCheckpointConfig` for measured checkpoint spacing within configurable bounds. Use `False` to select fixed spacing while retaining a monitoring preset. |
 | `checkpoint_storage_budget_bytes`, `max_checkpoints` | Optional committed checkpoint limits. The initial anchor and pinned diagnostic evidence take precedence over admitting new checkpoints |
 | `checkpoint_async_queue_size` | Maximum pending checkpoint writes. Zero uses synchronous saves |
 | `max_replay_distance` | Maximum attempts a replay can advance from its restored checkpoint, including initial-anchor verification |
@@ -100,6 +100,8 @@ Invoke-RestMethod 'http://127.0.0.1:8000/api/benchmarks/day7'
 For V3, pass `monitoring_mode="lite"`, `"balanced"`, or `"full"` to `TrainBisect`. Use `monitoring_detector(mode, detector_config)` to build the same configuration for a caller-supplied replay factory. Explicit checkpoint interval, retention, diagnosis, and logging settings can be passed to the session. Set `checkpoint_on_exit=True` to save the final clean step in Lite or Balanced. [Mode definitions](monitoring_modes.md)
 
 The dashboard launch endpoint accepts `monitoring_preset` with the same three values. Its status response can include `monitoring_preset`, `monitoring_tier`, `tier_events`, and `monitoring_signals`. A completed older run can omit these keys. The `runtime` field reports measured checkpoint and investigation costs.
+
+Without `monitoring_preset` the launcher uses V3 and fixed synchronous checkpoints by default. Set `monitoring_preset="balanced"` to use adaptive monitoring. An explicit `checkpoint_strategy` takes precedence over the preset's default checkpoint strategy. Gradient history and run comparison use the recorded global norm when compact monitoring omits routine per-parameter entries.
 
 ```python
 from trainbisect import AdaptiveCheckpointConfig, DetectorConfig, HybridMonitoringConfig, RuleConfig, TrainBisect

@@ -31,4 +31,5 @@ include = ["trainbisect", "trainbisect.*", "backend", "examples", "experiments",
     "detection_adaptive.json",
     "detection_baseline.json",
     "detection_hybrid.json",
+    "day12/cpu/summary.json",
 ]

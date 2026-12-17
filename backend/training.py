@@ -40,12 +40,12 @@ def training_router(get_run_service) -> APIRouter:
                     raise ValueError("Use a preset or specify individual monitoring settings")
                 detector = monitoring_detector(request.monitoring_preset, detector)
             adaptive = None
-            if request.checkpoint_strategy.startswith("adaptive") and (
-                not request.monitoring_preset or "checkpoint_strategy" in request.model_fields_set
-            ):
-                adaptive = AdaptiveCheckpointConfig(min_interval=request.checkpoint_min_interval,
-                                                    max_interval=request.checkpoint_max_interval,
-                                                    prioritize_suspicion=True)
+            if not request.monitoring_preset or "checkpoint_strategy" in request.model_fields_set:
+                adaptive = (
+                    AdaptiveCheckpointConfig(min_interval=request.checkpoint_min_interval,
+                                             max_interval=request.checkpoint_max_interval, prioritize_suspicion=True)
+                    if request.checkpoint_strategy.startswith("adaptive") else False
+                )
             config = MLPConfig(samples=request.steps * 8, batch_size=8, epochs=1, seed=request.seed,
                                checkpoint_interval=request.checkpoint_interval, detector=detector,
                                model_name=request.model)
@@ -104,6 +104,8 @@ def _train(output, config, plan, faults, request, adaptive) -> None:
                           "checkpoint_snapshot_budget_bytes": "checkpoint_snapshot_bytes",
                           "diagnostic_mode": "diagnostic_mode"}
                 options = {key: value for key, value in options.items() if fields.get(key) in request.model_fields_set}
+                if "checkpoint_strategy" not in request.model_fields_set and "writer_queue_size" in request.model_fields_set:
+                    options["checkpoint_async_queue_size"] = request.writer_queue_size
                 options["monitoring_mode"] = request.monitoring_preset
             with TrainBisect(
                 context.model, context.optimizer, context.loss_fn, detector=context.detector,

@@ -52,6 +52,22 @@ def test_loss_and_gradient_projections_preserve_missing_values_and_legacy_metric
     assert client.get("/api/runs/unknown/loss").status_code == 404
 
 
+def test_compact_gradient_norms_are_used_for_history_and_comparison(client, tmp_path):
+    rows = [
+        {"step": 1, "global_grad_norm": 9.0, "parameters": {"head": {"gradient_norm": 2.0}}},
+        {"step": 2, "global_grad_norm": None, "parameters": {"head": {"gradient_norm": 2.0}},
+         "non_finite_values": {"/global_grad_norm": "inf"}},
+        {"step": 3, "global_grad_norm": 7.0, "parameters": {}},
+    ]
+    write_artifact(tmp_path / "compact" / "metrics.jsonl", rows, jsonl=True)
+    write_artifact(tmp_path / "reference" / "metrics.jsonl", [{"step": 1}], jsonl=True)
+    base = "/api/runs/compact"
+    points = client.get(f"{base}/gradients").json()["points"]
+    assert [point["global_norm"] for point in points] == [9.0, None, 7.0]
+    comparison = client.get(f"{base}/compare", params={"other_run_id": "reference"}).json()
+    assert comparison["left"]["latest_global_gradient_norm"] == 7.0
+
+
 def test_samples_projection_preserves_non_finite_markers_and_missing_diagnosis(client, tmp_path):
     path = tmp_path / "report"
     write_artifact(path / "metrics.jsonl", [{"step": 3, "loss": None}], jsonl=True)

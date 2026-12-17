@@ -1,0 +1,3843 @@
+{
+  "schema": 1,
+  "source": {
+    "revision": "af078425b31dedad0c3287d091ed4fefaadc5050",
+    "method": "git_archive",
+    "archive_sha256": "6a696af44290fdf92b2e218cda7a5cf2a54e645b1dd1a93418b520f02c2641bf"
+  },
+  "environment": {
+    "device": "cpu",
+    "torch": "2.15.0+cpu",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "gpu": null
+  },
+  "fixtures": {
+    "norm_float16": {
+      "dtype": "float16",
+      "observations": {
+        "norm": 5.0,
+        "has_nan": false,
+        "has_inf": false,
+        "non_finite_values": {}
+      }
+    },
+    "collect_float16": {
+      "dtype": "float16",
+      "observations": {
+        "run_id": "activation_float16",
+        "step": 1,
+        "epoch": 1,
+        "loss": 1.25,
+        "parameters": {
+          "weight": {
+            "weight_norm": 5.291502622129181,
+            "gradient_norm": 1.479019945774904,
+            "weight_has_nan": false,
+            "weight_has_inf": false,
+            "gradient_has_nan": false,
+            "gradient_has_inf": false
+          },
+          "bias": {
+            "weight_norm": 0.0,
+            "gradient_norm": null,
+            "weight_has_nan": false,
+            "weight_has_inf": false,
+            "gradient_has_nan": false,
+            "gradient_has_inf": false
+          }
+        },
+        "activations": {
+          "<root>": {
+            "mean": 1.0,
+            "std": 0.5,
+            "minimum": 0.5,
+            "maximum": 1.5,
+            "has_nan": false,
+            "has_inf": false
+          }
+        },
+        "non_finite_values": {},
+        "loss_is_finite": true
+      }
+    },
+    "norm_bfloat16": {
+      "dtype": "bfloat16",
+      "observations": {
+        "norm": 5.0,
+        "has_nan": false,
+        "has_inf": false,
+        "non_finite_values": {}
+      }
+    },
+    "collect_bfloat16": {
+      "dtype": "bfloat16",
+      "observations": {
+        "run_id": "activation_bfloat16",
+        "step": 1,
+        "epoch": 1,
+        "loss": 1.25,
+        "parameters": {
+          "weight": {
+            "weight_norm": 5.291502622129181,
+            "gradient_norm": 1.479019945774904,
+            "weight_has_nan": false,
+            "weight_has_inf": false,
+            "gradient_has_nan": false,
+            "gradient_has_inf": false
+          },
+          "bias": {
+            "weight_norm": 0.0,
+            "gradient_norm": null,
+            "weight_has_nan": false,
+            "weight_has_inf": false,
+            "gradient_has_nan": false,
+            "gradient_has_inf": false
+          }
+        },
+        "activations": {
+          "<root>": {
+            "mean": 1.0,
+            "std": 0.5,
+            "minimum": 0.5,
+            "maximum": 1.5,
+            "has_nan": false,
+            "has_inf": false
+          }
+        },
+        "non_finite_values": {},
+        "loss_is_finite": true
+      }
+    },
+    "norm_float32": {
+      "dtype": "float32",
+      "observations": {
+        "norm": 5.0,
+        "has_nan": false,
+        "has_inf": false,
+        "non_finite_values": {}
+      }
+    },
+    "collect_float32": {
+      "dtype": "float32",
+      "observations": {
+        "run_id": "activation_float32",
+        "step": 1,
+        "epoch": 1,
+        "loss": 1.25,
+        "parameters": {
+          "weight": {
+            "weight_norm": 5.291502622129181,
+            "gradient_norm": 1.479019945774904,
+            "weight_has_nan": false,
+            "weight_has_inf": false,
+            "gradient_has_nan": false,
+            "gradient_has_inf": false
+          },
+          "bias": {
+            "weight_norm": 0.0,
+            "gradient_norm": null,
+            "weight_has_nan": false,
+            "weight_has_inf": false,
+            "gradient_has_nan": false,
+            "gradient_has_inf": false
+          }
+        },
+        "activations": {
+          "<root>": {
+            "mean": 1.0,
+            "std": 0.5,
+            "minimum": 0.5,
+            "maximum": 1.5,
+            "has_nan": false,
+            "has_inf": false
+          }
+        },
+        "non_finite_values": {},
+        "loss_is_finite": true
+      }
+    },
+    "norm_float64": {
+      "dtype": "float64",
+      "observations": {
+        "norm": 5.0,
+        "has_nan": false,
+        "has_inf": false,
+        "non_finite_values": {}
+      }
+    },
+    "collect_float64": {
+      "dtype": "float64",
+      "observations": {
+        "run_id": "activation_float64",
+        "step": 1,
+        "epoch": 1,
+        "loss": 1.25,
+        "parameters": {
+          "weight": {
+            "weight_norm": 5.291502622129181,
+            "gradient_norm": 1.479019945774904,
+            "weight_has_nan": false,
+            "weight_has_inf": false,
+            "gradient_has_nan": false,
+            "gradient_has_inf": false
+          },
+          "bias": {
+            "weight_norm": 0.0,
+            "gradient_norm": null,
+            "weight_has_nan": false,
+            "weight_has_inf": false,
+            "gradient_has_nan": false,
+            "gradient_has_inf": false
+          }
+        },
+        "activations": {
+          "<root>": {
+            "mean": 1.0,
+            "std": 0.5,
+            "minimum": 0.5,
+            "maximum": 1.5,
+            "has_nan": false,
+            "has_inf": false
+          }
+        },
+        "non_finite_values": {},
+        "loss_is_finite": true
+      }
+    },
+    "complex": {
+      "dtype": "complex128",
+      "observations": {
+        "norm": 5.385164807134504,
+        "has_nan": false,
+        "has_inf": false,
+        "non_finite_values": {}
+      }
+    },
+    "empty": {
+      "dtype": "float32",
+      "observations": {
+        "norm": 0.0,
+        "has_nan": false,
+        "has_inf": false,
+        "non_finite_values": {}
+      }
+    },
+    "zero": {
+      "dtype": "float32",
+      "observations": {
+        "norm": 0.0,
+        "has_nan": false,
+        "has_inf": false,
+        "non_finite_values": {}
+      }
+    },
+    "nonfinite": {
+      "dtype": "float32",
+      "observations": {
+        "norm": null,
+        "has_nan": true,
+        "has_inf": true,
+        "non_finite_values": {
+          "/norm": "nan"
+        }
+      }
+    },
+    "huge_finite_fp32": {
+      "dtype": "float32",
+      "observations": {
+        "norm": 4.2426406948942856e+38,
+        "has_nan": false,
+        "has_inf": false,
+        "non_finite_values": {}
+      }
+    },
+    "huge_finite_fp64": {
+      "dtype": "float64",
+      "observations": {
+        "norm": null,
+        "has_nan": false,
+        "has_inf": false,
+        "non_finite_values": {
+          "/norm": "inf"
+        }
+      }
+    },
+    "sparse_coo": {
+      "dtype": "float32",
+      "observations": {
+        "norm": 5.0,
+        "has_nan": false,
+        "has_inf": false,
+        "non_finite_values": {}
+      }
+    },
+    "sparse_gradient": {
+      "dtype": "float32",
+      "observations": {
+        "run_id": "sparse_gradient",
+        "step": 1,
+        "epoch": 1,
+        "loss": 23.0,
+        "parameters": {
+          "weight": {
+            "weight_norm": 11.832159566199232,
+            "gradient_norm": 3.1622776601683795,
+            "weight_has_nan": false,
+            "weight_has_inf": false,
+            "gradient_has_nan": false,
+            "gradient_has_inf": false
+          }
+        },
+        "activations": {
+          "<root>": {
+            "mean": 3.8333333333333335,
+            "std": 1.9507833184532706,
+            "minimum": 2.0,
+            "maximum": 7.0,
+            "has_nan": false,
+            "has_inf": false
+          }
+        },
+        "non_finite_values": {},
+        "loss_is_finite": true
+      }
+    },
+    "healthy": {
+      "dtype": "float32",
+      "observations": [
+        {
+          "metrics": {
+            "run_id": "healthy",
+            "step": 1,
+            "epoch": 1,
+            "loss": 0.44899868965148926,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2338591762012319,
+                "gradient_norm": 0.2849910322587078,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.4752759196851479,
+                "gradient_norm": 0.8225973881228337,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6970672967780126,
+                "gradient_norm": 0.8945958741377407,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.43267822265625,
+                "gradient_norm": 1.338520884513855,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.008079009130597115,
+                "std": 0.3525249599574523,
+                "minimum": -0.38019460439682007,
+                "maximum": 0.4293583631515503,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.006433362141251578,
+                "std": 0.3370618975055935,
+                "minimum": -0.36287644505500793,
+                "maximum": 0.4047849476337433,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.8692604303359985,
+                "std": 0.03300201892852783,
+                "minimum": 0.8362584114074707,
+                "maximum": 0.9022624492645264,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 1,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "healthy",
+            "step": 2,
+            "epoch": 1,
+            "loss": 0.41620108485221863,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2321010670389039,
+                "gradient_norm": 0.2720174655953934,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.46855782607618446,
+                "gradient_norm": 0.7851459736265358,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6886594100502155,
+                "gradient_norm": 0.8514847781141369,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.41929301619529724,
+                "gradient_norm": 1.2886333465576172,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.008798984810709967,
+                "std": 0.3482384795237328,
+                "minimum": -0.3759039044380188,
+                "maximum": 0.42373955249786377,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.0071159880608320375,
+                "std": 0.33328009382035334,
+                "minimum": -0.3591449558734894,
+                "maximum": 0.40007612109184265,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.8443166613578796,
+                "std": 0.032513201236724854,
+                "minimum": 0.8118034601211548,
+                "maximum": 0.8768298625946045,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 2,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "healthy",
+            "step": 3,
+            "epoch": 1,
+            "loss": 0.3618934750556946,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2290250223284909,
+                "gradient_norm": 0.2497308963634646,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.45691209005439554,
+                "gradient_norm": 0.7208097057649493,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6739764894099736,
+                "gradient_norm": 0.7779157627834435,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.39569851756095886,
+                "gradient_norm": 1.2014857530593872,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.01007108949124813,
+                "std": 0.34074170488260597,
+                "minimum": -0.3683854341506958,
+                "maximum": 0.42081910371780396,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.008326645940542221,
+                "std": 0.3266343685610408,
+                "minimum": -0.35257866978645325,
+                "maximum": 0.3976202607154846,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.8007428646087646,
+                "std": 0.031646132469177246,
+                "minimum": 0.7690967321395874,
+                "maximum": 0.8323889970779419,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 3,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "healthy",
+            "step": 4,
+            "epoch": 1,
+            "loss": 0.2973734736442566,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2250440044216042,
+                "gradient_norm": 0.22168405835079677,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.44207183000278916,
+                "gradient_norm": 0.6398436110690601,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6550377065080533,
+                "gradient_norm": 0.6862270903078109,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.364808052778244,
+                "gradient_norm": 1.0889317989349365,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.011742573231458664,
+                "std": 0.3310494089513051,
+                "minimum": -0.3586353063583374,
+                "maximum": 0.41751837730407715,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.009925749152898788,
+                "std": 0.31798333894109543,
+                "minimum": -0.3440113961696625,
+                "maximum": 0.39483773708343506,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.7444659173488617,
+                "std": 0.030501514673233032,
+                "minimum": 0.7139644026756287,
+                "maximum": 0.7749674320220947,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 4,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "healthy",
+            "step": 5,
+            "epoch": 1,
+            "loss": 0.2319188117980957,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2205233413865613,
+                "gradient_norm": 0.19095392172890097,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.42558827722565973,
+                "gradient_norm": 0.5511294266029367,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6336381558645323,
+                "gradient_norm": 0.586946957777892,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.3292063772678375,
+                "gradient_norm": 0.9613904356956482,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.013678012415766702,
+                "std": 0.3200649934054296,
+                "minimum": -0.3475385308265686,
+                "maximum": 0.4138791561126709,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.011788230389356613,
+                "std": 0.3080995621502445,
+                "minimum": -0.3341907858848572,
+                "maximum": 0.39176145195961,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.6806952059268951,
+                "std": 0.029170721769332886,
+                "minimum": 0.6515244841575623,
+                "maximum": 0.709865927696228,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 5,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "healthy",
+            "step": 6,
+            "epoch": 1,
+            "loss": 0.17195597290992737,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.215768672188271,
+                "gradient_norm": 0.15995315403865706,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.4087514571039103,
+                "gradient_norm": 0.46163110675963304,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6112806728686615,
+                "gradient_norm": 0.48809665773826355,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.2911111116409302,
+                "gradient_norm": 0.8274943828582764,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.01576027274131775,
+                "std": 0.3085490720167186,
+                "minimum": -0.33584147691726685,
+                "maximum": 0.4101918637752533,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.013803686946630478,
+                "std": 0.29764820529478947,
+                "minimum": -0.3237597942352295,
+                "maximum": 0.3886355757713318,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.6137471795082092,
+                "std": 0.027734994888305664,
+                "minimum": 0.5860121846199036,
+                "maximum": 0.6414821743965149,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 6,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        }
+      ],
+      "decisions": [
+        {
+          "step": 1,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 2,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 3,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 4,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 5,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 6,
+          "stop": false,
+          "events": []
+        }
+      ],
+      "replay": null,
+      "last_completed_step": 6,
+      "state": {
+        "model": {
+          "0.weight": [
+            [
+              -0.005931383464485407,
+              0.3787442743778229,
+              0.4496779441833496
+            ],
+            [
+              -0.4847871959209442,
+              0.24017716944217682,
+              0.5126053690910339
+            ],
+            [
+              -0.12188749015331268,
+              -0.3625599145889282,
+              -0.5574370622634888
+            ],
+            [
+              -0.30767038464546204,
+              0.0917685478925705,
+              0.07272598892450333
+            ]
+          ],
+          "0.bias": [
+            0.14516766369342804,
+            0.2533334493637085,
+            -0.05055606737732887,
+            -0.2574664056301117
+          ],
+          "2.weight": [
+            [
+              0.37006038427352905,
+              0.05640673637390137,
+              -0.37029415369033813,
+              -0.2642940878868103
+            ]
+          ],
+          "2.bias": [
+            0.25235995650291443
+          ]
+        },
+        "optimizer": {
+          "state": {
+            "0": {
+              "momentum_buffer": [
+                [
+                  0.27513718605041504,
+                  0.27877235412597656,
+                  0.2824075520038605
+                ],
+                [
+                  0.0630226582288742,
+                  0.06286422908306122,
+                  0.06270581483840942
+                ],
+                [
+                  -0.28013136982917786,
+                  -0.2845943570137024,
+                  -0.2890574336051941
+                ],
+                [
+                  -0.2008219212293625,
+                  -0.20923393964767456,
+                  -0.21764594316482544
+                ]
+              ]
+            },
+            "1": {
+              "momentum_buffer": [
+                1.3938617706298828,
+                0.3143211603164673,
+                -1.4229718446731567,
+                -1.0461695194244385
+              ]
+            },
+            "2": {
+              "momentum_buffer": [
+                [
+                  1.3247613906860352,
+                  1.2004733085632324,
+                  -1.1514508724212646,
+                  -1.18961763381958
+                ]
+              ]
+            },
+            "3": {
+              "momentum_buffer": [
+                3.875114917755127
+              ]
+            }
+          },
+          "param_groups": [
+            {
+              "lr": 0.01,
+              "momentum": 0.8,
+              "dampening": 0,
+              "weight_decay": 0,
+              "nesterov": false,
+              "maximize": false,
+              "foreach": null,
+              "differentiable": false,
+              "fused": null,
+              "params": [
+                0,
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        },
+        "non_finite_values": {}
+      }
+    },
+    "nan_loss": {
+      "dtype": "float32",
+      "observations": [
+        {
+          "metrics": {
+            "run_id": "nan_loss",
+            "step": 1,
+            "epoch": 1,
+            "loss": 0.44899868965148926,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2338591762012319,
+                "gradient_norm": 0.2849910322587078,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.4752759196851479,
+                "gradient_norm": 0.8225973881228337,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6970672967780126,
+                "gradient_norm": 0.8945958741377407,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.43267822265625,
+                "gradient_norm": 1.338520884513855,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.008079009130597115,
+                "std": 0.3525249599574523,
+                "minimum": -0.38019460439682007,
+                "maximum": 0.4293583631515503,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.006433362141251578,
+                "std": 0.3370618975055935,
+                "minimum": -0.36287644505500793,
+                "maximum": 0.4047849476337433,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.8692604303359985,
+                "std": 0.03300201892852783,
+                "minimum": 0.8362584114074707,
+                "maximum": 0.9022624492645264,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 1,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "nan_loss",
+            "step": 2,
+            "epoch": 1,
+            "loss": 0.41620108485221863,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2321010670389039,
+                "gradient_norm": 0.2720174655953934,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.46855782607618446,
+                "gradient_norm": 0.7851459736265358,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6886594100502155,
+                "gradient_norm": 0.8514847781141369,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.41929301619529724,
+                "gradient_norm": 1.2886333465576172,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.008798984810709967,
+                "std": 0.3482384795237328,
+                "minimum": -0.3759039044380188,
+                "maximum": 0.42373955249786377,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.0071159880608320375,
+                "std": 0.33328009382035334,
+                "minimum": -0.3591449558734894,
+                "maximum": 0.40007612109184265,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.8443166613578796,
+                "std": 0.032513201236724854,
+                "minimum": 0.8118034601211548,
+                "maximum": 0.8768298625946045,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 2,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "nan_loss",
+            "step": 3,
+            "epoch": 1,
+            "loss": 0.3618934750556946,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2290250223284909,
+                "gradient_norm": 0.2497308963634646,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.45691209005439554,
+                "gradient_norm": 0.7208097057649493,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6739764894099736,
+                "gradient_norm": 0.7779157627834435,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.39569851756095886,
+                "gradient_norm": 1.2014857530593872,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.01007108949124813,
+                "std": 0.34074170488260597,
+                "minimum": -0.3683854341506958,
+                "maximum": 0.42081910371780396,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.008326645940542221,
+                "std": 0.3266343685610408,
+                "minimum": -0.35257866978645325,
+                "maximum": 0.3976202607154846,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.8007428646087646,
+                "std": 0.031646132469177246,
+                "minimum": 0.7690967321395874,
+                "maximum": 0.8323889970779419,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 3,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "nan_loss",
+            "step": 4,
+            "epoch": 1,
+            "loss": 0.2973734736442566,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2250440044216042,
+                "gradient_norm": 0.22168405835079677,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.44207183000278916,
+                "gradient_norm": 0.6398436110690601,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6550377065080533,
+                "gradient_norm": 0.6862270903078109,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.364808052778244,
+                "gradient_norm": 1.0889317989349365,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.011742573231458664,
+                "std": 0.3310494089513051,
+                "minimum": -0.3586353063583374,
+                "maximum": 0.41751837730407715,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.009925749152898788,
+                "std": 0.31798333894109543,
+                "minimum": -0.3440113961696625,
+                "maximum": 0.39483773708343506,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.7444659173488617,
+                "std": 0.030501514673233032,
+                "minimum": 0.7139644026756287,
+                "maximum": 0.7749674320220947,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 4,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "nan_loss",
+            "step": 5,
+            "epoch": 1,
+            "loss": null,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2205233413865613,
+                "gradient_norm": null,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.42558827722565973,
+                "gradient_norm": null,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6336381558645323,
+                "gradient_norm": null,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.3292063772678375,
+                "gradient_norm": null,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.013678012415766702,
+                "std": 0.3200649934054296,
+                "minimum": -0.3475385308265686,
+                "maximum": 0.4138791561126709,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.011788230389356613,
+                "std": 0.3080995621502445,
+                "minimum": -0.3341907858848572,
+                "maximum": 0.39176145195961,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.6806952059268951,
+                "std": 0.029170721769332886,
+                "minimum": 0.6515244841575623,
+                "maximum": 0.709865927696228,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 5,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {
+              "/loss": "nan"
+            },
+            "loss_is_finite": false
+          },
+          "anomalies": [
+            {
+              "run_id": "nan_loss",
+              "step": 5,
+              "affected_target": null,
+              "anomaly_type": "non_finite_loss",
+              "severity": "critical",
+              "observed_value": null,
+              "details": {
+                "metric_name": "loss",
+                "layer_name": null,
+                "expected_baseline": null,
+                "detection_threshold": null,
+                "explanation": "Detected NaN in loss.",
+                "non_finite_kinds": [
+                  "nan"
+                ]
+              },
+              "non_finite_values": {
+                "/observed_value": "nan"
+              }
+            }
+          ]
+        }
+      ],
+      "decisions": [
+        {
+          "step": 1,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 2,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 3,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 4,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 5,
+          "stop": true,
+          "events": [
+            [
+              "non_finite_loss",
+              "critical",
+              true
+            ]
+          ]
+        }
+      ],
+      "replay": {
+        "status": "verified",
+        "boundary": {
+          "failure_found": true,
+          "first_failing_step": 5,
+          "last_healthy_step": 4,
+          "iterations": 3,
+          "replay_count": 5,
+          "replayed_steps": 2
+        }
+      },
+      "last_completed_step": 4,
+      "state": {
+        "model": {
+          "0.weight": [
+            [
+              -0.0004393220879137516,
+              0.384304404258728,
+              0.45530617237091064
+            ],
+            [
+              -0.4834959805011749,
+              0.24146433174610138,
+              0.5138884782791138
+            ],
+            [
+              -0.12747560441493988,
+              -0.36823245882987976,
+              -0.5631940364837646
+            ],
+            [
+              -0.3116884231567383,
+              0.08758452534675598,
+              0.06837598234415054
+            ]
+          ],
+          "0.bias": [
+            0.17296838760375977,
+            0.2597693204879761,
+            -0.07891877740621567,
+            -0.27838650345802307
+          ],
+          "2.weight": [
+            [
+              0.39659440517425537,
+              0.08027074486017227,
+              -0.3934049904346466,
+              -0.28809601068496704
+            ]
+          ],
+          "2.bias": [
+            0.3292063772678375
+          ]
+        },
+        "optimizer": {
+          "state": {
+            "0": {
+              "momentum_buffer": [
+                [
+                  0.259114146232605,
+                  0.2617728114128113,
+                  0.2644314765930176
+                ],
+                [
+                  0.06530548632144928,
+                  0.0649976134300232,
+                  0.0646897479891777
+                ],
+                [
+                  -0.2631785273551941,
+                  -0.2665870487689972,
+                  -0.2699955701828003
+                ],
+                [
+                  -0.19082167744636536,
+                  -0.19842854142189026,
+                  -0.20603540539741516
+                ]
+              ]
+            },
+            "1": {
+              "momentum_buffer": [
+                1.3088641166687012,
+                0.32498806715011597,
+                -1.332935094833374,
+                -0.9921426773071289
+              ]
+            },
+            "2": {
+              "momentum_buffer": [
+                [
+                  1.2641651630401611,
+                  1.1135382652282715,
+                  -1.107386589050293,
+                  -1.1306780576705933
+                ]
+              ]
+            },
+            "3": {
+              "momentum_buffer": [
+                3.560168743133545
+              ]
+            }
+          },
+          "param_groups": [
+            {
+              "lr": 0.01,
+              "momentum": 0.8,
+              "dampening": 0,
+              "weight_decay": 0,
+              "nesterov": false,
+              "maximize": false,
+              "foreach": null,
+              "differentiable": false,
+              "fused": null,
+              "params": [
+                0,
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        },
+        "non_finite_values": {}
+      }
+    },
+    "inf_loss": {
+      "dtype": "float32",
+      "observations": [
+        {
+          "metrics": {
+            "run_id": "inf_loss",
+            "step": 1,
+            "epoch": 1,
+            "loss": 0.44899868965148926,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2338591762012319,
+                "gradient_norm": 0.2849910322587078,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.4752759196851479,
+                "gradient_norm": 0.8225973881228337,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6970672967780126,
+                "gradient_norm": 0.8945958741377407,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.43267822265625,
+                "gradient_norm": 1.338520884513855,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.008079009130597115,
+                "std": 0.3525249599574523,
+                "minimum": -0.38019460439682007,
+                "maximum": 0.4293583631515503,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.006433362141251578,
+                "std": 0.3370618975055935,
+                "minimum": -0.36287644505500793,
+                "maximum": 0.4047849476337433,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.8692604303359985,
+                "std": 0.03300201892852783,
+                "minimum": 0.8362584114074707,
+                "maximum": 0.9022624492645264,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 1,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "inf_loss",
+            "step": 2,
+            "epoch": 1,
+            "loss": 0.41620108485221863,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2321010670389039,
+                "gradient_norm": 0.2720174655953934,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.46855782607618446,
+                "gradient_norm": 0.7851459736265358,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6886594100502155,
+                "gradient_norm": 0.8514847781141369,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.41929301619529724,
+                "gradient_norm": 1.2886333465576172,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.008798984810709967,
+                "std": 0.3482384795237328,
+                "minimum": -0.3759039044380188,
+                "maximum": 0.42373955249786377,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.0071159880608320375,
+                "std": 0.33328009382035334,
+                "minimum": -0.3591449558734894,
+                "maximum": 0.40007612109184265,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.8443166613578796,
+                "std": 0.032513201236724854,
+                "minimum": 0.8118034601211548,
+                "maximum": 0.8768298625946045,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 2,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "inf_loss",
+            "step": 3,
+            "epoch": 1,
+            "loss": 0.3618934750556946,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2290250223284909,
+                "gradient_norm": 0.2497308963634646,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.45691209005439554,
+                "gradient_norm": 0.7208097057649493,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6739764894099736,
+                "gradient_norm": 0.7779157627834435,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.39569851756095886,
+                "gradient_norm": 1.2014857530593872,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.01007108949124813,
+                "std": 0.34074170488260597,
+                "minimum": -0.3683854341506958,
+                "maximum": 0.42081910371780396,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.008326645940542221,
+                "std": 0.3266343685610408,
+                "minimum": -0.35257866978645325,
+                "maximum": 0.3976202607154846,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.8007428646087646,
+                "std": 0.031646132469177246,
+                "minimum": 0.7690967321395874,
+                "maximum": 0.8323889970779419,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 3,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "inf_loss",
+            "step": 4,
+            "epoch": 1,
+            "loss": 0.2973734736442566,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2250440044216042,
+                "gradient_norm": 0.22168405835079677,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.44207183000278916,
+                "gradient_norm": 0.6398436110690601,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6550377065080533,
+                "gradient_norm": 0.6862270903078109,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.364808052778244,
+                "gradient_norm": 1.0889317989349365,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.011742573231458664,
+                "std": 0.3310494089513051,
+                "minimum": -0.3586353063583374,
+                "maximum": 0.41751837730407715,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.009925749152898788,
+                "std": 0.31798333894109543,
+                "minimum": -0.3440113961696625,
+                "maximum": 0.39483773708343506,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.7444659173488617,
+                "std": 0.030501514673233032,
+                "minimum": 0.7139644026756287,
+                "maximum": 0.7749674320220947,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 4,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "inf_loss",
+            "step": 5,
+            "epoch": 1,
+            "loss": null,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2205233413865613,
+                "gradient_norm": null,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.42558827722565973,
+                "gradient_norm": null,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6336381558645323,
+                "gradient_norm": null,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.3292063772678375,
+                "gradient_norm": null,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.013678012415766702,
+                "std": 0.3200649934054296,
+                "minimum": -0.3475385308265686,
+                "maximum": 0.4138791561126709,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.011788230389356613,
+                "std": 0.3080995621502445,
+                "minimum": -0.3341907858848572,
+                "maximum": 0.39176145195961,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.6806952059268951,
+                "std": 0.029170721769332886,
+                "minimum": 0.6515244841575623,
+                "maximum": 0.709865927696228,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 5,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {
+              "/loss": "inf"
+            },
+            "loss_is_finite": false
+          },
+          "anomalies": [
+            {
+              "run_id": "inf_loss",
+              "step": 5,
+              "affected_target": null,
+              "anomaly_type": "non_finite_loss",
+              "severity": "critical",
+              "observed_value": null,
+              "details": {
+                "metric_name": "loss",
+                "layer_name": null,
+                "expected_baseline": null,
+                "detection_threshold": null,
+                "explanation": "Detected positive infinity in loss.",
+                "non_finite_kinds": [
+                  "inf"
+                ]
+              },
+              "non_finite_values": {
+                "/observed_value": "inf"
+              }
+            }
+          ]
+        }
+      ],
+      "decisions": [
+        {
+          "step": 1,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 2,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 3,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 4,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 5,
+          "stop": true,
+          "events": [
+            [
+              "non_finite_loss",
+              "critical",
+              true
+            ]
+          ]
+        }
+      ],
+      "replay": {
+        "status": "verified",
+        "boundary": {
+          "failure_found": true,
+          "first_failing_step": 5,
+          "last_healthy_step": 4,
+          "iterations": 3,
+          "replay_count": 5,
+          "replayed_steps": 2
+        }
+      },
+      "last_completed_step": 4,
+      "state": {
+        "model": {
+          "0.weight": [
+            [
+              -0.0004393220879137516,
+              0.384304404258728,
+              0.45530617237091064
+            ],
+            [
+              -0.4834959805011749,
+              0.24146433174610138,
+              0.5138884782791138
+            ],
+            [
+              -0.12747560441493988,
+              -0.36823245882987976,
+              -0.5631940364837646
+            ],
+            [
+              -0.3116884231567383,
+              0.08758452534675598,
+              0.06837598234415054
+            ]
+          ],
+          "0.bias": [
+            0.17296838760375977,
+            0.2597693204879761,
+            -0.07891877740621567,
+            -0.27838650345802307
+          ],
+          "2.weight": [
+            [
+              0.39659440517425537,
+              0.08027074486017227,
+              -0.3934049904346466,
+              -0.28809601068496704
+            ]
+          ],
+          "2.bias": [
+            0.3292063772678375
+          ]
+        },
+        "optimizer": {
+          "state": {
+            "0": {
+              "momentum_buffer": [
+                [
+                  0.259114146232605,
+                  0.2617728114128113,
+                  0.2644314765930176
+                ],
+                [
+                  0.06530548632144928,
+                  0.0649976134300232,
+                  0.0646897479891777
+                ],
+                [
+                  -0.2631785273551941,
+                  -0.2665870487689972,
+                  -0.2699955701828003
+                ],
+                [
+                  -0.19082167744636536,
+                  -0.19842854142189026,
+                  -0.20603540539741516
+                ]
+              ]
+            },
+            "1": {
+              "momentum_buffer": [
+                1.3088641166687012,
+                0.32498806715011597,
+                -1.332935094833374,
+                -0.9921426773071289
+              ]
+            },
+            "2": {
+              "momentum_buffer": [
+                [
+                  1.2641651630401611,
+                  1.1135382652282715,
+                  -1.107386589050293,
+                  -1.1306780576705933
+                ]
+              ]
+            },
+            "3": {
+              "momentum_buffer": [
+                3.560168743133545
+              ]
+            }
+          },
+          "param_groups": [
+            {
+              "lr": 0.01,
+              "momentum": 0.8,
+              "dampening": 0,
+              "weight_decay": 0,
+              "nesterov": false,
+              "maximize": false,
+              "foreach": null,
+              "differentiable": false,
+              "fused": null,
+              "params": [
+                0,
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        },
+        "non_finite_values": {}
+      }
+    },
+    "nan_gradient": {
+      "dtype": "float32",
+      "observations": [
+        {
+          "metrics": {
+            "run_id": "nan_gradient",
+            "step": 1,
+            "epoch": 1,
+            "loss": 0.44899868965148926,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2338591762012319,
+                "gradient_norm": 0.2849910322587078,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.4752759196851479,
+                "gradient_norm": 0.8225973881228337,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6970672967780126,
+                "gradient_norm": 0.8945958741377407,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.43267822265625,
+                "gradient_norm": 1.338520884513855,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.008079009130597115,
+                "std": 0.3525249599574523,
+                "minimum": -0.38019460439682007,
+                "maximum": 0.4293583631515503,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.006433362141251578,
+                "std": 0.3370618975055935,
+                "minimum": -0.36287644505500793,
+                "maximum": 0.4047849476337433,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.8692604303359985,
+                "std": 0.03300201892852783,
+                "minimum": 0.8362584114074707,
+                "maximum": 0.9022624492645264,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 1,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "nan_gradient",
+            "step": 2,
+            "epoch": 1,
+            "loss": 0.41620108485221863,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2321010670389039,
+                "gradient_norm": 0.2720174655953934,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.46855782607618446,
+                "gradient_norm": 0.7851459736265358,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6886594100502155,
+                "gradient_norm": 0.8514847781141369,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.41929301619529724,
+                "gradient_norm": 1.2886333465576172,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.008798984810709967,
+                "std": 0.3482384795237328,
+                "minimum": -0.3759039044380188,
+                "maximum": 0.42373955249786377,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.0071159880608320375,
+                "std": 0.33328009382035334,
+                "minimum": -0.3591449558734894,
+                "maximum": 0.40007612109184265,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.8443166613578796,
+                "std": 0.032513201236724854,
+                "minimum": 0.8118034601211548,
+                "maximum": 0.8768298625946045,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 2,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "nan_gradient",
+            "step": 3,
+            "epoch": 1,
+            "loss": 0.3618934750556946,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2290250223284909,
+                "gradient_norm": 0.2497308963634646,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.45691209005439554,
+                "gradient_norm": 0.7208097057649493,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6739764894099736,
+                "gradient_norm": 0.7779157627834435,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.39569851756095886,
+                "gradient_norm": 1.2014857530593872,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.01007108949124813,
+                "std": 0.34074170488260597,
+                "minimum": -0.3683854341506958,
+                "maximum": 0.42081910371780396,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.008326645940542221,
+                "std": 0.3266343685610408,
+                "minimum": -0.35257866978645325,
+                "maximum": 0.3976202607154846,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.8007428646087646,
+                "std": 0.031646132469177246,
+                "minimum": 0.7690967321395874,
+                "maximum": 0.8323889970779419,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 3,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "nan_gradient",
+            "step": 4,
+            "epoch": 1,
+            "loss": 0.2973734736442566,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2250440044216042,
+                "gradient_norm": 0.22168405835079677,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.44207183000278916,
+                "gradient_norm": 0.6398436110690601,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6550377065080533,
+                "gradient_norm": 0.6862270903078109,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.364808052778244,
+                "gradient_norm": 1.0889317989349365,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.011742573231458664,
+                "std": 0.3310494089513051,
+                "minimum": -0.3586353063583374,
+                "maximum": 0.41751837730407715,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.009925749152898788,
+                "std": 0.31798333894109543,
+                "minimum": -0.3440113961696625,
+                "maximum": 0.39483773708343506,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.7444659173488617,
+                "std": 0.030501514673233032,
+                "minimum": 0.7139644026756287,
+                "maximum": 0.7749674320220947,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 4,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "nan_gradient",
+            "step": 5,
+            "epoch": 1,
+            "loss": 2.7242939472198486,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2205233413865613,
+                "gradient_norm": null,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": true,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.42558827722565973,
+                "gradient_norm": null,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": true,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6336381558645323,
+                "gradient_norm": null,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": true,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.3292063772678375,
+                "gradient_norm": null,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": true,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.013678012415766702,
+                "std": 0.3200649934054296,
+                "minimum": -0.3475385308265686,
+                "maximum": 0.4138791561126709,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.011788230389356613,
+                "std": 0.3080995621502445,
+                "minimum": -0.3341907858848572,
+                "maximum": 0.39176145195961,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.6806952059268951,
+                "std": 0.029170721769332886,
+                "minimum": 0.6515244841575623,
+                "maximum": 0.709865927696228,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 5,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {
+              "/parameters/0.weight/gradient_norm": "nan",
+              "/parameters/0.bias/gradient_norm": "nan",
+              "/parameters/2.weight/gradient_norm": "nan",
+              "/parameters/2.bias/gradient_norm": "nan"
+            },
+            "loss_is_finite": true
+          },
+          "anomalies": [
+            {
+              "run_id": "nan_gradient",
+              "step": 5,
+              "affected_target": "0.weight",
+              "anomaly_type": "non_finite_gradient",
+              "severity": "critical",
+              "observed_value": null,
+              "details": {
+                "metric_name": "gradient_norm",
+                "layer_name": "0",
+                "expected_baseline": null,
+                "detection_threshold": null,
+                "explanation": "Detected NaN in gradient_norm.",
+                "non_finite_kinds": [
+                  "nan"
+                ]
+              },
+              "non_finite_values": {
+                "/observed_value": "nan"
+              }
+            },
+            {
+              "run_id": "nan_gradient",
+              "step": 5,
+              "affected_target": "0.bias",
+              "anomaly_type": "non_finite_gradient",
+              "severity": "critical",
+              "observed_value": null,
+              "details": {
+                "metric_name": "gradient_norm",
+                "layer_name": "0",
+                "expected_baseline": null,
+                "detection_threshold": null,
+                "explanation": "Detected NaN in gradient_norm.",
+                "non_finite_kinds": [
+                  "nan"
+                ]
+              },
+              "non_finite_values": {
+                "/observed_value": "nan"
+              }
+            },
+            {
+              "run_id": "nan_gradient",
+              "step": 5,
+              "affected_target": "2.weight",
+              "anomaly_type": "non_finite_gradient",
+              "severity": "critical",
+              "observed_value": null,
+              "details": {
+                "metric_name": "gradient_norm",
+                "layer_name": "2",
+                "expected_baseline": null,
+                "detection_threshold": null,
+                "explanation": "Detected NaN in gradient_norm.",
+                "non_finite_kinds": [
+                  "nan"
+                ]
+              },
+              "non_finite_values": {
+                "/observed_value": "nan"
+              }
+            },
+            {
+              "run_id": "nan_gradient",
+              "step": 5,
+              "affected_target": "2.bias",
+              "anomaly_type": "non_finite_gradient",
+              "severity": "critical",
+              "observed_value": null,
+              "details": {
+                "metric_name": "gradient_norm",
+                "layer_name": "2",
+                "expected_baseline": null,
+                "detection_threshold": null,
+                "explanation": "Detected NaN in gradient_norm.",
+                "non_finite_kinds": [
+                  "nan"
+                ]
+              },
+              "non_finite_values": {
+                "/observed_value": "nan"
+              }
+            }
+          ]
+        }
+      ],
+      "decisions": [
+        {
+          "step": 1,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 2,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 3,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 4,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 5,
+          "stop": true,
+          "events": [
+            [
+              "non_finite_gradient",
+              "critical",
+              true
+            ],
+            [
+              "non_finite_gradient",
+              "critical",
+              true
+            ],
+            [
+              "non_finite_gradient",
+              "critical",
+              true
+            ],
+            [
+              "non_finite_gradient",
+              "critical",
+              true
+            ]
+          ]
+        }
+      ],
+      "replay": {
+        "status": "verified",
+        "boundary": {
+          "failure_found": true,
+          "first_failing_step": 5,
+          "last_healthy_step": 4,
+          "iterations": 3,
+          "replay_count": 5,
+          "replayed_steps": 2
+        }
+      },
+      "last_completed_step": 4,
+      "state": {
+        "model": {
+          "0.weight": [
+            [
+              -0.0004393220879137516,
+              0.384304404258728,
+              0.45530617237091064
+            ],
+            [
+              -0.4834959805011749,
+              0.24146433174610138,
+              0.5138884782791138
+            ],
+            [
+              -0.12747560441493988,
+              -0.36823245882987976,
+              -0.5631940364837646
+            ],
+            [
+              -0.3116884231567383,
+              0.08758452534675598,
+              0.06837598234415054
+            ]
+          ],
+          "0.bias": [
+            0.17296838760375977,
+            0.2597693204879761,
+            -0.07891877740621567,
+            -0.27838650345802307
+          ],
+          "2.weight": [
+            [
+              0.39659440517425537,
+              0.08027074486017227,
+              -0.3934049904346466,
+              -0.28809601068496704
+            ]
+          ],
+          "2.bias": [
+            0.3292063772678375
+          ]
+        },
+        "optimizer": {
+          "state": {
+            "0": {
+              "momentum_buffer": [
+                [
+                  0.259114146232605,
+                  0.2617728114128113,
+                  0.2644314765930176
+                ],
+                [
+                  0.06530548632144928,
+                  0.0649976134300232,
+                  0.0646897479891777
+                ],
+                [
+                  -0.2631785273551941,
+                  -0.2665870487689972,
+                  -0.2699955701828003
+                ],
+                [
+                  -0.19082167744636536,
+                  -0.19842854142189026,
+                  -0.20603540539741516
+                ]
+              ]
+            },
+            "1": {
+              "momentum_buffer": [
+                1.3088641166687012,
+                0.32498806715011597,
+                -1.332935094833374,
+                -0.9921426773071289
+              ]
+            },
+            "2": {
+              "momentum_buffer": [
+                [
+                  1.2641651630401611,
+                  1.1135382652282715,
+                  -1.107386589050293,
+                  -1.1306780576705933
+                ]
+              ]
+            },
+            "3": {
+              "momentum_buffer": [
+                3.560168743133545
+              ]
+            }
+          },
+          "param_groups": [
+            {
+              "lr": 0.01,
+              "momentum": 0.8,
+              "dampening": 0,
+              "weight_decay": 0,
+              "nesterov": false,
+              "maximize": false,
+              "foreach": null,
+              "differentiable": false,
+              "fused": null,
+              "params": [
+                0,
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        },
+        "non_finite_values": {}
+      }
+    },
+    "inf_gradient": {
+      "dtype": "float32",
+      "observations": [
+        {
+          "metrics": {
+            "run_id": "inf_gradient",
+            "step": 1,
+            "epoch": 1,
+            "loss": 0.44899868965148926,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2338591762012319,
+                "gradient_norm": 0.2849910322587078,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.4752759196851479,
+                "gradient_norm": 0.8225973881228337,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6970672967780126,
+                "gradient_norm": 0.8945958741377407,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.43267822265625,
+                "gradient_norm": 1.338520884513855,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.008079009130597115,
+                "std": 0.3525249599574523,
+                "minimum": -0.38019460439682007,
+                "maximum": 0.4293583631515503,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.006433362141251578,
+                "std": 0.3370618975055935,
+                "minimum": -0.36287644505500793,
+                "maximum": 0.4047849476337433,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.8692604303359985,
+                "std": 0.03300201892852783,
+                "minimum": 0.8362584114074707,
+                "maximum": 0.9022624492645264,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 1,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "inf_gradient",
+            "step": 2,
+            "epoch": 1,
+            "loss": 0.41620108485221863,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2321010670389039,
+                "gradient_norm": 0.2720174655953934,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.46855782607618446,
+                "gradient_norm": 0.7851459736265358,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6886594100502155,
+                "gradient_norm": 0.8514847781141369,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.41929301619529724,
+                "gradient_norm": 1.2886333465576172,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.008798984810709967,
+                "std": 0.3482384795237328,
+                "minimum": -0.3759039044380188,
+                "maximum": 0.42373955249786377,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.0071159880608320375,
+                "std": 0.33328009382035334,
+                "minimum": -0.3591449558734894,
+                "maximum": 0.40007612109184265,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.8443166613578796,
+                "std": 0.032513201236724854,
+                "minimum": 0.8118034601211548,
+                "maximum": 0.8768298625946045,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 2,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "inf_gradient",
+            "step": 3,
+            "epoch": 1,
+            "loss": 0.3618934750556946,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2290250223284909,
+                "gradient_norm": 0.2497308963634646,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.45691209005439554,
+                "gradient_norm": 0.7208097057649493,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6739764894099736,
+                "gradient_norm": 0.7779157627834435,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.39569851756095886,
+                "gradient_norm": 1.2014857530593872,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.01007108949124813,
+                "std": 0.34074170488260597,
+                "minimum": -0.3683854341506958,
+                "maximum": 0.42081910371780396,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.008326645940542221,
+                "std": 0.3266343685610408,
+                "minimum": -0.35257866978645325,
+                "maximum": 0.3976202607154846,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.8007428646087646,
+                "std": 0.031646132469177246,
+                "minimum": 0.7690967321395874,
+                "maximum": 0.8323889970779419,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 3,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "inf_gradient",
+            "step": 4,
+            "epoch": 1,
+            "loss": 0.2973734736442566,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2250440044216042,
+                "gradient_norm": 0.22168405835079677,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "0.bias": {
+                "weight_norm": 0.44207183000278916,
+                "gradient_norm": 0.6398436110690601,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.weight": {
+                "weight_norm": 0.6550377065080533,
+                "gradient_norm": 0.6862270903078109,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              },
+              "2.bias": {
+                "weight_norm": 0.364808052778244,
+                "gradient_norm": 1.0889317989349365,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": false
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.011742573231458664,
+                "std": 0.3310494089513051,
+                "minimum": -0.3586353063583374,
+                "maximum": 0.41751837730407715,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.009925749152898788,
+                "std": 0.31798333894109543,
+                "minimum": -0.3440113961696625,
+                "maximum": 0.39483773708343506,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.7444659173488617,
+                "std": 0.030501514673233032,
+                "minimum": 0.7139644026756287,
+                "maximum": 0.7749674320220947,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 4,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {},
+            "loss_is_finite": true
+          },
+          "anomalies": []
+        },
+        {
+          "metrics": {
+            "run_id": "inf_gradient",
+            "step": 5,
+            "epoch": 1,
+            "loss": 2.7242939472198486,
+            "parameters": {
+              "0.weight": {
+                "weight_norm": 1.2205233413865613,
+                "gradient_norm": null,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": true
+              },
+              "0.bias": {
+                "weight_norm": 0.42558827722565973,
+                "gradient_norm": null,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": true
+              },
+              "2.weight": {
+                "weight_norm": 0.6336381558645323,
+                "gradient_norm": null,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": true
+              },
+              "2.bias": {
+                "weight_norm": 0.3292063772678375,
+                "gradient_norm": null,
+                "weight_has_nan": false,
+                "weight_has_inf": false,
+                "gradient_has_nan": false,
+                "gradient_has_inf": true
+              }
+            },
+            "activations": {
+              "0": {
+                "mean": 0.013678012415766702,
+                "std": 0.3200649934054296,
+                "minimum": -0.3475385308265686,
+                "maximum": 0.4138791561126709,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "1": {
+                "mean": 0.011788230389356613,
+                "std": 0.3080995621502445,
+                "minimum": -0.3341907858848572,
+                "maximum": 0.39176145195961,
+                "has_nan": false,
+                "has_inf": false
+              },
+              "2": {
+                "mean": 0.6806952059268951,
+                "std": 0.029170721769332886,
+                "minimum": 0.6515244841575623,
+                "maximum": 0.709865927696228,
+                "has_nan": false,
+                "has_inf": false
+              }
+            },
+            "batch_id": 5,
+            "sample_ids": [
+              3,
+              4
+            ],
+            "input_rows": [
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              },
+              {
+                "mean": 0.20000000298023224,
+                "variance": 0.0066666672937572,
+                "minimum": 0.10000000149011612,
+                "maximum": 0.30000001192092896,
+                "rms": 0.21602469682693481
+              }
+            ],
+            "learning_rates": [
+              0.01
+            ],
+            "non_finite_values": {
+              "/parameters/0.weight/gradient_norm": "inf",
+              "/parameters/0.bias/gradient_norm": "inf",
+              "/parameters/2.weight/gradient_norm": "inf",
+              "/parameters/2.bias/gradient_norm": "inf"
+            },
+            "loss_is_finite": true
+          },
+          "anomalies": [
+            {
+              "run_id": "inf_gradient",
+              "step": 5,
+              "affected_target": "0.weight",
+              "anomaly_type": "non_finite_gradient",
+              "severity": "critical",
+              "observed_value": null,
+              "details": {
+                "metric_name": "gradient_norm",
+                "layer_name": "0",
+                "expected_baseline": null,
+                "detection_threshold": null,
+                "explanation": "Detected positive infinity in gradient_norm.",
+                "non_finite_kinds": [
+                  "inf"
+                ]
+              },
+              "non_finite_values": {
+                "/observed_value": "inf"
+              }
+            },
+            {
+              "run_id": "inf_gradient",
+              "step": 5,
+              "affected_target": "0.bias",
+              "anomaly_type": "non_finite_gradient",
+              "severity": "critical",
+              "observed_value": null,
+              "details": {
+                "metric_name": "gradient_norm",
+                "layer_name": "0",
+                "expected_baseline": null,
+                "detection_threshold": null,
+                "explanation": "Detected positive infinity in gradient_norm.",
+                "non_finite_kinds": [
+                  "inf"
+                ]
+              },
+              "non_finite_values": {
+                "/observed_value": "inf"
+              }
+            },
+            {
+              "run_id": "inf_gradient",
+              "step": 5,
+              "affected_target": "2.weight",
+              "anomaly_type": "non_finite_gradient",
+              "severity": "critical",
+              "observed_value": null,
+              "details": {
+                "metric_name": "gradient_norm",
+                "layer_name": "2",
+                "expected_baseline": null,
+                "detection_threshold": null,
+                "explanation": "Detected positive infinity in gradient_norm.",
+                "non_finite_kinds": [
+                  "inf"
+                ]
+              },
+              "non_finite_values": {
+                "/observed_value": "inf"
+              }
+            },
+            {
+              "run_id": "inf_gradient",
+              "step": 5,
+              "affected_target": "2.bias",
+              "anomaly_type": "non_finite_gradient",
+              "severity": "critical",
+              "observed_value": null,
+              "details": {
+                "metric_name": "gradient_norm",
+                "layer_name": "2",
+                "expected_baseline": null,
+                "detection_threshold": null,
+                "explanation": "Detected positive infinity in gradient_norm.",
+                "non_finite_kinds": [
+                  "inf"
+                ]
+              },
+              "non_finite_values": {
+                "/observed_value": "inf"
+              }
+            }
+          ]
+        }
+      ],
+      "decisions": [
+        {
+          "step": 1,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 2,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 3,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 4,
+          "stop": false,
+          "events": []
+        },
+        {
+          "step": 5,
+          "stop": true,
+          "events": [
+            [
+              "non_finite_gradient",
+              "critical",
+              true
+            ],
+            [
+              "non_finite_gradient",
+              "critical",
+              true
+            ],
+            [
+              "non_finite_gradient",
+              "critical",
+              true
+            ],
+            [
+              "non_finite_gradient",
+              "critical",
+              true
+            ]
+          ]
+        }
+      ],
+      "replay": {
+        "status": "verified",
+        "boundary": {
+          "failure_found": true,
+          "first_failing_step": 5,
+          "last_healthy_step": 4,
+          "iterations": 3,
+          "replay_count": 5,
+          "replayed_steps": 2
+        }
+      },
+      "last_completed_step": 4,
+      "state": {
+        "model": {
+          "0.weight": [
+            [
+              -0.0004393220879137516,
+              0.384304404258728,
+              0.45530617237091064
+            ],
+            [
+              -0.4834959805011749,
+              0.24146433174610138,
+              0.5138884782791138
+            ],
+            [
+              -0.12747560441493988,
+              -0.36823245882987976,
+              -0.5631940364837646
+            ],
+            [
+              -0.3116884231567383,
+              0.08758452534675598,
+              0.06837598234415054
+            ]
+          ],
+          "0.bias": [
+            0.17296838760375977,
+            0.2597693204879761,
+            -0.07891877740621567,
+            -0.27838650345802307
+          ],
+          "2.weight": [
+            [
+              0.39659440517425537,
+              0.08027074486017227,
+              -0.3934049904346466,
+              -0.28809601068496704
+            ]
+          ],
+          "2.bias": [
+            0.3292063772678375
+          ]
+        },
+        "optimizer": {
+          "state": {
+            "0": {
+              "momentum_buffer": [
+                [
+                  0.259114146232605,
+                  0.2617728114128113,
+                  0.2644314765930176
+                ],
+                [
+                  0.06530548632144928,
+                  0.0649976134300232,
+                  0.0646897479891777
+                ],
+                [
+                  -0.2631785273551941,
+                  -0.2665870487689972,
+                  -0.2699955701828003
+                ],
+                [
+                  -0.19082167744636536,
+                  -0.19842854142189026,
+                  -0.20603540539741516
+                ]
+              ]
+            },
+            "1": {
+              "momentum_buffer": [
+                1.3088641166687012,
+                0.32498806715011597,
+                -1.332935094833374,
+                -0.9921426773071289
+              ]
+            },
+            "2": {
+              "momentum_buffer": [
+                [
+                  1.2641651630401611,
+                  1.1135382652282715,
+                  -1.107386589050293,
+                  -1.1306780576705933
+                ]
+              ]
+            },
+            "3": {
+              "momentum_buffer": [
+                3.560168743133545
+              ]
+            }
+          },
+          "param_groups": [
+            {
+              "lr": 0.01,
+              "momentum": 0.8,
+              "dampening": 0,
+              "weight_decay": 0,
+              "nesterov": false,
+              "maximize": false,
+              "foreach": null,
+              "differentiable": false,
+              "fused": null,
+              "params": [
+                0,
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        },
+        "non_finite_values": {}
+      }
+    }
+  }
+}

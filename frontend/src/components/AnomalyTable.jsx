@@ -101,7 +101,7 @@ function AnomalyTable({ anomalies }) {
                     <td>
                       {anomaly.details ? (
                         <details>
-                          <summary>View</summary>
+                          <summary>{anomaly.triggered_rules?.map(formatLabel).join(', ') || 'View'}</summary>
 
                           <pre>
                             {JSON.stringify(

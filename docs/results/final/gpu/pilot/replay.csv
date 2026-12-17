@@ -1,0 +1,13 @@
+id,group,model,arm,fault,seed,expected,boundary,amp,strategy,status,exact,replay_ms,investigation_seconds,diagnosis
+replay-mlp-947-day13-nan_loss-30-3-binary-0,replay,mlp,day13,nan_loss,947,3,3,False,binary,verified,1,72.67637499998614,0.09144208800000797,disabled
+replay-mlp-947-lite-nan_loss-30-3-binary-0,replay,mlp,lite,nan_loss,947,3,3,False,binary,verified,1,70.43066199997838,0.08934680200002276,disabled
+replay-mlp-947-balanced-nan_loss-30-3-binary-0,replay,mlp,balanced,nan_loss,947,3,3,False,binary,verified,1,67.50634399998034,0.08523371499995847,disabled
+replay-mlp-947-full-nan_loss-30-3-binary-0,replay,mlp,full,nan_loss,947,3,3,False,binary,verified,1,73.74046799998268,0.09357673699997804,disabled
+replay-mlp-947-day13-inf_gradient-30-3-sequential-0,replay,mlp,day13,inf_gradient,947,3,3,False,sequential,verified,1,28.936075999979494,0.05086017499999684,disabled
+replay-mlp-947-lite-inf_gradient-30-3-sequential-0,replay,mlp,lite,inf_gradient,947,3,3,False,sequential,verified,1,28.36358900003688,0.04917835200001264,disabled
+replay-mlp-947-balanced-inf_gradient-30-3-sequential-0,replay,mlp,balanced,inf_gradient,947,3,3,False,sequential,verified,1,28.508653000017148,0.04935211399998707,disabled
+replay-mlp-947-full-inf_gradient-30-3-sequential-0,replay,mlp,full,inf_gradient,947,3,3,False,sequential,verified,1,30.181250999987697,0.05358782199999723,disabled
+replay-mlp-947-day13-corrupt_input-30-21-auto-1,replay,mlp,day13,corrupt_input,947,21,21,True,auto,verified,1,138.87282099997833,0.18868127600001117,disabled
+replay-mlp-947-lite-corrupt_input-30-21-auto-1,replay,mlp,lite,corrupt_input,947,21,21,True,auto,verified,1,122.26874800001042,0.23695122800000945,disabled
+replay-mlp-947-balanced-corrupt_input-30-21-auto-1,replay,mlp,balanced,corrupt_input,947,21,21,True,auto,verified,1,124.17757299999721,0.24325239799998144,disabled
+replay-mlp-947-full-corrupt_input-30-21-auto-1,replay,mlp,full,corrupt_input,947,21,21,True,auto,verified,1,147.691487999964,0.20288344700003336,disabled

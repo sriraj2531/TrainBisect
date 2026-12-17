@@ -68,6 +68,7 @@ export function formatNumber(value, digits = 4) {
 export function getGlobalGradientNorm(metric) {
   const parameters = Object.entries(metric?.parameters ?? {})
   const markers = metric?.non_finite_values ?? {}
+  if (markers['/global_grad_norm']) return null
   const norms = []
   for (const [name, parameter] of parameters) {
     const key = name.replaceAll('~', '~0').replaceAll('/', '~1')
@@ -75,6 +76,16 @@ export function getGlobalGradientNorm(metric) {
         markers[`/parameters/${key}/gradient_norm`]) return null
     if (Number.isFinite(parameter?.gradient_norm)) norms.push(parameter.gradient_norm)
   }
+  if (Number.isFinite(metric?.global_grad_norm)) return metric.global_grad_norm
   const norm = norms.length ? Math.hypot(...norms) : null
   return Number.isFinite(norm) ? norm : null
+}
+
+export const detectorDescriptions = {
+  v1: 'V1 · Legacy',
+  v2: 'V2 · Adaptive statistical',
+  v3: 'V3 · Stable',
+  v5: 'V5 · Experimental high recall',
+  v6: 'V6 · Lightweight rule-based',
+  v7: 'V7 · Adaptive hybrid',
 }

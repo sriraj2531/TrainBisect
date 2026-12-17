@@ -1,0 +1,10 @@
+........................................................................ [ 66%]
+.....................................                                    [100%]
+=============================== warnings summary ===============================
+tests/test_checkpoint_reliability.py::test_sparse_snapshot_can_be_restored_with_cache_enabled
+  /kaggle/working/trainbisect-final-bcng8oma/candidate/tests/test_checkpoint_reliability.py:303: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at /pytorch/aten/src/ATen/Context.cpp:760.)
+    tensor = torch.sparse_coo_tensor(torch.tensor([[0, 2]]), torch.tensor([1.0, 3.0]), (4,))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: /kaggle/working/trainbisect-final-bcng8oma/results/correctness.xml -
+109 passed, 1 warning in 7.19s

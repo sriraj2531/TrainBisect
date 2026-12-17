@@ -24,6 +24,7 @@ _BENCHMARKS = {
     "detection-v3": ("Frozen V3 detector evaluation", "detection_hybrid.json"),
     "day7": ("Day 7 detector comparison", "day7_benchmark.json"),
     "day8": ("Day 8 integration verification", "day8_integration_results.json"),
+    "day12-cpu": ("Day 12 held-out CPU comparison", "day12/cpu/summary.json"),
 }
 _RESULTS = PROJECT_ROOT / "docs" / "results"
 _ERRORS = {404: {"model": ErrorResponse}, 500: {"model": ErrorResponse}}
@@ -73,7 +74,10 @@ def compare_run(run_id: str, service: RunService) -> ComparedRun:
         raise ArtifactReadError("Invalid replay evidence in diagnostic.json")
     localization_status = report.get("localization_status", status["localization_status"])
     verified = localization_status == "verified" and localization.get("failure_found") is True
-    latest_gradient_norm = _gradient_point(latest)["global_norm"] if latest.get("parameters") is not None else None
+    latest_gradient_norm = (
+        _gradient_point(latest)["global_norm"]
+        if latest.get("parameters") is not None or latest.get("global_grad_norm") is not None else None
+    )
     try:
         return ComparedRun.model_validate({
             "run_id": run_id,
@@ -133,13 +137,22 @@ def _gradient_point(row: dict) -> dict:
             non_finite.append(key)
         elif norm is not None:
             available.append(norm)
+    reported_norm = row.get("global_grad_norm")
+    if reported_norm is not None and (type(reported_norm) not in {int, float} or reported_norm < 0):
+        raise ArtifactReadError("Invalid global gradient norm in metrics.jsonl")
     try:
-        global_norm = math.hypot(*available) if available and not non_finite else None
+        global_norm = None
+        if not non_finite and "/global_grad_norm" not in markers:
+            global_norm = reported_norm
+            if global_norm is None and available:
+                global_norm = math.hypot(*available)
+        if global_norm is not None and not math.isfinite(global_norm):
+            global_norm = None
     except OverflowError as error:
         raise ArtifactReadError("Gradient norm is outside the numeric range in metrics.jsonl") from error
     return {
         "step": row["step"], "epoch": row.get("epoch"),
-        "global_norm": global_norm if global_norm is not None and math.isfinite(global_norm) else None,
+        "global_norm": global_norm,
         "parameter_norms": norms, "non_finite_parameters": non_finite,
     }
 
@@ -166,7 +179,8 @@ def investigation_router(get_run_service: Callable[[], RunService]) -> APIRouter
             raise HTTPException(422, "Choose two different training runs")
         return RunComparison(left=compare_run(run_id, service), right=compare_run(other_run_id, service))
 
-    @router.get("/api/runs/{run_id}/status", response_model=RunStatus, tags=["Training Artifacts"], responses=_ERRORS)
+    @router.get("/api/runs/{run_id}/status", response_model=RunStatus, response_model_exclude_unset=True,
+                tags=["Training Artifacts"], responses=_ERRORS)
     def get_status(run_id: str, service: RunDependency) -> RunStatus:
         try:
             return RunStatus.model_validate(service.get_status(run_id))

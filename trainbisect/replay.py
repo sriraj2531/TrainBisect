@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from time import perf_counter
 
 import numpy as np
 import torch
@@ -16,7 +17,7 @@ from .checkpoint import CheckpointManager, CheckpointReplayDistanceError
 from .contracts import ReplayAdapter, ReplayResult
 from .monitor import TrainingMonitor, tensor_norm_and_flags
 from .schemas import AnomalyReport, TrainingMetrics
-from .signals import observed_class_targets, summarize_inputs, summarize_sample_losses, summarize_spatial_roughness
+from .signals import input_bounds, observed_class_targets, summarize_inputs, summarize_sample_losses, summarize_spatial_roughness
 from .training_state import TrainingState
 
 
@@ -112,6 +113,9 @@ class StepObservation:
     anomalies: list[AnomalyReport]
     should_stop: bool = False
     stopping: tuple[bool, ...] | None = None
+    metric_seconds: float = 0.0
+    detector_seconds: float = 0.0
+    suspicious_signals: tuple[str, ...] = ()
 
 
 class StepObserver:
@@ -142,21 +146,34 @@ class StepObserver:
         self._input_rows = None
         self._roughness = None
         self._target_labels = None
+        self._statistical_sample = False
 
     def __enter__(self) -> "StepObserver":
+        started = perf_counter() if self.monitor.measure_runtime else 0.0
         batch, config = self.batch, self.detector.config
         hybrid = config.mode in {"v3", "v5"}
+        mode, detailed = self.detector.monitoring_collection(self.step)
+        self._compact = config.monitoring is not None and config.monitoring.tiered and not detailed
+        self._statistical_sample = self.detector.statistics_due(self.step)
+        rule_sample = self.detector.rule_sample_due(self.step) if config.rules is not None else None
+        hybrid = hybrid or self._statistical_sample
         if hybrid and config.adaptive.input_monitoring and batch.inputs.ndim:
-            self._input_rows = summarize_inputs(batch.inputs, len(batch.inputs))
+            self._input_rows = (input_bounds(batch.inputs) if self._compact else
+                                summarize_inputs(batch.inputs, len(batch.inputs)))
+        if rule_sample and self._input_rows is None:
+            self._input_rows = input_bounds(batch.inputs)
         if config.mode == "v5":
             if self._input_rows is not None and config.adaptive.roughness_score is not None:
                 self._roughness = summarize_spatial_roughness(batch.inputs, self._input_rows)
-            if config.adaptive.target_history_size and batch.sample_ids is not None:
-                self._target_labels = observed_class_targets(batch.targets, self.loss_fn, len(batch.sample_ids))
+        if config.monitors_stable_targets and batch.sample_ids is not None:
+            self._target_labels = observed_class_targets(batch.targets, self.loss_fn, len(batch.sample_ids))
+        if config.monitoring is not None or self.monitor.config is not None:
+            self.monitor.config = config.monitoring
         self.monitor.start_step(
             self.step, epoch=batch.epoch, batch_id=self.step if batch.batch_id is None else batch.batch_id,
-            sample_ids=batch.sample_ids,
+            sample_ids=batch.sample_ids, mode=mode, detailed=detailed, rule_sample=rule_sample,
         )
+        self._setup_seconds = perf_counter() - started if started else 0.0
         return self
 
     def __exit__(self, *_exception: object) -> None:
@@ -173,6 +190,7 @@ class StepObserver:
         amp_skipped: bool = False, pre_clip_grad_norm: float | torch.Tensor | None = None,
         post_clip_grad_norm: float | torch.Tensor | None = None, gradient_scale: float = 1.0,
         predictions: torch.Tensor | None = None,
+        parameter_update_ratio: float | None = None,
     ) -> StepObservation:
         """Record loss, gradients and the intended optimizer update boundary."""
         if self._observation is not None:
@@ -181,22 +199,33 @@ class StepObserver:
             raise TypeError("Gradient, optimizer boundary and AMP skip flags must be booleans")
         if not math.isfinite(gradient_scale) or gradient_scale <= 0:
             raise ValueError("Gradient scale must be positive and finite")
+        if parameter_update_ratio is not None and (not math.isfinite(parameter_update_ratio) or parameter_update_ratio < 0):
+            raise ValueError("Parameter update ratio must be finite and nonnegative")
         state = self.training_state
         scaler_enabled = state is not None and state.scaler is not None and state.scaler.is_enabled()
         if amp_skipped and (not optimizer_update or not scaler_enabled):
             raise ValueError("An AMP skip requires an enabled GradScaler at an optimizer update boundary")
 
-        metrics = self.monitor.collect(loss, gradients_computed=gradients_computed)
+        started = perf_counter() if self.monitor.measure_runtime else 0.0
+        config = self.detector.config
+        if self._compact:
+            metrics = self.monitor.collect(loss, gradients_computed=gradients_computed,
+                                           gradient_limit=config.gradient_explosion_threshold * gradient_scale)
+        else:
+            metrics = self.monitor.collect(loss, gradients_computed=gradients_computed)
         metrics.input_rows = self._input_rows
         metrics.input_roughness = self._roughness
         metrics.target_labels = self._target_labels
         metrics.micro_batch_id = self.batch.micro_batch_id
-        config = self.detector.config
-        if predictions is not None and config.mode in {"v3", "v5"} and config.adaptive.sample_loss_monitoring:
+        metrics.parameter_update_ratio = parameter_update_ratio
+        if (predictions is not None and (config.mode in {"v3", "v5"} or self._statistical_sample)
+                and config.adaptive.sample_loss_monitoring and not self._compact):
             metrics.sample_losses = summarize_sample_losses(predictions, self.batch.targets, self.loss_fn, metrics.sample_ids)
         if config.mode != "v1" and self.optimizer is not None:
             metrics.learning_rates = [float(group["lr"]) for group in self.optimizer.param_groups]
         if gradient_scale != 1:
+            if metrics.global_grad_norm is not None:
+                metrics.global_grad_norm /= gradient_scale
             for parameter in metrics.parameters.values():
                 if parameter.gradient_norm is not None:
                     parameter.gradient_norm /= gradient_scale
@@ -205,15 +234,6 @@ class StepObserver:
         if amp_skipped and not overflow:
             raise ValueError("An AMP skip requires measured non-finite gradients")
         pending_overflow = overflow and not optimizer_update
-        detector_metrics = metrics
-        if amp_skipped or pending_overflow:
-            # Keep the overflow in the observed metrics. Exclude skipped
-            # or pending overflow gradients from detector references.
-            detector_metrics = replace(metrics, parameters={
-                name: replace(row, gradient_norm=None, gradient_has_nan=False, gradient_has_inf=False)
-                for name, row in metrics.parameters.items()
-            })
-
         if self.record_execution:
             metrics.optimizer_update_boundary = optimizer_update
             metrics.amp_skipped = amp_skipped
@@ -223,14 +243,27 @@ class StepObserver:
             if state is not None:
                 metrics.accumulation_step = state.accumulation_step + 1
 
+        detector_metrics = metrics
+        if amp_skipped or pending_overflow:
+            # Keep the overflow in the observed metrics. Exclude skipped
+            # or pending overflow gradients from detector references.
+            detector_metrics = replace(metrics, global_grad_norm=None, parameters={
+                name: replace(row, gradient_norm=None, gradient_has_nan=False, gradient_has_inf=False)
+                for name, row in metrics.parameters.items()
+            })
+
+        metric_seconds = self._setup_seconds + perf_counter() - started if started else 0.0
+        detect_started = perf_counter() if started else 0.0
         anomalies = self.detector.detect(detector_metrics)
+        detector_seconds = perf_counter() - detect_started if detect_started else 0.0
         stopping = tuple(bool(self.failure_policy(report)) for report in anomalies) if self.failure_policy is not None else None
         should_stop = stopping is not None and any(stopping)
         if self.record_execution:
             metrics.optimizer_updated = optimizer_update and not amp_skipped and not should_stop
             if state is not None:
                 metrics.optimizer_updates = state.optimizer_updates + int(metrics.optimizer_updated)
-        self._observation = StepObservation(metrics, anomalies, should_stop, stopping)
+        self._observation = StepObservation(metrics, anomalies, should_stop, stopping, metric_seconds, detector_seconds,
+                                            self.detector.suspicious_signals)
         return self._observation
 
 
@@ -258,10 +291,18 @@ def observe_batch(
     ) as observe:
         predictions = model(batch.inputs)
         loss = loss_fn(predictions, batch.targets)
-        gradients_computed = bool(torch.isfinite(loss).item())
+        config = detector.config
+        if (config.rules is not None or (config.monitoring and config.monitoring.batch_scalar_transfers)) and (
+            loss.numel() == 1 and not loss.is_complex()
+        ):
+            loss_reading = float(loss.detach())
+            gradients_computed = math.isfinite(loss_reading)
+        else:
+            loss_reading = loss
+            gradients_computed = bool(torch.isfinite(loss).item())
         if gradients_computed:
             loss.backward()
-        return observe(loss, gradients_computed=gradients_computed, predictions=predictions)
+        return observe(loss_reading, gradients_computed=gradients_computed, predictions=predictions)
 
 
 def run_training_attempt(

@@ -134,6 +134,67 @@ Shared:
 
 Full checkpoint and replay functionality will be implemented and tested on subsequent days.
 
+## 12. Day 10 integration
+
+The monitoring changes integrate with the observer and replay interfaces merged by Member 2
+in PR #17 at beb10e093fda9f25d9a6f4be4405a0fd3bd4d887.
+
+### Existing boundary
+
+- The benchmark pins Day 9 commit `af078425b31dedad0c3287d091ed4fefaadc5050`. The reference
+  monitor collects leaf activation statistics during forward, then observes loss, parameters,
+  and available gradients before the optimizer update. V3 is the stable public detector and V5
+  is experimental opt-in.
+- The session returns `TrainingStep` with `metrics`, `anomalies`, `should_stop`, and `report`.
+  The default replay failure policy stops on `error` or `critical` and retains warnings as evidence.
+  JSONL records contain attempted step identifiers. `last_completed_step` is the last successful
+  step, so a stop can leave it one step behind the failure record. The current final report file is
+  `diagnostic.json`.
+- `ActivationStats` omits unsupported outputs or leaves individual statistics null as appropriate.
+  Missing gradients have a null norm. Numerical NaN and infinity are represented using the
+  existing non-finite flags and JSON pointer markers. These meanings must survive collection changes.
+
+### Monitoring and observer interface
+
+| Topic | Contract |
+| --- | --- |
+| Configuration | DetectorConfig.monitoring carries mode, sampling interval, escalation persistence, cooldown and independent optimization toggles. Legacy configuration selects the reference collector. |
+| Full mode | Collect the same signals as the reference. The differential harness checks numeric observations, categorical decisions, and training and replay outcomes. |
+| Lightweight mode | Check essential finite signals on every attempt and collect detailed statistics on a configured schedule. Keep this mode opt-in. |
+| Adaptive mode | Record transitions from low-cost monitoring to investigation and back after persistence and cooldown. The last completed attempt and prior collected evidence determine the schedule. Keep this mode opt-in. |
+| Investigation mode | Increase evidence collection within configured limits. Model, gradient, optimizer, and learning-rate updates remain under the existing training-loop owner. |
+| Signal availability | TrainingMetrics.activation_details_sampled describes sampled activation details and monitoring_mode records the effective mode. Unavailable values remain null or absent. The full collector uses the original payload shape. |
+| Observer decision | Existing severity and stopping fields describe warnings and stops. Calibration evidence can include a persistence count and a confidence label for soft signals. |
+| Report | Preserve existing metrics, anomalies, report and localization keys and their consumers. New mode, availability, and evidence fields are optional for readers of older runs. |
+
+### Checkpoint and optimizer-update interface
+
+- The detector state stores the optional monitoring schedule and calibration state through
+  state_dict and load_state_dict. A snapshot without these optional keys restores the
+  recorded detector configuration and starts the corresponding optional counters at their
+  initial values. The checkpoint manager owns serialization and restore.
+- The global attempt step is the coordinate used by the monitor, replay and localization.
+  micro_batch_id and accumulation_step describe within-update progress. optimizer_update_boundary
+  marks the caller's update boundary. optimizer_updated and optimizer_updates record applied
+  updates. Replay restores and reproduces those fields through TrainingState.
+- The caller owns gradient unscale, clipping, GradScaler and scheduler execution.
+  StepObserver divides measured gradients by gradient_scale when supplied, and the optional
+  pre_clip_grad_norm and post_clip_grad_norm carry the caller's measured unscaled values.
+  AMP skipped and pending overflow flags preserve the observation in metrics and exclude
+  those gradients from detector references. Ordinary-precision nonfinite observations
+  retain their immediate stopping behavior.
+
+### Ownership and dependency
+
+| Files | Review ownership |
+| --- | --- |
+| `monitor.py`, detector and signal code | Member 1 owns monitoring metrics and detector rules. Coordinate changes to call signatures and returned observations with Member 2. |
+| `replay.py` and checkpoint implementation | Member 2 owns mechanics and compatibility. Member 1 owns parity fixtures for replaying monitoring and detector evidence. |
+| `session.py`, `schemas.py`, `contracts.py` | Joint review for any API, attempt counter, decision schema, or serialized payload change. |
+
+The optimized monitoring regression uses the existing replay fixture for mixed precision,
+clipping, partial accumulation, dropout, BatchNorm and a skipped update. [Monitoring configuration](monitoring_modes.md)
+
 ## Current diagnostic artifacts
 
 TrainBisect writes diagnostics to `diagnostic.json` after an observed stop. The verified stopping boundary, candidate causes, and sample interventions describe different evidence. A boundary is populated only when the replay verifier establishes one. Candidate entries report supporting and conflicting observations. An intervention-supported entry requires the stopping condition to clear under candidate removal and persist under the same-size control removal from the restored state.

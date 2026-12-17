@@ -1,0 +1,5 @@
+# Preserve checksummed result bytes across Git checkout line-ending settings.
+*.json -text whitespace=cr-at-eol
+*.csv -text whitespace=cr-at-eol
+*.gz -text
+*.png -text

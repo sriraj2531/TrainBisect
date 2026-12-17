@@ -1,0 +1,1407 @@
+[
+  {
+    "trial": {
+      "id": "profile-mlp-day13",
+      "model": "mlp",
+      "arm": "day13",
+      "seed": 557,
+      "batch_size": 8,
+      "group": "timing",
+      "fault": "clean",
+      "steps": 12,
+      "optimizer": "sgd",
+      "strategy": "binary",
+      "status": "completed",
+      "attempts": 12,
+      "planned": [],
+      "events": [],
+      "stops": [],
+      "wall_seconds": 0.42566962300003297,
+      "loop_seconds": 0.4244256069999892,
+      "runtime": {
+        "metric_seconds": 0.13248627899980647,
+        "detector_seconds": 0.0022233540001366237,
+        "logging_seconds": 0.002210785000102078,
+        "checkpoint_blocking_seconds": 0.03528282699994634,
+        "checkpoint_storage": {
+          "bytes": 1356197,
+          "checkpoints": 2,
+          "protected_steps": [
+            0
+          ],
+          "evicted_count": 0,
+          "storage_budget_bytes": 1073741824,
+          "max_checkpoints": 4,
+          "max_replay_distance": null,
+          "snapshot_budget_bytes": 805306368,
+          "earliest_recoverable_step": 0
+        },
+        "checkpoint_writes": {
+          "capture_seconds": 0.017893374000038875,
+          "transfer_seconds": 0.0024261029998911,
+          "serialization_seconds": 0.0055589390000250205,
+          "integrity_seconds": 0.034350158999984615,
+          "persistence_seconds": 0.04124716899997338,
+          "writes": 2
+        },
+        "checkpoint_interval": 12,
+        "checkpoint_strategy": "adaptive_async",
+        "pending_writes": 0,
+        "interval_changes": [
+          {
+            "step": 1,
+            "interval": 3
+          },
+          {
+            "step": 3,
+            "interval": 4
+          },
+          {
+            "step": 4,
+            "interval": 5
+          },
+          {
+            "step": 5,
+            "interval": 6
+          },
+          {
+            "step": 6,
+            "interval": 7
+          },
+          {
+            "step": 7,
+            "interval": 9
+          },
+          {
+            "step": 8,
+            "interval": 10
+          },
+          {
+            "step": 9,
+            "interval": 12
+          }
+        ],
+        "replay": null,
+        "diagnosis_seconds": null
+      },
+      "init_seconds": 0.03293350199999168,
+      "steady_seconds": 0.39149210499999754,
+      "shutdown_seconds": 0.0012440160000437572,
+      "cuda_event_seconds": 0.42433340454101565,
+      "rss_peak_bytes": 1103077376,
+      "rss_start_bytes": 775184384,
+      "cuda_peak_bytes": 69790720,
+      "fingerprint": "32438674a323be7725fc3cc76c2f58d5858357a089601e223efb74fe1871520f",
+      "replay": null,
+      "rss_by_step": null,
+      "suspicious": [],
+      "tier_events": []
+    },
+    "inclusive_seconds": {
+      "numpy_rng_state": 0.0002452240000252459,
+      "model_state_dict": 0.0010278110000285778,
+      "optimizer_state_dict": 8.24339999780932e-05,
+      "torch_rng_state": 4.241599998522361e-05,
+      "cuda_rng_state": 8.451699994793671e-05,
+      "snapshot": 0.017872113000009904,
+      "torch_serialization_and_write": 0.005547303000014381,
+      "checkpoint_integrity": 0.03434051000004956,
+      "checkpoint_retention": 0.00026573899998538764,
+      "checkpoint_submission": 0.035287811999921814,
+      "input_statistics": 0.070950215999801,
+      "forward_hooks": 0.04447652600009633,
+      "backward": 0.05939000700004726,
+      "loss_scalar": 8.415199999944889e-05,
+      "batched_parameter_norms": 0.014221047999967595,
+      "sample_statistics": 0.042834837000043535,
+      "adaptive_statistics": 0.0013734469998780696,
+      "logging": 0.00223593400005484
+    },
+    "calls": {
+      "numpy_rng_state": 2,
+      "model_state_dict": 27,
+      "optimizer_state_dict": 2,
+      "torch_rng_state": 2,
+      "cuda_rng_state": 2,
+      "snapshot": 2,
+      "torch_serialization_and_write": 2,
+      "checkpoint_integrity": 2,
+      "checkpoint_retention": 2,
+      "checkpoint_submission": 2,
+      "input_statistics": 12,
+      "forward_hooks": 84,
+      "backward": 12,
+      "loss_scalar": 12,
+      "batched_parameter_norms": 12,
+      "sample_statistics": 12,
+      "adaptive_statistics": 12,
+      "logging": 12
+    },
+    "operators": {
+      "aten::item": 12,
+      "aten::_to_copy": 185,
+      "aten::_foreach_norm": 12
+    },
+    "cuda_sync_events": 194,
+    "cuda_d2h_events": 160,
+    "monitor_backward_hooks": 0
+  },
+  {
+    "trial": {
+      "id": "profile-mlp-balanced",
+      "model": "mlp",
+      "arm": "balanced",
+      "seed": 557,
+      "batch_size": 8,
+      "group": "timing",
+      "fault": "clean",
+      "steps": 12,
+      "optimizer": "sgd",
+      "strategy": "binary",
+      "status": "completed",
+      "attempts": 12,
+      "planned": [],
+      "events": [],
+      "stops": [],
+      "wall_seconds": 0.09528927299999168,
+      "loop_seconds": 0.09393911899996965,
+      "runtime": {
+        "metric_seconds": 0.014659687999881044,
+        "detector_seconds": 0.0012167159998739407,
+        "logging_seconds": 0.0007861309999270816,
+        "checkpoint_blocking_seconds": 0.0171613690000072,
+        "checkpoint_storage": {
+          "bytes": 457619,
+          "checkpoints": 1,
+          "protected_steps": [
+            0
+          ],
+          "evicted_count": 0,
+          "storage_budget_bytes": 1073741824,
+          "max_checkpoints": 4,
+          "max_replay_distance": null,
+          "snapshot_budget_bytes": 805306368,
+          "earliest_recoverable_step": 0
+        },
+        "checkpoint_writes": {
+          "capture_seconds": 0.002640447999965545,
+          "transfer_seconds": 0.00047940800004653283,
+          "serialization_seconds": 0.003977626999983386,
+          "integrity_seconds": 0.00978784500000529,
+          "persistence_seconds": 0.014394271000014669,
+          "writes": 1
+        },
+        "checkpoint_interval": 51,
+        "checkpoint_strategy": "adaptive_async",
+        "pending_writes": 0,
+        "interval_changes": [
+          {
+            "step": 1,
+            "interval": 37
+          },
+          {
+            "step": 2,
+            "interval": 39
+          },
+          {
+            "step": 3,
+            "interval": 42
+          },
+          {
+            "step": 4,
+            "interval": 44
+          },
+          {
+            "step": 5,
+            "interval": 46
+          },
+          {
+            "step": 6,
+            "interval": 48
+          },
+          {
+            "step": 7,
+            "interval": 50
+          },
+          {
+            "step": 8,
+            "interval": 51
+          },
+          {
+            "step": 10,
+            "interval": 52
+          },
+          {
+            "step": 11,
+            "interval": 53
+          },
+          {
+            "step": 12,
+            "interval": 51
+          }
+        ],
+        "replay": null,
+        "diagnosis_seconds": null,
+        "monitoring_signals": {
+          "suspicious_signals": 0,
+          "warnings": 0,
+          "confirmed_faults": 0,
+          "tier_changes": 0
+        }
+      },
+      "init_seconds": 0.018947999999966214,
+      "steady_seconds": 0.07499111900000344,
+      "shutdown_seconds": 0.0013501540000220302,
+      "cuda_event_seconds": 0.09381327819824219,
+      "rss_peak_bytes": 1154650112,
+      "rss_start_bytes": 1154588672,
+      "cuda_peak_bytes": 69790720,
+      "fingerprint": "32438674a323be7725fc3cc76c2f58d5858357a089601e223efb74fe1871520f",
+      "replay": null,
+      "rss_by_step": null,
+      "suspicious": [],
+      "tier_events": [
+        {
+          "step": 1,
+          "from": null,
+          "to": "lightweight"
+        }
+      ]
+    },
+    "inclusive_seconds": {
+      "numpy_rng_state": 9.946099999069702e-05,
+      "model_state_dict": 0.0005648989999826881,
+      "optimizer_state_dict": 2.664700002696918e-05,
+      "torch_rng_state": 1.0457000030328345e-05,
+      "cuda_rng_state": 3.6104000002978864e-05,
+      "snapshot": 0.00263039399999343,
+      "torch_serialization_and_write": 0.0037853489999974954,
+      "checkpoint_integrity": 0.009781974000020455,
+      "checkpoint_retention": 0.00010737499997048872,
+      "checkpoint_submission": 0.017167810999978883,
+      "input_statistics": 0.0009408070000631596,
+      "forward_hooks": 0.021984227000359624,
+      "backward": 0.01776288199988585,
+      "loss_scalar": 7.956099994999022e-05,
+      "batched_parameter_norms": 0.0010263439999675938,
+      "sample_statistics": 0.001059434999945097,
+      "adaptive_statistics": 0.000718614999982492,
+      "logging": 0.0008085449999839511
+    },
+    "calls": {
+      "numpy_rng_state": 1,
+      "model_state_dict": 18,
+      "optimizer_state_dict": 1,
+      "torch_rng_state": 1,
+      "cuda_rng_state": 1,
+      "snapshot": 1,
+      "torch_serialization_and_write": 1,
+      "checkpoint_integrity": 1,
+      "checkpoint_retention": 1,
+      "checkpoint_submission": 1,
+      "input_statistics": 2,
+      "forward_hooks": 84,
+      "backward": 12,
+      "loss_scalar": 12,
+      "batched_parameter_norms": 2,
+      "sample_statistics": 2,
+      "adaptive_statistics": 12,
+      "logging": 12
+    },
+    "operators": {
+      "aten::item": 12,
+      "aten::_to_copy": 116,
+      "aten::_foreach_norm": 12
+    },
+    "cuda_sync_events": 128,
+    "cuda_d2h_events": 94,
+    "monitor_backward_hooks": 0
+  },
+  {
+    "trial": {
+      "id": "profile-cnn-day13",
+      "model": "cnn",
+      "arm": "day13",
+      "seed": 557,
+      "batch_size": 8,
+      "group": "timing",
+      "fault": "clean",
+      "steps": 12,
+      "optimizer": "sgd",
+      "strategy": "binary",
+      "status": "completed",
+      "attempts": 12,
+      "planned": [],
+      "events": [],
+      "stops": [],
+      "wall_seconds": 3.055498720999992,
+      "loop_seconds": 3.0440767970000024,
+      "runtime": {
+        "metric_seconds": 0.03667209800011051,
+        "detector_seconds": 0.0023830799999586816,
+        "logging_seconds": 0.0022817070001224238,
+        "checkpoint_blocking_seconds": 0.04279814099993473,
+        "checkpoint_storage": {
+          "bytes": 344204,
+          "checkpoints": 4,
+          "protected_steps": [
+            0
+          ],
+          "evicted_count": 3,
+          "storage_budget_bytes": 1073741824,
+          "max_checkpoints": 4,
+          "max_replay_distance": null,
+          "snapshot_budget_bytes": 805306368,
+          "earliest_recoverable_step": 0
+        },
+        "checkpoint_writes": {
+          "capture_seconds": 0.02078054499997961,
+          "transfer_seconds": 0.004598177999980635,
+          "serialization_seconds": 0.0138361450000275,
+          "integrity_seconds": 0.07658077999997204,
+          "persistence_seconds": 0.10127142700002878,
+          "writes": 7
+        },
+        "checkpoint_interval": 2,
+        "checkpoint_strategy": "adaptive_async",
+        "pending_writes": 0,
+        "interval_changes": [
+          {
+            "step": 1,
+            "interval": 2
+          }
+        ],
+        "replay": null,
+        "diagnosis_seconds": null
+      },
+      "init_seconds": 0.016221746999974584,
+      "steady_seconds": 3.027855050000028,
+      "shutdown_seconds": 0.011421923999989758,
+      "cuda_event_seconds": 3.04403466796875,
+      "rss_peak_bytes": 1491255296,
+      "rss_start_bytes": 1196662784,
+      "cuda_peak_bytes": 69194752,
+      "fingerprint": "f6de9853cf27593c4ef0bc96842a1b68726ff27ee890878d9a06ffb3f914cfff",
+      "replay": null,
+      "rss_by_step": null,
+      "suspicious": [],
+      "tier_events": []
+    },
+    "inclusive_seconds": {
+      "numpy_rng_state": 0.0007107789998599401,
+      "model_state_dict": 0.0024543150000226888,
+      "optimizer_state_dict": 0.0002529199999798948,
+      "torch_rng_state": 7.905199987590095e-05,
+      "cuda_rng_state": 0.0002335479999828749,
+      "snapshot": 0.02072998699998152,
+      "torch_serialization_and_write": 0.013797097000008307,
+      "checkpoint_integrity": 0.07655103700005839,
+      "checkpoint_retention": 0.004312691000052382,
+      "checkpoint_submission": 0.033124839999970845,
+      "input_statistics": 0.015070965000063552,
+      "forward_hooks": 0.03583062800021253,
+      "backward": 0.08126870699987876,
+      "loss_scalar": 0.0001348240000424994,
+      "batched_parameter_norms": 0.008701714999858723,
+      "sample_statistics": 0.007333476000042083,
+      "adaptive_statistics": 0.0015254259998869202,
+      "logging": 0.0023125429998458458
+    },
+    "calls": {
+      "numpy_rng_state": 7,
+      "model_state_dict": 80,
+      "optimizer_state_dict": 7,
+      "torch_rng_state": 7,
+      "cuda_rng_state": 7,
+      "snapshot": 7,
+      "torch_serialization_and_write": 7,
+      "checkpoint_integrity": 7,
+      "checkpoint_retention": 7,
+      "checkpoint_submission": 7,
+      "input_statistics": 12,
+      "forward_hooks": 96,
+      "backward": 12,
+      "loss_scalar": 12,
+      "batched_parameter_norms": 12,
+      "sample_statistics": 12,
+      "adaptive_statistics": 12,
+      "logging": 12
+    },
+    "operators": {
+      "aten::item": 12,
+      "aten::_to_copy": 264,
+      "aten::_foreach_norm": 12
+    },
+    "cuda_sync_events": 258,
+    "cuda_d2h_events": 224,
+    "monitor_backward_hooks": 0
+  },
+  {
+    "trial": {
+      "id": "profile-cnn-balanced",
+      "model": "cnn",
+      "arm": "balanced",
+      "seed": 557,
+      "batch_size": 8,
+      "group": "timing",
+      "fault": "clean",
+      "steps": 12,
+      "optimizer": "sgd",
+      "strategy": "binary",
+      "status": "completed",
+      "attempts": 12,
+      "planned": [],
+      "events": [],
+      "stops": [],
+      "wall_seconds": 0.09555580699998245,
+      "loop_seconds": 0.09398922399998355,
+      "runtime": {
+        "metric_seconds": 0.015377629000170145,
+        "detector_seconds": 0.0013067910001609562,
+        "logging_seconds": 0.0009112869998944007,
+        "checkpoint_blocking_seconds": 0.015180861000033019,
+        "checkpoint_storage": {
+          "bytes": 56594,
+          "checkpoints": 1,
+          "protected_steps": [
+            0
+          ],
+          "evicted_count": 0,
+          "storage_budget_bytes": 1073741824,
+          "max_checkpoints": 4,
+          "max_replay_distance": null,
+          "snapshot_budget_bytes": 805306368,
+          "earliest_recoverable_step": 0
+        },
+        "checkpoint_writes": {
+          "capture_seconds": 0.002586263000011968,
+          "transfer_seconds": 0.0003266269999926408,
+          "serialization_seconds": 0.001962995000042156,
+          "integrity_seconds": 0.009875460999978714,
+          "persistence_seconds": 0.012459269000032691,
+          "writes": 1
+        },
+        "checkpoint_interval": 44,
+        "checkpoint_strategy": "adaptive_async",
+        "pending_writes": 0,
+        "interval_changes": [
+          {
+            "step": 1,
+            "interval": 29
+          },
+          {
+            "step": 2,
+            "interval": 32
+          },
+          {
+            "step": 3,
+            "interval": 34
+          },
+          {
+            "step": 4,
+            "interval": 37
+          },
+          {
+            "step": 5,
+            "interval": 39
+          },
+          {
+            "step": 6,
+            "interval": 41
+          },
+          {
+            "step": 7,
+            "interval": 42
+          },
+          {
+            "step": 8,
+            "interval": 43
+          },
+          {
+            "step": 9,
+            "interval": 44
+          },
+          {
+            "step": 10,
+            "interval": 45
+          },
+          {
+            "step": 11,
+            "interval": 46
+          },
+          {
+            "step": 12,
+            "interval": 44
+          }
+        ],
+        "replay": null,
+        "diagnosis_seconds": null,
+        "monitoring_signals": {
+          "suspicious_signals": 0,
+          "warnings": 0,
+          "confirmed_faults": 0,
+          "tier_changes": 0
+        }
+      },
+      "init_seconds": 0.01696689900001047,
+      "steady_seconds": 0.07702232499997308,
+      "shutdown_seconds": 0.0015665829999989,
+      "cuda_event_seconds": 0.09389574432373046,
+      "rss_peak_bytes": 1524518912,
+      "rss_start_bytes": 1524510720,
+      "cuda_peak_bytes": 69194752,
+      "fingerprint": "f6de9853cf27593c4ef0bc96842a1b68726ff27ee890878d9a06ffb3f914cfff",
+      "replay": null,
+      "rss_by_step": null,
+      "suspicious": [],
+      "tier_events": [
+        {
+          "step": 1,
+          "from": null,
+          "to": "lightweight"
+        }
+      ]
+    },
+    "inclusive_seconds": {
+      "numpy_rng_state": 9.251000000176646e-05,
+      "model_state_dict": 0.0005424900001003152,
+      "optimizer_state_dict": 5.315600003541476e-05,
+      "torch_rng_state": 1.2590999972417194e-05,
+      "cuda_rng_state": 3.4369999980299326e-05,
+      "snapshot": 0.0025769779999791353,
+      "torch_serialization_and_write": 0.001814598000009937,
+      "checkpoint_integrity": 0.009869949000005818,
+      "checkpoint_retention": 0.00011576700001114659,
+      "checkpoint_submission": 0.015186615999994046,
+      "input_statistics": 0.0011178760000234433,
+      "forward_hooks": 0.02589257899973063,
+      "backward": 0.01596536199986076,
+      "loss_scalar": 9.776200005262581e-05,
+      "batched_parameter_norms": 0.0011943069999915679,
+      "sample_statistics": 0.0011057879999611941,
+      "adaptive_statistics": 0.0007741599999917526,
+      "logging": 0.0009339349999777369
+    },
+    "calls": {
+      "numpy_rng_state": 1,
+      "model_state_dict": 20,
+      "optimizer_state_dict": 1,
+      "torch_rng_state": 1,
+      "cuda_rng_state": 1,
+      "snapshot": 1,
+      "torch_serialization_and_write": 1,
+      "checkpoint_integrity": 1,
+      "checkpoint_retention": 1,
+      "checkpoint_submission": 1,
+      "input_statistics": 2,
+      "forward_hooks": 96,
+      "backward": 12,
+      "loss_scalar": 12,
+      "batched_parameter_norms": 2,
+      "sample_statistics": 2,
+      "adaptive_statistics": 12,
+      "logging": 12
+    },
+    "operators": {
+      "aten::item": 12,
+      "aten::_to_copy": 118,
+      "aten::_foreach_norm": 12
+    },
+    "cuda_sync_events": 130,
+    "cuda_d2h_events": 96,
+    "monitor_backward_hooks": 0
+  },
+  {
+    "trial": {
+      "id": "profile-resnet18-day13",
+      "model": "resnet18",
+      "arm": "day13",
+      "seed": 557,
+      "batch_size": 8,
+      "group": "timing",
+      "fault": "clean",
+      "steps": 12,
+      "optimizer": "sgd",
+      "strategy": "binary",
+      "status": "completed",
+      "attempts": 12,
+      "planned": [],
+      "events": [
+        {
+          "run_id": "profile-resnet18-day13",
+          "step": 5,
+          "affected_target": null,
+          "anomaly_type": "sample_loss_outlier",
+          "severity": "warning",
+          "observed_value": 1.3403501510620117,
+          "details": {
+            "metric_name": "sample_loss",
+            "expected_baseline": 0.20367776229977608,
+            "detection_threshold": 1.6,
+            "anomaly_score": 0.125,
+            "potential_fault_category": "sample_outlier",
+            "explanation": "A small set of samples had unusually high losses within the batch.",
+            "sample_ids": [
+              4
+            ],
+            "prior_loss_ema": 2.2861141773462297,
+            "confident_disagreements": 0,
+            "high_loss_fraction": 0.125
+          },
+          "non_finite_values": {},
+          "observed_step": 5,
+          "delay_ms": null
+        },
+        {
+          "run_id": "profile-resnet18-day13",
+          "step": 6,
+          "affected_target": null,
+          "anomaly_type": "sample_loss_outlier",
+          "severity": "warning",
+          "observed_value": 15.4442777633667,
+          "details": {
+            "metric_name": "sample_loss",
+            "expected_baseline": 0.7181105613708496,
+            "detection_threshold": 1.795276403427124,
+            "anomaly_score": 2.217486264155461,
+            "potential_fault_category": "sample_outlier",
+            "explanation": "A small set of samples had unusually high losses within the batch.",
+            "sample_ids": [
+              8
+            ],
+            "prior_loss_ema": 1.5984978604376316,
+            "confident_disagreements": 1,
+            "high_loss_fraction": 0.125
+          },
+          "non_finite_values": {},
+          "observed_step": 6,
+          "delay_ms": null
+        },
+        {
+          "run_id": "profile-resnet18-day13",
+          "step": 7,
+          "affected_target": null,
+          "anomaly_type": "sample_loss_outlier",
+          "severity": "warning",
+          "observed_value": 5.538043022155762,
+          "details": {
+            "metric_name": "sample_loss",
+            "expected_baseline": 0.04156566224992275,
+            "detection_threshold": 1.6,
+            "anomaly_score": 0.125,
+            "potential_fault_category": "sample_outlier",
+            "explanation": "A small set of samples had unusually high losses within the batch.",
+            "sample_ids": [
+              28
+            ],
+            "prior_loss_ema": 1.88862466347605,
+            "confident_disagreements": 0,
+            "high_loss_fraction": 0.125
+          },
+          "non_finite_values": {},
+          "observed_step": 7,
+          "delay_ms": null
+        },
+        {
+          "run_id": "profile-resnet18-day13",
+          "step": 11,
+          "affected_target": null,
+          "anomaly_type": "sample_loss_outlier",
+          "severity": "warning",
+          "observed_value": 0.36965212225914,
+          "details": {
+            "metric_name": "sample_loss",
+            "expected_baseline": 0.006125305546447635,
+            "detection_threshold": 1.6,
+            "anomaly_score": 0.125,
+            "potential_fault_category": "sample_outlier",
+            "explanation": "A small set of samples had unusually high losses within the batch.",
+            "sample_ids": [
+              15
+            ],
+            "prior_loss_ema": 0.443658462132201,
+            "confident_disagreements": 0,
+            "high_loss_fraction": 0.125
+          },
+          "non_finite_values": {},
+          "observed_step": 11,
+          "delay_ms": null
+        },
+        {
+          "run_id": "profile-resnet18-day13",
+          "step": 12,
+          "affected_target": null,
+          "anomaly_type": "sample_loss_outlier",
+          "severity": "warning",
+          "observed_value": 1.1046334505081177,
+          "details": {
+            "metric_name": "sample_loss",
+            "expected_baseline": 0.0008201634627766907,
+            "detection_threshold": 1.6,
+            "anomaly_score": 0.125,
+            "potential_fault_category": "sample_outlier",
+            "explanation": "A small set of samples had unusually high losses within the batch.",
+            "sample_ids": [
+              29
+            ],
+            "prior_loss_ema": 0.3121102535499836,
+            "confident_disagreements": 0,
+            "high_loss_fraction": 0.125
+          },
+          "non_finite_values": {},
+          "observed_step": 12,
+          "delay_ms": null
+        }
+      ],
+      "stops": [],
+      "wall_seconds": 2.398916531999987,
+      "loop_seconds": 1.7305847079999808,
+      "runtime": {
+        "metric_seconds": 0.13680034200007185,
+        "detector_seconds": 0.005001957999922979,
+        "logging_seconds": 0.016756494000105704,
+        "checkpoint_blocking_seconds": 1.0745619539999893,
+        "checkpoint_storage": {
+          "bytes": 223787922,
+          "checkpoints": 3,
+          "protected_steps": [
+            0
+          ],
+          "evicted_count": 0,
+          "storage_budget_bytes": 1073741824,
+          "max_checkpoints": 4,
+          "max_replay_distance": null,
+          "snapshot_budget_bytes": 805306368,
+          "earliest_recoverable_step": 0
+        },
+        "checkpoint_writes": {
+          "capture_seconds": 0.17265315500003453,
+          "transfer_seconds": 0.155508439000414,
+          "serialization_seconds": 0.1867961629999968,
+          "integrity_seconds": 1.3607780650000336,
+          "persistence_seconds": 1.5498895459999744,
+          "writes": 3
+        },
+        "checkpoint_interval": 8,
+        "checkpoint_strategy": "adaptive_async",
+        "pending_writes": 0,
+        "interval_changes": [
+          {
+            "step": 1,
+            "interval": 12
+          },
+          {
+            "step": 6,
+            "interval": 8
+          }
+        ],
+        "replay": null,
+        "diagnosis_seconds": null
+      },
+      "init_seconds": 0.32461604399998123,
+      "steady_seconds": 1.4059686639999995,
+      "shutdown_seconds": 0.6683318240000062,
+      "cuda_event_seconds": 1.7304879150390624,
+      "rss_peak_bytes": 1821405184,
+      "rss_start_bytes": 1532059648,
+      "cuda_peak_bytes": 225812992,
+      "fingerprint": "371f285e4d56f0fc8d3b150500d75cd70d0a24b55ec4d5e67c6742ed601ae354",
+      "replay": null,
+      "rss_by_step": null,
+      "suspicious": [],
+      "tier_events": []
+    },
+    "inclusive_seconds": {
+      "numpy_rng_state": 0.0004015730000332951,
+      "model_state_dict": 0.01680683700061536,
+      "optimizer_state_dict": 0.00029692400005387753,
+      "torch_rng_state": 4.8813999967478594e-05,
+      "cuda_rng_state": 0.00011677800000597927,
+      "snapshot": 0.17261977300000808,
+      "torch_serialization_and_write": 0.1867694900000174,
+      "checkpoint_integrity": 1.360751710000045,
+      "checkpoint_retention": 0.0006248949999871911,
+      "checkpoint_submission": 0.45779308499993476,
+      "input_statistics": 0.011701270000287423,
+      "forward_hooks": 0.22047980699875325,
+      "backward": 0.24455810099999553,
+      "loss_scalar": 0.00014920199993184724,
+      "batched_parameter_norms": 0.10957381800005805,
+      "sample_statistics": 0.006387266999865915,
+      "adaptive_statistics": 0.0017454830000360744,
+      "logging": 0.016796071000101165
+    },
+    "calls": {
+      "numpy_rng_state": 3,
+      "model_state_dict": 280,
+      "optimizer_state_dict": 3,
+      "torch_rng_state": 3,
+      "cuda_rng_state": 3,
+      "snapshot": 3,
+      "torch_serialization_and_write": 3,
+      "checkpoint_integrity": 3,
+      "checkpoint_retention": 3,
+      "checkpoint_submission": 3,
+      "input_statistics": 12,
+      "forward_hooks": 732,
+      "backward": 12,
+      "loss_scalar": 12,
+      "batched_parameter_norms": 12,
+      "sample_statistics": 12,
+      "adaptive_statistics": 12,
+      "logging": 12
+    },
+    "operators": null,
+    "cuda_sync_events": null,
+    "cuda_d2h_events": null,
+    "monitor_backward_hooks": 0
+  },
+  {
+    "trial": {
+      "id": "profile-resnet18-balanced",
+      "model": "resnet18",
+      "arm": "balanced",
+      "seed": 557,
+      "batch_size": 8,
+      "group": "timing",
+      "fault": "clean",
+      "steps": 12,
+      "optimizer": "sgd",
+      "strategy": "binary",
+      "status": "completed",
+      "attempts": 12,
+      "planned": [],
+      "events": [],
+      "stops": [],
+      "wall_seconds": 0.7173159780000447,
+      "loop_seconds": 0.7144658999999933,
+      "runtime": {
+        "metric_seconds": 0.06941182200006324,
+        "detector_seconds": 0.0018268509998620175,
+        "logging_seconds": 0.0021937519999823962,
+        "checkpoint_blocking_seconds": 0.3045475860000124,
+        "checkpoint_storage": {
+          "bytes": 44788433,
+          "checkpoints": 1,
+          "protected_steps": [
+            0
+          ],
+          "evicted_count": 0,
+          "storage_budget_bytes": 1073741824,
+          "max_checkpoints": 4,
+          "max_replay_distance": null,
+          "snapshot_budget_bytes": 805306368,
+          "earliest_recoverable_step": 0
+        },
+        "checkpoint_writes": {
+          "capture_seconds": 0.021170945999983815,
+          "transfer_seconds": 0.01653368999996019,
+          "serialization_seconds": 0.15753993499998842,
+          "integrity_seconds": 0.12467598000000635,
+          "persistence_seconds": 0.2828855449999992,
+          "writes": 1
+        },
+        "checkpoint_interval": 96,
+        "checkpoint_strategy": "adaptive_async",
+        "pending_writes": 0,
+        "interval_changes": [
+          {
+            "step": 1,
+            "interval": 96
+          }
+        ],
+        "replay": null,
+        "diagnosis_seconds": null,
+        "monitoring_signals": {
+          "suspicious_signals": 1,
+          "warnings": 0,
+          "confirmed_faults": 0,
+          "tier_changes": 0
+        }
+      },
+      "init_seconds": 0.30783982900004503,
+      "steady_seconds": 0.4066260709999483,
+      "shutdown_seconds": 0.002850078000051326,
+      "cuda_event_seconds": 0.7143807983398438,
+      "rss_peak_bytes": 1821401088,
+      "rss_start_bytes": 1821396992,
+      "cuda_peak_bytes": 363093504,
+      "fingerprint": "371f285e4d56f0fc8d3b150500d75cd70d0a24b55ec4d5e67c6742ed601ae354",
+      "replay": null,
+      "rss_by_step": null,
+      "suspicious": [],
+      "tier_events": [
+        {
+          "step": 1,
+          "from": null,
+          "to": "lightweight"
+        }
+      ]
+    },
+    "inclusive_seconds": {
+      "numpy_rng_state": 9.370799995167545e-05,
+      "model_state_dict": 0.006912302999580788,
+      "optimizer_state_dict": 4.909099999395039e-05,
+      "torch_rng_state": 1.3719999969907803e-05,
+      "cuda_rng_state": 3.44649999988178e-05,
+      "snapshot": 0.02116141199996946,
+      "torch_serialization_and_write": 0.15490601699997342,
+      "checkpoint_integrity": 0.12466738300003044,
+      "checkpoint_retention": 0.00015947800000049028,
+      "checkpoint_submission": 0.30455558099998825,
+      "input_statistics": 0.001824490999979389,
+      "forward_hooks": 0.1512345450007615,
+      "backward": 0.07743213400021887,
+      "loss_scalar": 0.00011432000002287168,
+      "batched_parameter_norms": 0.008312773000000107,
+      "sample_statistics": 0.0008140740000044389,
+      "adaptive_statistics": 0.000882120000028408,
+      "logging": 0.0022234449999132266
+    },
+    "calls": {
+      "numpy_rng_state": 1,
+      "model_state_dict": 140,
+      "optimizer_state_dict": 1,
+      "torch_rng_state": 1,
+      "cuda_rng_state": 1,
+      "snapshot": 1,
+      "torch_serialization_and_write": 1,
+      "checkpoint_integrity": 1,
+      "checkpoint_retention": 1,
+      "checkpoint_submission": 1,
+      "input_statistics": 2,
+      "forward_hooks": 732,
+      "backward": 12,
+      "loss_scalar": 12,
+      "batched_parameter_norms": 2,
+      "sample_statistics": 2,
+      "adaptive_statistics": 12,
+      "logging": 12
+    },
+    "operators": null,
+    "cuda_sync_events": null,
+    "cuda_d2h_events": null,
+    "monitor_backward_hooks": 0
+  },
+  {
+    "trial": {
+      "id": "profile-resnet50-day13",
+      "model": "resnet50",
+      "arm": "day13",
+      "seed": 557,
+      "batch_size": 8,
+      "group": "timing",
+      "fault": "clean",
+      "steps": 12,
+      "optimizer": "sgd",
+      "strategy": "binary",
+      "status": "completed",
+      "attempts": 12,
+      "planned": [],
+      "events": [
+        {
+          "run_id": "profile-resnet50-day13",
+          "step": 5,
+          "affected_target": null,
+          "anomaly_type": "sample_loss_outlier",
+          "severity": "warning",
+          "observed_value": 152.8672637939453,
+          "details": {
+            "metric_name": "sample_loss",
+            "expected_baseline": 13.28164291381836,
+            "detection_threshold": 33.2041072845459,
+            "anomaly_score": 2.285955238342285,
+            "potential_fault_category": "sample_outlier",
+            "explanation": "A small set of samples had unusually high losses within the batch.",
+            "sample_ids": [
+              16
+            ],
+            "prior_loss_ema": 15.514891057491301,
+            "confident_disagreements": 1,
+            "high_loss_fraction": 0.125
+          },
+          "non_finite_values": {},
+          "observed_step": 5,
+          "delay_ms": null
+        },
+        {
+          "run_id": "profile-resnet50-day13",
+          "step": 6,
+          "affected_target": null,
+          "anomaly_type": "sample_loss_outlier",
+          "severity": "warning",
+          "observed_value": 160.8642120361328,
+          "details": {
+            "metric_name": "sample_loss",
+            "expected_baseline": 13.743918418884277,
+            "detection_threshold": 34.35979604721069,
+            "anomaly_score": 2.415383661710299,
+            "potential_fault_category": "sample_outlier",
+            "explanation": "A small set of samples had unusually high losses within the batch.",
+            "sample_ids": [
+              8
+            ],
+            "prior_loss_ema": 20.446997798514367,
+            "confident_disagreements": 1,
+            "high_loss_fraction": 0.125
+          },
+          "non_finite_values": {},
+          "observed_step": 6,
+          "delay_ms": null
+        },
+        {
+          "run_id": "profile-resnet50-day13",
+          "step": 7,
+          "affected_target": null,
+          "anomaly_type": "sample_loss_outlier",
+          "severity": "warning",
+          "observed_value": 113.85617065429688,
+          "details": {
+            "metric_name": "sample_loss",
+            "expected_baseline": 4.096465706825256,
+            "detection_threshold": 10.24116426706314,
+            "anomaly_score": 0.125,
+            "potential_fault_category": "sample_outlier",
+            "explanation": "A small set of samples had unusually high losses within the batch.",
+            "sample_ids": [
+              28
+            ],
+            "prior_loss_ema": 26.87380471832633,
+            "confident_disagreements": 0,
+            "high_loss_fraction": 0.125
+          },
+          "non_finite_values": {},
+          "observed_step": 7,
+          "delay_ms": null
+        },
+        {
+          "run_id": "profile-resnet50-day13",
+          "step": 10,
+          "affected_target": null,
+          "anomaly_type": "sample_loss_outlier",
+          "severity": "warning",
+          "observed_value": 325.087646484375,
+          "details": {
+            "metric_name": "sample_loss",
+            "expected_baseline": 32.42676544189453,
+            "detection_threshold": 81.06691360473633,
+            "anomaly_score": 2.4153846153846152,
+            "potential_fault_category": "sample_outlier",
+            "explanation": "A small set of samples had unusually high losses within the batch.",
+            "sample_ids": [
+              20
+            ],
+            "prior_loss_ema": 37.131647356741816,
+            "confident_disagreements": 1,
+            "high_loss_fraction": 0.125
+          },
+          "non_finite_values": {},
+          "observed_step": 10,
+          "delay_ms": null
+        },
+        {
+          "run_id": "profile-resnet50-day13",
+          "step": 10,
+          "affected_target": null,
+          "anomaly_type": "adaptive_loss_spike",
+          "severity": "warning",
+          "observed_value": 86.4588394165039,
+          "details": {
+            "metric_name": "loss",
+            "expected_baseline": 27.265398025512695,
+            "detection_threshold": 95.72537376861571,
+            "anomaly_score": 3.45857215101071,
+            "potential_fault_category": "training_dynamics",
+            "explanation": "Current value exceeded its rolling reference or reinforced an upward trend.",
+            "short_ema": 37.131647356741816,
+            "long_ema": 22.03658798586588,
+            "relative_ema_trend": 0.6849998457364547,
+            "method": "robust",
+            "layer_gradient_norms": null
+          },
+          "non_finite_values": {},
+          "observed_step": 10,
+          "delay_ms": null
+        },
+        {
+          "run_id": "profile-resnet50-day13",
+          "step": 12,
+          "affected_target": null,
+          "anomaly_type": "sample_loss_outlier",
+          "severity": "warning",
+          "observed_value": 387.6607971191406,
+          "details": {
+            "metric_name": "sample_loss",
+            "expected_baseline": 41.79931831359863,
+            "detection_threshold": 104.49829578399658,
+            "anomaly_score": 2.4153846153846152,
+            "potential_fault_category": "sample_outlier",
+            "explanation": "A small set of samples had unusually high losses within the batch.",
+            "sample_ids": [
+              21,
+              11
+            ],
+            "prior_loss_ema": 54.90107844764602,
+            "confident_disagreements": 2,
+            "high_loss_fraction": 0.25
+          },
+          "non_finite_values": {},
+          "observed_step": 12,
+          "delay_ms": null
+        },
+        {
+          "run_id": "profile-resnet50-day13",
+          "step": 12,
+          "affected_target": null,
+          "anomaly_type": "adaptive_loss_spike",
+          "severity": "warning",
+          "observed_value": 119.32426452636719,
+          "details": {
+            "metric_name": "loss",
+            "expected_baseline": 29.606624603271488,
+            "detection_threshold": 108.9094136505127,
+            "anomaly_score": 4.525320786367314,
+            "potential_fault_category": "training_dynamics",
+            "explanation": "Current value exceeded its rolling reference or reinforced an upward trend.",
+            "short_ema": 54.90107844764602,
+            "long_ema": 32.89584025480923,
+            "relative_ema_trend": 0.6689368024159141,
+            "method": "robust",
+            "layer_gradient_norms": null
+          },
+          "non_finite_values": {},
+          "observed_step": 12,
+          "delay_ms": null
+        }
+      ],
+      "stops": [],
+      "wall_seconds": 4.621071501000017,
+      "loop_seconds": 3.108158111000023,
+      "runtime": {
+        "metric_seconds": 0.12539011999979266,
+        "detector_seconds": 0.010290979000046718,
+        "logging_seconds": 0.03811445600007346,
+        "checkpoint_blocking_seconds": 2.350608120000004,
+        "checkpoint_storage": {
+          "bytes": 471552772,
+          "checkpoints": 3,
+          "protected_steps": [
+            0
+          ],
+          "evicted_count": 0,
+          "storage_budget_bytes": 1073741824,
+          "max_checkpoints": 4,
+          "max_replay_distance": null,
+          "snapshot_budget_bytes": 805306368,
+          "earliest_recoverable_step": 0
+        },
+        "checkpoint_writes": {
+          "capture_seconds": 0.2880853130000105,
+          "transfer_seconds": 0.2556958749999012,
+          "serialization_seconds": 0.4537674800000673,
+          "integrity_seconds": 3.062138812999933,
+          "persistence_seconds": 3.5190494230000127,
+          "writes": 3
+        },
+        "checkpoint_interval": 8,
+        "checkpoint_strategy": "adaptive_async",
+        "pending_writes": 0,
+        "interval_changes": [
+          {
+            "step": 1,
+            "interval": 12
+          },
+          {
+            "step": 6,
+            "interval": 8
+          }
+        ],
+        "replay": null,
+        "diagnosis_seconds": null
+      },
+      "init_seconds": 0.7019750599999952,
+      "steady_seconds": 2.4061830510000277,
+      "shutdown_seconds": 1.5129133899999943,
+      "cuda_event_seconds": 3.10811376953125,
+      "rss_peak_bytes": 1941921792,
+      "rss_start_bytes": 1821396992,
+      "cuda_peak_bytes": 636700672,
+      "fingerprint": "690cf80d84c9df394282aacaa324944252fa39b3da6cd7175f4bdedc792a5fa6",
+      "replay": null,
+      "rss_by_step": null,
+      "suspicious": [],
+      "tier_events": []
+    },
+    "inclusive_seconds": {
+      "numpy_rng_state": 0.0003447619999406015,
+      "model_state_dict": 0.03350198699894236,
+      "optimizer_state_dict": 0.0004061199999227938,
+      "torch_rng_state": 5.584900003441362e-05,
+      "cuda_rng_state": 0.00013646400003608505,
+      "snapshot": 0.28805260300003965,
+      "torch_serialization_and_write": 0.45373448200001576,
+      "checkpoint_integrity": 3.06211815599994,
+      "checkpoint_retention": 0.0006658810000317317,
+      "checkpoint_submission": 0.9377324229999999,
+      "input_statistics": 0.022372302999997373,
+      "forward_hooks": 0.4907069940002202,
+      "backward": 0.26005862300024774,
+      "loss_scalar": 0.00011469100002159394,
+      "batched_parameter_norms": 0.0797892379998757,
+      "sample_statistics": 0.006332482000004802,
+      "adaptive_statistics": 0.002673669000046175,
+      "logging": 0.03816315400007397
+    },
+    "calls": {
+      "numpy_rng_state": 3,
+      "model_state_dict": 612,
+      "optimizer_state_dict": 3,
+      "torch_rng_state": 3,
+      "cuda_rng_state": 3,
+      "snapshot": 3,
+      "torch_serialization_and_write": 3,
+      "checkpoint_integrity": 3,
+      "checkpoint_retention": 3,
+      "checkpoint_submission": 3,
+      "input_statistics": 12,
+      "forward_hooks": 1908,
+      "backward": 12,
+      "loss_scalar": 12,
+      "batched_parameter_norms": 12,
+      "sample_statistics": 12,
+      "adaptive_statistics": 12,
+      "logging": 12
+    },
+    "operators": null,
+    "cuda_sync_events": null,
+    "cuda_d2h_events": null,
+    "monitor_backward_hooks": 0
+  },
+  {
+    "trial": {
+      "id": "profile-resnet50-balanced",
+      "model": "resnet50",
+      "arm": "balanced",
+      "seed": 557,
+      "batch_size": 8,
+      "group": "timing",
+      "fault": "clean",
+      "steps": 12,
+      "optimizer": "sgd",
+      "strategy": "binary",
+      "status": "completed",
+      "attempts": 12,
+      "planned": [],
+      "events": [],
+      "stops": [],
+      "wall_seconds": 1.7189423649999753,
+      "loop_seconds": 1.7129604009999753,
+      "runtime": {
+        "metric_seconds": 0.10942777399998249,
+        "detector_seconds": 0.0027367129999902318,
+        "logging_seconds": 0.00493578900011471,
+        "checkpoint_blocking_seconds": 0.7251967200000422,
+        "checkpoint_storage": {
+          "bytes": 94425093,
+          "checkpoints": 1,
+          "protected_steps": [
+            0
+          ],
+          "evicted_count": 0,
+          "storage_budget_bytes": 1073741824,
+          "max_checkpoints": 4,
+          "max_replay_distance": null,
+          "snapshot_budget_bytes": 805306368,
+          "earliest_recoverable_step": 0
+        },
+        "checkpoint_writes": {
+          "capture_seconds": 0.04773645799997439,
+          "transfer_seconds": 0.03953274100058479,
+          "serialization_seconds": 0.36263820699997495,
+          "integrity_seconds": 0.3135462689999713,
+          "persistence_seconds": 0.6768728659999965,
+          "writes": 1
+        },
+        "checkpoint_interval": 96,
+        "checkpoint_strategy": "adaptive_async",
+        "pending_writes": 0,
+        "interval_changes": [
+          {
+            "step": 1,
+            "interval": 96
+          }
+        ],
+        "replay": null,
+        "diagnosis_seconds": null,
+        "monitoring_signals": {
+          "suspicious_signals": 3,
+          "warnings": 0,
+          "confirmed_faults": 0,
+          "tier_changes": 0
+        }
+      },
+      "init_seconds": 0.7287440119999928,
+      "steady_seconds": 0.9842163889999824,
+      "shutdown_seconds": 0.005981964000000062,
+      "cuda_event_seconds": 1.7129134521484375,
+      "rss_peak_bytes": 1941917696,
+      "rss_start_bytes": 1941913600,
+      "cuda_peak_bytes": 649905664,
+      "fingerprint": "690cf80d84c9df394282aacaa324944252fa39b3da6cd7175f4bdedc792a5fa6",
+      "replay": null,
+      "rss_by_step": null,
+      "suspicious": [],
+      "tier_events": [
+        {
+          "step": 1,
+          "from": null,
+          "to": "lightweight"
+        }
+      ]
+    },
+    "inclusive_seconds": {
+      "numpy_rng_state": 9.967099998675621e-05,
+      "model_state_dict": 0.010818908000771899,
+      "optimizer_state_dict": 8.582899999964866e-05,
+      "torch_rng_state": 1.4033000013569108e-05,
+      "cuda_rng_state": 3.462400002263166e-05,
+      "snapshot": 0.047725993000028666,
+      "torch_serialization_and_write": 0.33680117500000506,
+      "checkpoint_integrity": 0.3135363650000045,
+      "checkpoint_retention": 0.00021900500001947876,
+      "checkpoint_submission": 0.7252038299999981,
+      "input_statistics": 0.0032196120000094197,
+      "forward_hooks": 0.4110192149998966,
+      "backward": 0.19167185899999595,
+      "loss_scalar": 0.00011142000005293085,
+      "batched_parameter_norms": 0.014265038999951685,
+      "sample_statistics": 0.0008646649999946021,
+      "adaptive_statistics": 0.0011381540001025314,
+      "logging": 0.004977158000087911
+    },
+    "calls": {
+      "numpy_rng_state": 1,
+      "model_state_dict": 306,
+      "optimizer_state_dict": 1,
+      "torch_rng_state": 1,
+      "cuda_rng_state": 1,
+      "snapshot": 1,
+      "torch_serialization_and_write": 1,
+      "checkpoint_integrity": 1,
+      "checkpoint_retention": 1,
+      "checkpoint_submission": 1,
+      "input_statistics": 2,
+      "forward_hooks": 1908,
+      "backward": 12,
+      "loss_scalar": 12,
+      "batched_parameter_norms": 2,
+      "sample_statistics": 2,
+      "adaptive_statistics": 12,
+      "logging": 12
+    },
+    "operators": null,
+    "cuda_sync_events": null,
+    "cuda_d2h_events": null,
+    "monitor_backward_hooks": 0
+  }
+]

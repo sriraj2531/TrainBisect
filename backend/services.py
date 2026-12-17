@@ -96,10 +96,14 @@ class RunService:
     def _is_run_directory(directory: Path) -> bool:
         """Check whether a directory contains training artifacts."""
 
-        return directory.is_dir() and any(
+        return directory.is_dir() and (any(
             path.is_file() and _is_direct_path(path)
             for path in (directory / filename for filename in RUN_ARTIFACTS)
-        )
+        ) or (
+            directory.name.startswith("dashboard-")
+            and (directory / "config.json").is_file()
+            and _is_direct_path(directory / "config.json")
+        ))
 
     def list_runs(self) -> list[str]:
         """Return the identifiers of available training runs."""
@@ -293,17 +297,23 @@ class RunService:
             raise ArtifactReadError("Invalid detector configuration")
         phase = recorded.get("phase")
         if phase is None:
-            phase = "stopped" if summary["has_report"] else "unknown"
+            phase = "stopped" if summary["has_report"] else "running" if config.get("managed_run") else "unknown"
             if phase == "unknown" and "last_completed_step" in recorded:
                 phase = "completed"
         fields = (
             "last_completed_step", "current_step", "current_epoch", "detected_step",
             "diagnosis_seconds", "localization_status", "diagnosis_status",
         )
+        extra = {key: recorded[key] for key in ("monitoring_mode", "runtime", "error", "monitoring_preset",
+                                                "monitoring_tier", "tier_events", "monitoring_signals")
+                 if key in recorded}
+        if config.get("fault_step") is not None:
+            extra["fault_step"] = config["fault_step"]
         checkpoints = recorded.get("checkpoints", [])
         if not isinstance(checkpoints, list):
             raise ArtifactReadError("Invalid checkpoints in status.json")
         return {
+            **extra,
             **{key: recorded.get(key) for key in fields},
             "run_id": run_id,
             "phase": phase,

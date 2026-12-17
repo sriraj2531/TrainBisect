@@ -1,0 +1,12 @@
+.....................................................                    [100%]
+=============================== warnings summary ===============================
+tests/test_checkpoint_reliability.py::test_sparse_snapshot_can_be_restored_with_cache_enabled
+  /kaggle/working/trainbisect-day12-t_ae720r/source/candidate/tests/test_checkpoint_reliability.py:303: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/Context.cpp:848.)
+    tensor = torch.sparse_coo_tensor(torch.tensor([[0, 2]]), torch.tensor([1.0, 3.0]), (4,))
+
+tests/test_checkpoint_reliability.py::test_sparse_snapshot_can_be_restored_with_cache_enabled
+  /usr/local/lib/python3.13/dist-packages/torch/serialization.py:2244: UserWarning: Validating sparse tensor invariants because weights_only=True; this is an O(nnz) scan per sparse tensor and may be slow for large checkpoints.
+    torch._utils._validate_loaded_sparse_tensors(weights_only=weights_only)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+53 passed, 2 warnings in 6.07s

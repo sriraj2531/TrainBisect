@@ -3,26 +3,31 @@
 import math
 from statistics import median
 
-from .adaptive import AdaptiveConfig, Reference, RollingSignal, robust_reference
+from .adaptive import AdaptiveConfig, Reference, RollingSignal, V3RefinementConfig, robust_reference
 from .schemas import AnomalyReport, TrainingMetrics
 
 
 class AdaptiveSignals:
-    def __init__(self, config: AdaptiveConfig, epsilon: float):
+    def __init__(self, config: AdaptiveConfig, epsilon: float, refinement: V3RefinementConfig | None = None):
         self.config, self.epsilon = config, epsilon
+        self.refinement = refinement
         self.series = {
             key: RollingSignal(config)
             for key in ("loss", "gradient", "input_mean", "input_rms", "input_variance")
         }
         self.last_rates: list[float] | None = None
         self.joint_streak = 0
+        self.collapse_streak = 0
 
     def state_dict(self) -> dict:
-        return {
+        state = {
             "series": {key: signal.state_dict() for key, signal in self.series.items()},
             "last_rates": self.last_rates.copy() if self.last_rates is not None else None,
             "joint_streak": self.joint_streak,
         }
+        if self.refinement is not None:
+            state["collapse_streak"] = self.collapse_streak
+        return state
 
     def load_state_dict(self, state: dict) -> None:
         for key, value in state["series"].items():
@@ -30,9 +35,11 @@ class AdaptiveSignals:
         rates = state["last_rates"]
         self.last_rates = rates.copy() if rates is not None else None
         self.joint_streak = state["joint_streak"]
+        self.collapse_streak = state.get("collapse_streak", 0)
 
     def detect(
         self, metrics: TrainingMetrics, *, hybrid: bool, hard_failure: bool, consecutive: bool,
+        use_pre_clip_norm: bool = False, evaluate: bool = True,
     ) -> list[AnomalyReport]:
         available = {
             name: row.gradient_norm for name, row in metrics.parameters.items()
@@ -41,6 +48,18 @@ class AdaptiveSignals:
         values = {"loss": metrics.loss}
         if available:
             values["gradient"] = math.hypot(*available.values())
+        if metrics.global_grad_norm is not None:
+            values["gradient"] = metrics.global_grad_norm
+        pre_clip = metrics.pre_clip_grad_norm
+        if (use_pre_clip_norm and "gradient" in values and not (metrics.amp_skipped or metrics.amp_overflow_pending)
+                and pre_clip is not None and math.isfinite(pre_clip) and pre_clip >= 0):
+            values["gradient"] = pre_clip
+
+        if not evaluate:
+            if not hard_failure:
+                for key, value in values.items():
+                    self.series[key].update(value)
+            return []
 
         reports = []
         data_reports, input_values = self._input_reports(metrics) if hybrid else ([], {})
@@ -61,6 +80,8 @@ class AdaptiveSignals:
             scores["loss"] >= 1.25 * limit and scores["gradient"] >= limit
             or self.joint_streak >= self.config.persistence
         )
+        if self.refinement is not None:
+            joint = self._refined_dynamics(metrics, values, refs, consecutive, reports) or joint
         for key, name, metric in (
             ("loss", "adaptive_loss_spike", "loss"), ("gradient", "adaptive_gradient_shift", "global_gradient_norm"),
         ):
@@ -79,14 +100,26 @@ class AdaptiveSignals:
         rates = metrics.learning_rates
         rate_shift = False
         if consecutive and rates is not None and self.last_rates is not None:
+            bound = self.refinement.max_learning_rate_jump if self.refinement is not None else None
             for index, (before, now) in enumerate(zip(self.last_rates, rates)):
-                if before > 0 and math.isfinite(now) and now > 2 * before:
-                    rate_shift = True
-                    reports.append(_report(
-                        metrics, "learning_rate_shift", "learning_rate", now, before, 2 * before,
-                        now / before, "training_dynamics", "An optimizer group more than doubled its learning rate.",
-                        optimizer_group=index,
-                    ))
+                if before <= 0 or not math.isfinite(now):
+                    continue
+                doubled = now > 2 * before
+                if not doubled and (bound is None or bound >= 2):
+                    continue
+                ratio = now / before
+                excessive = bound is not None and refs["loss"] is not None and ratio > bound
+                if not (doubled or excessive):
+                    continue
+                rate_shift |= doubled
+                explanation = ("An optimizer group more than doubled its learning rate." if doubled else
+                               "An optimizer group exceeded its declared learning-rate multiplier.")
+                reports.append(_report(
+                    metrics, "learning_rate_shift", "learning_rate", now, before, (bound if excessive else 2) * before,
+                    ratio, "training_dynamics", explanation, critical=excessive,
+                    **({"declared_max_jump": bound} if bound is not None else {}),
+                    optimizer_group=index,
+                ))
         self.last_rates = rates.copy() if rates is not None and all(map(math.isfinite, rates)) else None
         if joint or (rate_shift and scores["loss"] >= limit and scores["gradient"] >= limit * 0.75):
             reports.append(_report(
@@ -98,8 +131,41 @@ class AdaptiveSignals:
 
         if not hard_failure and not any(report.severity == "critical" for report in reports):
             for key, value in values.items():
-                self.series[key].update(value)
+                if key != "gradient" or not self.collapse_streak:
+                    self.series[key].update(value)
         return reports
+
+    def _refined_dynamics(self, metrics, values, refs, consecutive, reports) -> bool:
+        config = self.refinement
+        gradient = values.get("gradient")
+        gradient_ref = refs["gradient"]
+        loss_ref = refs["loss"]
+        gradient_base = gradient_ref.baseline if gradient_ref is not None else 0.0
+        loss_base = loss_ref.baseline if loss_ref is not None else 0.0
+        eligible = (
+            gradient is not None and math.isfinite(gradient) and gradient_base > self.epsilon
+            and not (metrics.amp_skipped or metrics.amp_overflow_pending)
+            and metrics.optimizer_update_boundary is not False and metrics.loss_is_finite
+        )
+        collapsed = (eligible and loss_base > self.epsilon and metrics.loss >= config.collapse_loss_floor * loss_base
+                     and gradient <= gradient_base * config.gradient_collapse_ratio)
+        transient = (collapsed and config.transient_collapse_ratio is not None
+                     and gradient_base > 1e-6 and gradient <= gradient_base * config.transient_collapse_ratio)
+        prior = self.collapse_streak if consecutive else 0
+        self.collapse_streak = min(config.collapse_persistence, prior + 1) if collapsed else 0
+        if transient or self.collapse_streak == config.collapse_persistence:
+            limit = config.transient_collapse_ratio if transient else config.gradient_collapse_ratio
+            reports.append(_report(
+                metrics, "vanishing_gradient", "global_gradient_norm", gradient, gradient_base,
+                gradient_base * limit, 1 - gradient / gradient_base, "training_dynamics",
+                ("The global gradient collapsed abruptly under a substantial loss." if transient else
+                 "The global gradient remained near zero relative to its prior reference."),
+                critical=True, consecutive_steps=self.collapse_streak,
+            ))
+        return bool(
+            eligible and loss_base > self.epsilon and metrics.loss >= config.shock_loss_ratio * loss_base
+            and gradient >= config.shock_gradient_ratio * gradient_base
+        )
 
     def _input_reports(self, metrics: TrainingMetrics) -> tuple[list[AnomalyReport], dict[str, float]]:
         rows = metrics.input_rows
@@ -134,7 +200,7 @@ class AdaptiveSignals:
 
         valid = [
             (index, row) for index, row in enumerate(rows)
-            if row.finite and all(map(math.isfinite, (row.mean, row.rms, row.variance)))
+            if row.finite and all(value is not None and math.isfinite(value) for value in (row.mean, row.rms, row.variance))
         ]
         observations = {
             "input_mean": [row.mean for _, row in valid],

@@ -9,9 +9,24 @@ import {
   formatNumber,
   formatLabel,
   formatArtifactValue,
+  getGlobalGradientNorm,
   getMaximumStep,
   getParameterNames,
 } from '../../utils/formatters'
+
+describe('getGlobalGradientNorm', () => {
+  it('uses the recorded aggregate when parameter norms are absent or incomplete', () => {
+    expect(getGlobalGradientNorm({ global_grad_norm: 7, parameters: {} })).toBe(7)
+    expect(getGlobalGradientNorm({ global_grad_norm: 7, parameters: { head: { gradient_norm: 2 } } })).toBe(7)
+  })
+
+  it('preserves non-finite flags and computes legacy norms from parameters', () => {
+    const parameters = { head: { gradient_norm: 3 }, body: { gradient_norm: 4 } }
+    expect(getGlobalGradientNorm({ parameters })).toBe(5)
+    expect(getGlobalGradientNorm({ parameters, non_finite_values: { '/global_grad_norm': 'inf' } })).toBeNull()
+    expect(getGlobalGradientNorm({ global_grad_norm: 7, parameters: { head: { gradient_has_nan: true } } })).toBeNull()
+  })
+})
 
 // --------------------------------------------------
 // Number formatting

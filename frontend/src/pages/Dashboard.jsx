@@ -20,6 +20,9 @@ import TrainingChart from '../components/TrainingChart'
 import AnomalyTable from '../components/AnomalyTable'
 import BisectionPanel from '../components/BisectionPanel'
 import DiagnosticReport from '../components/DiagnosticReport'
+import TrainingLauncher from '../components/TrainingLauncher'
+import RuntimePanel from '../components/RuntimePanel'
+import DetectorComparison from '../components/DetectorComparison'
 
 import {
   trainBisectApi,
@@ -27,6 +30,7 @@ import {
 } from '../api/client'
 
 import {
+  detectorDescriptions,
   formatNumber,
   getGlobalGradientNorm,
   getMaximumStep,
@@ -50,16 +54,19 @@ function RunDetails({
     let pollTimer
 
     async function loadArtifacts() {
+      const liveRun = run.run_id.startsWith('dashboard-') && trainBisectApi.getRun
+        ? await trainBisectApi.getRun(run.run_id).catch(() => run)
+        : run
       const requests = [
-        run.has_metrics
+        liveRun.has_metrics
           ? trainBisectApi.getMetrics(run.run_id)
           : Promise.resolve([]),
 
-        run.has_anomalies
+        liveRun.has_anomalies
           ? trainBisectApi.getAnomalies(run.run_id)
           : Promise.resolve([]),
 
-        run.has_report
+        liveRun.has_report
           ? trainBisectApi.getReport(run.run_id)
           : Promise.resolve(null),
 
@@ -109,7 +116,7 @@ function RunDetails({
         results[2].status === 'fulfilled'
           ? results[2].value
           : null
-      if (liveStatus?.has_report && !run.has_report) {
+      if (liveStatus?.has_report && !liveRun.has_report) {
         try {
           diagnosis = await trainBisectApi.getReport(run.run_id)
         } catch (error) {
@@ -134,10 +141,7 @@ function RunDetails({
       clearTimeout(pollTimer)
     }
   }, [
-    run.run_id,
-    run.has_metrics,
-    run.has_anomalies,
-    run.has_report,
+    run,
     requestId,
   ])
 
@@ -159,7 +163,7 @@ function RunDetails({
 
   const experimentId = metrics[0]?.run_id
   const latest = metrics.reduce((best, metric) => !best || metric.step > best.step ? metric : best, null)
-  const displayedDetector = { v3: 'V3 · Stable', v5: 'V5 · Experimental high recall' }[status?.detector_mode]
+  const displayedDetector = detectorDescriptions[status?.detector_mode]
     ?? status?.detector_mode?.toUpperCase() ?? 'Unknown'
 
   const experimentSupported =
@@ -207,7 +211,7 @@ function RunDetails({
           <div>
             <span>Recorded Anomalies</span>
             <strong>
-              {run.has_anomalies
+              {run.has_anomalies || anomalies.length
                 ? errors.some((error) =>
                     error.startsWith('Anomalies:')
                   )
@@ -228,16 +232,23 @@ function RunDetails({
           <div className="run-information">
             <div><span>Training Status</span><strong>{status.phase}</strong></div>
             <div><span>Detector</span><strong>{displayedDetector}</strong></div>
+            {(latest?.monitoring_mode || status.monitoring_mode) &&
+              <div><span>Monitoring mode</span><strong>{status.monitoring_mode ?? latest.monitoring_mode}</strong></div>}
+            {status.fault_step && status.detected_step && status.detected_step >= status.fault_step &&
+              <div><span>Detection latency</span><strong>{status.detected_step - status.fault_step} steps</strong></div>}
             <div><span>Current Epoch</span><strong>{latest?.epoch ?? status.current_epoch ?? 'Unavailable'}</strong></div>
             <div><span>Current Step</span><strong>{Math.max(maximumStep, status.current_step ?? 0)}</strong></div>
             <div><span>Latest Loss</span><strong>{formatNumber(latest?.loss)}</strong></div>
             <div><span>Latest Global Gradient Norm</span><strong>{formatNumber(getGlobalGradientNorm(latest))}</strong></div>
           </div>
         )}
+        {status?.error && <p role="alert">Training failed ({status.error}).</p>}
         {status?.detector_mode === 'v5' && (
           <p className="muted">Day 7 recorded two false stops in ten clean V5 runs.</p>
         )}
       </section>
+
+      <RuntimePanel status={status} />
 
       <TrainingChart
         metrics={metrics}
@@ -251,7 +262,11 @@ function RunDetails({
 
       <BisectionPanel
         key={`${run.run_id}-${maximumStep}`}
-        run={run}
+        run={{
+          ...run,
+          has_metrics: run.has_metrics || metrics.length > 0,
+          checkpoint_count: status?.checkpoint_count ?? run.checkpoint_count,
+        }}
         maximumStep={maximumStep}
         experimentSupported={experimentSupported}
       />
@@ -432,6 +447,12 @@ function Dashboard() {
                 )}
               </div>
             </section>
+
+            {trainBisectApi.startRun && <TrainingLauncher onStarted={(runId) => {
+              setSelectedRunId(runId)
+              refreshDashboard()
+            }} />}
+            {trainBisectApi.getBenchmark && <DetectorComparison />}
 
             <RunSelector
               runs={runs}

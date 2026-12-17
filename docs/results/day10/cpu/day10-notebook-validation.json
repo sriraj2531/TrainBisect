@@ -1,0 +1,16 @@
+{
+  "nbformat_validated": true,
+  "code_cells_executed": 5,
+  "clean_notebook_sha256": "23df7206a88ddf7d590b0c72c46db4d95e78ada86c7cb41a2d34fb44b439d5ec",
+  "cpu_smoke": {
+    "completed_timing_runs": 5,
+    "completed_profiler_runs": 5,
+    "healthy_parity": true,
+    "device": "cpu",
+    "source_commit": "af078425b31dedad0c3287d091ed4fefaadc5050",
+    "official_standard_workload": false
+  },
+  "official_mode_rejected_cpu_host": true,
+  "offline_source_load_verified": true,
+  "zip_checksums_verified": true
+}

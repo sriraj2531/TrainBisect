@@ -7,11 +7,14 @@ __pycache__/
 *.pyc
 .pytest_cache/
 *.egg-info/
+/build/
 
 # Dataset and generated runs
 data/
 runs/
 artifacts/day9_kaggle/
+artifacts/day10_kaggle/
+artifacts/day12_kaggle/
 run-*/
 
 # Model checkpoints
@@ -28,14 +31,5 @@ dist/
 # IDE files
 .vscode/
 
-
-# Generated training experiment directories
-/run-*/
-
 # Frontend test coverage reports
 coverage/
-
-
-# Frontend dependencies
-node_modules/
-dist/

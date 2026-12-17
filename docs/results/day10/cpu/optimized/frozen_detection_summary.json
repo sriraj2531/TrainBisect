@@ -1,0 +1,67 @@
+{
+  "frozen_v3": {
+    "runs": 56,
+    "healthy": 24,
+    "clean_stops": 0,
+    "executed_faults": 32,
+    "unexecuted_faults": 0,
+    "observable_faults": 32,
+    "tp": 24,
+    "fp": 3,
+    "tn": 29,
+    "fn": 0,
+    "negative_runs": 32,
+    "stop_eligible_faults": 24,
+    "precision": 0.8888888888888888,
+    "recall": 1.0,
+    "f1": 0.9411764705882353,
+    "specificity": 0.90625,
+    "missed_fault_rate": 0.0,
+    "recall_wilson_95": [
+      0.8620237953250198,
+      1.0
+    ],
+    "clean_false_stop_rate": 0.0,
+    "clean_false_stop_wilson_95": [
+      1.3877787807814457e-17,
+      0.13797620467498017
+    ],
+    "warned_runs": 52,
+    "warning_run_rate": 0.9285714285714286,
+    "warning_episodes": 111,
+    "warning_event_tp": 8,
+    "warning_unmatched_episodes": 103,
+    "warning_eligible_faults": 8,
+    "warning_event_recall": 1.0,
+    "warning_event_precision": 0.07207207207207207,
+    "mean_latency_steps": 0,
+    "median_latency_steps": 0.0,
+    "planned_stop_faults": 24,
+    "planned_stop_recall": 1.0,
+    "missed_observable_transient_faults": {},
+    "replay": {
+      "investigations": 27,
+      "verified": 27,
+      "completion_rate": 1.0,
+      "reproducibility_rate": 1.0,
+      "exact_live_boundaries": 27,
+      "exact_live_boundary_rate": 1.0,
+      "matched_reference_stops": 24,
+      "paired_verified_boundaries": 24,
+      "exact_symptom_rate": 1.0,
+      "mean_absolute_symptom_error_steps": 0,
+      "median_absolute_symptom_error_steps": 0.0,
+      "mean_window_width_steps": 1,
+      "mean_bisection_queries": 6.296296296296297,
+      "mean_replayed_attempts": 31.25925925925926,
+      "mean_checkpoint_restores": 8.296296296296296,
+      "mean_distinct_checkpoints": 3.1481481481481484,
+      "mean_investigation_seconds": 0.40635805925746726,
+      "budget_exhausted": 0,
+      "wall_timeout_rate": null,
+      "outcomes": {
+        "verified": 27
+      }
+    }
+  }
+}

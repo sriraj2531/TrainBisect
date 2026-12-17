@@ -1,0 +1,18 @@
+{
+  "pytest": {
+    "tests": 1207,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 5,
+    "passed": 1202
+  },
+  "vitest": {
+    "files_passed": 15,
+    "tests_passed": 238
+  },
+  "eslint_passed": true,
+  "frozen_source_archives": {
+    "frozen-day10.zip": "e9bdc9ce2f20e21ebed031f8b1666254ff6d993167b36c619f15fae4c06536ee",
+    "frozen-day12.zip": "0337a385647b56659788131afe427ca3560068557f2cdea3925d6a85181b86eb"
+  }
+}

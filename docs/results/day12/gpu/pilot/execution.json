@@ -1,0 +1,62 @@
+{
+  "completed": 106,
+  "skipped": [
+    {
+      "id": "detection-mlp-601-v4-clean",
+      "reason": "V4 is unavailable in the baseline repository"
+    },
+    {
+      "id": "detection-mlp-601-v4-clean_schedule",
+      "reason": "V4 is unavailable in the baseline repository"
+    },
+    {
+      "id": "detection-mlp-601-v4-nan_loss",
+      "reason": "V4 is unavailable in the baseline repository"
+    },
+    {
+      "id": "detection-mlp-601-v4-inf_loss",
+      "reason": "V4 is unavailable in the baseline repository"
+    },
+    {
+      "id": "detection-mlp-601-v4-nan_gradient",
+      "reason": "V4 is unavailable in the baseline repository"
+    },
+    {
+      "id": "detection-mlp-601-v4-inf_gradient",
+      "reason": "V4 is unavailable in the baseline repository"
+    },
+    {
+      "id": "detection-mlp-601-v4-exploding_gradient",
+      "reason": "V4 is unavailable in the baseline repository"
+    },
+    {
+      "id": "detection-mlp-601-v4-vanishing_gradient",
+      "reason": "V4 is unavailable in the baseline repository"
+    },
+    {
+      "id": "detection-mlp-601-v4-loss_spike",
+      "reason": "V4 is unavailable in the baseline repository"
+    },
+    {
+      "id": "detection-mlp-601-v4-corrupt_input",
+      "reason": "V4 is unavailable in the baseline repository"
+    },
+    {
+      "id": "detection-mlp-601-v4-activation_shift",
+      "reason": "V4 is unavailable in the baseline repository"
+    },
+    {
+      "id": "detection-mlp-601-v4-learning_rate",
+      "reason": "V4 is unavailable in the baseline repository"
+    },
+    {
+      "id": "detection-mlp-601-v4-label",
+      "reason": "V4 is unavailable in the baseline repository"
+    },
+    {
+      "id": "detection-mlp-601-v4-intermittent",
+      "reason": "V4 is unavailable in the baseline repository"
+    }
+  ],
+  "errors": []
+}

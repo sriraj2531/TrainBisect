@@ -11,6 +11,7 @@ import warnings
 from collections import OrderedDict
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
 from time import perf_counter
@@ -62,20 +63,48 @@ _REQUIRED_KEYS = frozenset({
 })
 
 
-def _snapshot(value):
+@dataclass
+class _SnapshotMetrics:
+    budget: int | None
+    tensor_bytes: int = 0
+    transfer_seconds: float = 0.0
+
+
+def _snapshot_tensor_bytes(value: torch.Tensor) -> int:
+    if value.layout == torch.sparse_coo:
+        parts = (value._indices(), value._values())
+    elif value.layout in {torch.sparse_csr, torch.sparse_bsr}:
+        parts = (value.crow_indices(), value.col_indices(), value.values())
+    elif value.layout in {torch.sparse_csc, torch.sparse_bsc}:
+        parts = (value.ccol_indices(), value.row_indices(), value.values())
+    else:
+        parts = (value,)
+    return sum(part.numel() * part.element_size() for part in parts)
+
+
+def _snapshot(value, metrics: _SnapshotMetrics | None = None):
     """Copy safe state to CPU before the caller can resume model updates."""
     if type(value) in (torch.Tensor, torch.nn.Parameter):
+        transfer = metrics is not None and value.device.type != "cpu"
+        if metrics is not None:
+            size = _snapshot_tensor_bytes(value)
+            if metrics.budget is not None and metrics.tensor_bytes + size > metrics.budget:
+                raise CheckpointBudgetError("Checkpoint tensor snapshot exceeds the configured memory budget")
+            metrics.tensor_bytes += size
+        started = perf_counter() if transfer else 0.0
         tensor = value.detach().to(device="cpu", copy=True)
+        if transfer:
+            metrics.transfer_seconds += perf_counter() - started
         if type(value) is torch.nn.Parameter:
             return torch.nn.Parameter(tensor, requires_grad=value.requires_grad)
         return tensor.requires_grad_(value.requires_grad)
     if type(value) in (dict, OrderedDict):
-        result = type(value)((_snapshot(key), _snapshot(item)) for key, item in value.items())
+        result = type(value)((_snapshot(key, metrics), _snapshot(item, metrics)) for key, item in value.items())
         if hasattr(value, "_metadata"):
-            result._metadata = _snapshot(value._metadata)
+            result._metadata = _snapshot(value._metadata, metrics)
         return result
     if type(value) in (list, tuple, set, torch.Size):
-        return type(value)(_snapshot(item) for item in value)
+        return type(value)(_snapshot(item, metrics) for item in value)
     if type(value) is bytearray:
         return value.copy()
     if value is None or type(value) in (bool, int, float, complex, str, bytes, torch.dtype, torch.device):
@@ -146,7 +175,35 @@ def _read_manifest(stream: BinaryIO, *, verify: bool) -> dict | None:
     return manifest
 
 
-def _seal_archive(path: Path, step: int, protected: bool) -> int:
+class _ArchiveWriter:
+    """Hash the ZIP stream as PyTorch writes it, excluding its final two bytes."""
+
+    def __init__(self, stream: BinaryIO):
+        self.stream = stream
+        self.digest = hashlib.sha256()
+        self.tail = b""
+        self.size = 0
+
+    def write(self, data) -> int:
+        view = memoryview(data).cast("B")
+        count = self.stream.write(view)
+        if count != len(view):
+            raise OSError("Incomplete checkpoint archive write")
+        self.size += count
+        if count >= 2:
+            self.digest.update(self.tail)
+            self.digest.update(view[:-2])
+            self.tail = bytes(view[-2:])
+        elif count:
+            self.digest.update(self.tail[:-1])
+            self.tail = self.tail[-1:] + bytes(view)
+        return count
+
+    def flush(self) -> None:
+        self.stream.flush()
+
+
+def _seal_archive(path: Path, step: int, protected: bool, writer: _ArchiveWriter | None = None) -> int:
     """Store integrity metadata inside the same atomically committed file."""
     with path.open("r+b") as stream:
         size = stream.seek(0, os.SEEK_END)
@@ -160,7 +217,15 @@ def _seal_archive(path: Path, step: int, protected: bool) -> int:
             "protected": protected,
             "archive_bytes": size,
         }
-        comment = _manifest_bytes({**metadata, "sha256": _archive_digest(stream, metadata)})
+        if writer is None:
+            digest = _archive_digest(stream, metadata)
+        else:
+            if writer.size != size or writer.tail != b"\0\0":
+                raise CheckpointIntegrityError("Written checkpoint archive does not match its digest")
+            writer.digest.update(_manifest_bytes(metadata))
+            digest = writer.digest.hexdigest()
+            stream.seek(size - 2)
+        comment = _manifest_bytes({**metadata, "sha256": digest})
         stream.write(len(comment).to_bytes(2, "little"))
         stream.write(comment)
         stream.flush()
@@ -188,7 +253,10 @@ class CheckpointManager:
         max_checkpoints: int | None = None,
         max_replay_distance: int | None = None,
         async_queue_size: int = 0,
+        snapshot_budget_bytes: int | None = None,
+        measure_runtime: bool = False,
         trusted_legacy: bool = False,
+        stream_integrity: bool = False,
     ):
         if interval <= 0:
             raise ValueError("Checkpoint interval must be positive")
@@ -197,6 +265,7 @@ class CheckpointManager:
             ("max_checkpoints", max_checkpoints),
             ("max_replay_distance", max_replay_distance),
             ("async_queue_size", async_queue_size),
+            ("snapshot_budget_bytes", snapshot_budget_bytes),
         ):
             if limit is not None and (type(limit) is not int or limit < 0):
                 raise ValueError(f"{name} must be a nonnegative integer")
@@ -204,6 +273,8 @@ class CheckpointManager:
             raise ValueError("async_queue_size must be a nonnegative integer")
         if type(trusted_legacy) is not bool:
             raise TypeError("trusted_legacy must be a boolean")
+        if type(stream_integrity) is not bool:
+            raise TypeError("stream_integrity must be a boolean")
 
         self.checkpoint_dir = Path(checkpoint_dir)
         self.interval = interval
@@ -211,7 +282,10 @@ class CheckpointManager:
         self.max_checkpoints = max_checkpoints
         self.max_replay_distance = max_replay_distance
         self.async_queue_size = async_queue_size
+        self.snapshot_budget_bytes = snapshot_budget_bytes
+        self.measure_runtime = measure_runtime
         self.trusted_legacy = trusted_legacy
+        self.stream_integrity = stream_integrity
         self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
 
         self._index = CheckpointIndex(self.checkpoint_dir)
@@ -224,6 +298,8 @@ class CheckpointManager:
         self._closed = False
         self._evicted_count = 0
         self._last_checkpoint_stats: dict = {}
+        self._runtime_totals: dict[str, int | float] = {}
+        self._held_steps: dict[int, int] = {}
 
     def _capture(
         self,
@@ -237,6 +313,7 @@ class CheckpointManager:
         epoch: int | None = None,
         training_state: "TrainingState | None" = None,
         extra_state: dict | None = None,
+        snapshot_metrics: _SnapshotMetrics | None = None,
     ) -> dict:
         if type(step) is not int or step < 0:
             raise ValueError("Training step must be a nonnegative integer")
@@ -276,7 +353,7 @@ class CheckpointManager:
             if not isinstance(extra_state, dict):
                 raise TypeError("Extra checkpoint state must be a dictionary")
             checkpoint["extra_state"] = extra_state
-        return _snapshot(checkpoint)
+        return _snapshot(checkpoint, snapshot_metrics)
 
     def save(
         self,
@@ -297,11 +374,13 @@ class CheckpointManager:
             self._ensure_open()
             self._wait_for_pending()
             started = perf_counter()
+            metrics = self._snapshot_metrics()
             checkpoint = self._capture(
                 model, optimizer, detector, step, first_anomaly,
                 scheduler=scheduler, epoch=epoch, training_state=training_state, extra_state=extra_state,
+                snapshot_metrics=metrics,
             )
-            return self._persist(checkpoint, protected, perf_counter() - started)
+            return self._persist(checkpoint, protected, perf_counter() - started, metrics)
 
     def save_async(
         self,
@@ -322,18 +401,20 @@ class CheckpointManager:
             self._ensure_open()
             if not self.async_queue_size:
                 raise RuntimeError("Asynchronous checkpoint saving is disabled")
-            while len(self._pending) >= self.async_queue_size:
+            while len(self._pending) >= self.effective_async_capacity:
                 self._pending.pop(0).result()
 
             started = perf_counter()
+            metrics = self._snapshot_metrics()
             checkpoint = self._capture(
                 model, optimizer, detector, step, first_anomaly,
                 scheduler=scheduler, epoch=epoch, training_state=training_state, extra_state=extra_state,
+                snapshot_metrics=metrics,
             )
             captured = perf_counter() - started
             if self._writer is None:
                 self._writer = ThreadPoolExecutor(max_workers=1, thread_name_prefix="trainbisect-checkpoint")
-            future = self._writer.submit(self._persist, checkpoint, protected, captured)
+            future = self._writer.submit(self._persist, checkpoint, protected, captured, metrics)
             self._pending.append(future)
             return future
 
@@ -382,7 +463,19 @@ class CheckpointManager:
             if writer is not None:
                 writer.shutdown()
 
-    def _persist(self, checkpoint: dict, protected: bool, capture_seconds: float) -> Path:
+    def _snapshot_metrics(self) -> _SnapshotMetrics | None:
+        if self.measure_runtime or self.snapshot_budget_bytes is not None:
+            return _SnapshotMetrics(self.snapshot_budget_bytes)
+        return None
+
+    @property
+    def effective_async_capacity(self) -> int:
+        if self.snapshot_budget_bytes is not None:
+            return min(1, self.async_queue_size)
+        return self.async_queue_size
+
+    def _persist(self, checkpoint: dict, protected: bool, capture_seconds: float,
+                 metrics: _SnapshotMetrics | None = None) -> Path:
         started = perf_counter()
         step = checkpoint["step"]
         path = self.checkpoint_dir / f"checkpoint_{step:06d}.pt"
@@ -393,8 +486,19 @@ class CheckpointManager:
             with tempfile.NamedTemporaryFile(dir=self.checkpoint_dir, suffix=".tmp", delete=False) as stream:
                 temporary = Path(stream.name)
             try:
-                torch.save(checkpoint, temporary)
-                size = _seal_archive(temporary, step, protected)
+                serialization_started = perf_counter()
+                writer = None
+                if self.stream_integrity:
+                    with temporary.open("wb") as stream:
+                        writer = _ArchiveWriter(stream)
+                        torch.save(checkpoint, writer)
+                else:
+                    torch.save(checkpoint, temporary)
+                serialization_seconds = perf_counter() - serialization_started
+                integrity_started = perf_counter()
+                size = (_seal_archive(temporary, step, protected, writer) if writer is not None
+                        else _seal_archive(temporary, step, protected))
+                integrity_seconds = perf_counter() - integrity_started
                 evictions = self._plan_retention(path, size)
                 self._publish(temporary, path, evictions)
                 self._cache.invalidate(path)
@@ -414,6 +518,16 @@ class CheckpointManager:
                     "persistence_seconds": perf_counter() - started,
                     "evicted_steps": tuple(old_step for old_step, _ in evictions),
                 }
+                if metrics is not None:
+                    self._last_checkpoint_stats.update(
+                        transfer_seconds=metrics.transfer_seconds, tensor_bytes=metrics.tensor_bytes,
+                        serialization_seconds=serialization_seconds, integrity_seconds=integrity_seconds,
+                    )
+                if self.measure_runtime:
+                    for name in ("capture_seconds", "transfer_seconds", "serialization_seconds", "integrity_seconds",
+                                 "persistence_seconds"):
+                        self._runtime_totals[name] = self._runtime_totals.get(name, 0.0) + self._last_checkpoint_stats[name]
+                    self._runtime_totals["writes"] = self._runtime_totals.get("writes", 0) + 1
         return path
 
     @staticmethod
@@ -477,13 +591,29 @@ class CheckpointManager:
         for step, path, old_size in existing:
             if fits():
                 break
-            if not self._is_protected(path, step, verify=True):
+            if step not in self._held_steps and not self._is_protected(path, step, verify=True):
                 evictions.append((step, path))
                 total_bytes -= old_size
                 total_count -= 1
         if not fits():
             raise CheckpointBudgetError("Checkpoint limits would require removing protected evidence")
         return evictions
+
+    def hold(self, step: int) -> bool:
+        """Temporarily retain a published checkpoint while its interval is being investigated."""
+        with self._storage_lock:
+            if not (self.checkpoint_dir / f"checkpoint_{step:06d}.pt").is_file():
+                return False
+            self._held_steps[step] = self._held_steps.get(step, 0) + 1
+            return True
+
+    def release(self, step: int) -> None:
+        with self._storage_lock:
+            count = self._held_steps.get(step, 0)
+            if count <= 1:
+                self._held_steps.pop(step, None)
+            else:
+                self._held_steps[step] = count - 1
 
     def protect(self, step: int) -> Path:
         """Pin a persisted checkpoint so retention preserves it across restarts."""
@@ -510,6 +640,10 @@ class CheckpointManager:
         with self._stats_lock:
             return self._last_checkpoint_stats.copy()
 
+    def runtime_statistics(self) -> dict:
+        with self._stats_lock:
+            return self._runtime_totals.copy()
+
     def storage_statistics(self) -> dict:
         """Report committed storage usage and the configured retention limits."""
         with self._storage_lock:
@@ -522,6 +656,8 @@ class CheckpointManager:
                 "storage_budget_bytes": self.storage_budget_bytes,
                 "max_checkpoints": self.max_checkpoints,
                 "max_replay_distance": self.max_replay_distance,
+                "snapshot_budget_bytes": self.snapshot_budget_bytes,
+                "earliest_recoverable_step": entries[0][0] if entries else None,
             }
 
     def _validate_checkpoint(self, checkpoint: dict, path: Path) -> None:

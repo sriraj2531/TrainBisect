@@ -31,10 +31,13 @@ class MLPConfig:
     seed: int = 42
     checkpoint_interval: int = 8
     detector: DetectorConfig = field(default_factory=DetectorConfig)
+    model_name: str = "mlp"
 
     def __post_init__(self) -> None:
         if self.dataset not in {"synthetic", "mnist"}:
             raise ValueError("dataset must be synthetic or mnist")
+        if self.model_name not in {"mlp", "cnn"}:
+            raise ValueError("model_name must be mlp or cnn")
         for name in ("samples", "batch_size", "epochs", "checkpoint_interval"):
             value = getattr(self, name)
             if type(value) is not int or value < 1:
@@ -49,6 +52,14 @@ def build_mlp() -> nn.Module:
     return nn.Sequential(
         nn.Flatten(), nn.Linear(784, 128), nn.ReLU(),
         nn.Linear(128, 64), nn.ReLU(), nn.Linear(64, 10),
+    )
+
+
+def build_cnn() -> nn.Module:
+    return nn.Sequential(
+        nn.Flatten(), nn.Unflatten(1, (1, 28, 28)), nn.Conv2d(1, 16, 3, padding=1),
+        nn.ReLU(), nn.MaxPool2d(2), nn.Conv2d(16, 32, 3, padding=1),
+        nn.ReLU(), nn.AdaptiveAvgPool2d((1, 1)), nn.Flatten(), nn.Linear(32, 10),
     )
 
 
@@ -134,7 +145,7 @@ def make_digit_context(
     config: MLPConfig, plan: MLPBatchPlan, run_id: str, adapter: ReplayAdapter | None = None,
 ) -> ReplayContext:
     """Construct the same model and optimizer before restoring a digit checkpoint."""
-    model = build_mlp().cpu()
+    model = (build_mlp() if config.model_name == "mlp" else build_cnn()).cpu()
     return ReplayContext(
         model, torch.optim.Adam(model.parameters(), lr=config.learning_rate),
         AnomalyDetector(config.detector), plan if adapter is None else adapter,

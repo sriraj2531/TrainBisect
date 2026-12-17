@@ -29,6 +29,8 @@ vi.mock('../../api/client', async (importOriginal) => ({
   trainBisectApi: {
     getHealth: vi.fn(),
     getDashboard: vi.fn(),
+    getRun: vi.fn(),
+    getStatus: vi.fn(),
     getMetrics: vi.fn(),
     getAnomalies: vi.fn(),
     getReport: vi.fn(),
@@ -155,6 +157,19 @@ function expectRunInfo(label, value) {
     item.querySelector('strong')
   ).toHaveTextContent(String(value))
 }
+
+it('enables replay when a newly launched run publishes metrics and checkpoints', async () => {
+  const runId = 'dashboard-new'
+  const pending = { run_id: runId, has_metrics: false, has_anomalies: false, has_report: false, checkpoint_count: 0 }
+  trainBisectApi.getDashboard.mockResolvedValue({ ...dashboardData, runs: [pending] })
+  trainBisectApi.getRun.mockResolvedValue({ ...pending, has_metrics: true, checkpoint_count: 2 })
+  trainBisectApi.getStatus.mockResolvedValue({ phase: 'stopped', experiment_id: 'digit-mlp', checkpoint_count: 2 })
+  trainBisectApi.getMetrics.mockResolvedValue([{ run_id: runId, step: 6, loss: 1 }])
+
+  render(<Dashboard />)
+  const replay = await screen.findByRole('button', { name: 'Run Bisection' })
+  expect(replay).toBeEnabled()
+})
 
 beforeEach(() => {
   Object.values(trainBisectApi).forEach((mock) => {

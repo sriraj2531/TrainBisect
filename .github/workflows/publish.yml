@@ -47,7 +47,8 @@ jobs:
           python -m pip install twine
           python -m twine check --strict dist/*
           python tools/validate_release.py
-          cmp dist/SHA256SUMS checksums/SHA256SUMS
+          # Compare checksum text with universal newlines for Windows-built assets.
+          python -c "from pathlib import Path; assert Path('dist/SHA256SUMS').read_text(encoding='ascii') == Path('checksums/SHA256SUMS').read_text(encoding='ascii')"
           rm dist/SHA256SUMS
           python -m venv "$RUNNER_TEMP/release-venv"
           "$RUNNER_TEMP/release-venv/bin/python" -m pip install --index-url https://download.pytorch.org/whl/cpu torch

@@ -139,7 +139,7 @@ Wall-clock ratios use the median of three matched seeds per model. The separate 
 
 ### Reproduce the benchmarks
 
-Install the benchmark, backend and test dependencies with `python -m pip install ".[serve,benchmark,test]"`. The [GPU notebook](notebooks/final_gpu_benchmark.ipynb) embeds its checksummed source and runs the pilot before the full campaign on a Tesla T4. The [CPU reproduction guide](docs/results/final/cpu/README.md) records the revision pins and matched timing boundaries.
+From the pinned repository checkout, install the benchmark, backend and test dependencies with `python -m pip install -e ".[serve,benchmark,test]"`. Run the benchmark tools from that checkout. The Python distributions include the API's seven benchmark summaries. The full raw records, reproduction scripts, notebooks and dashboard source are available in the repository. The GPU notebook embeds its checksummed source and runs a pilot before the full T4 campaign. [GPU notebook](notebooks/final_gpu_benchmark.ipynb) · [CPU reproduction guide](docs/results/final/cpu/README.md)
 
 ## Known limitations and troubleshooting
 
@@ -155,8 +155,5 @@ If recent metrics are missing, check the preset's sampling interval and whether 
 - [Python API, HTTP routes and integrations](docs/api_reference.md)
 - [Architecture](docs/runtime_architecture.md) and [monitoring mode reference](docs/monitoring_modes.md)
 - [Checkpointing, determinism and supported state](docs/checkpointing.md)
-- [Final optimization report](docs/final_optimization_report.md) and [GPU verification and reproduction](docs/results/final/gpu/README.md)
-- [Day 11 benchmark and verification](docs/day11_member2_report.md)
-- [Day 11 CUDA validation handoff](docs/day11_cuda_handoff.md)
-- [Day 9 frozen evaluation](docs/day9_report.md)
-- [Changelog](CHANGELOG.md) and [development history through Day 10](docs/history/readme-through-day10.md)
+- [Final CPU and T4 benchmark report](docs/final_optimization_report.md) and [GPU verification and reproduction](docs/results/final/gpu/README.md)
+- [Release validation](docs/release_validation.md) and [changelog](CHANGELOG.md)

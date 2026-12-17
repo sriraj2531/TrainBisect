@@ -1,4 +1,0 @@
-id,model,arm,fault,status,expected_step,reported_step,exact_step,step_error,expected_affected_layer,reported_layers,affected_layer_hit,expected_samples,reported_samples,sample_top1_hit,sample_top3_hit,anomaly_category_match,replay_ms,replayed_steps,checkpoint_loads
-replay-mlp-601-binary-corrupt_input,mlp,binary,corrupt_input,verified,9,9,True,0,,0.1|0.3|0.5,,8,8|6|11|20|22|24|29|30,True,True,True,287.2025019999853,27,7
-replay-mlp-601-sequential-corrupt_input,mlp,sequential,corrupt_input,verified,9,9,True,0,,0.1|0.3|0.5,,8,8|6|11|20|22|24|29|30,True,True,True,80.21450699999377,9,1
-replay-mlp-601-auto-corrupt_input,mlp,auto,corrupt_input,verified,9,9,True,0,,0.1|0.3|0.5,,8,8|6|11|20|22|24|29|30,True,True,True,81.478025999985,9,1

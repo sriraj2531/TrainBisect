@@ -1,0 +1,7 @@
+prune artifacts
+prune frontend
+prune notebooks
+prune runs
+prune tests
+exclude pytest.ini requirements.txt
+global-exclude *.py[cod]

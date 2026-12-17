@@ -20,8 +20,13 @@ test = ["pytest>=8", "httpx>=0.27"]
 [project.scripts]
 trainbisect = "trainbisect.cli:main"
 
+[tool.setuptools]
+# The backend's fault adapter is a runtime dependency. The other experiments run from the checkout.
+py-modules = ["experiments.data_faults"]
+include-package-data = false
+
 [tool.setuptools.packages.find]
-include = ["trainbisect", "trainbisect.*", "backend", "examples", "experiments", "docs.results"]
+include = ["trainbisect", "trainbisect.*", "backend", "examples", "docs.results"]
 
 [tool.setuptools.package-data]
 "docs.results" = [

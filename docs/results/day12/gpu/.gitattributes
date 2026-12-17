@@ -1,7 +1,0 @@
-# Preserve checksummed result files across checkout line-ending settings.
-*.json -text whitespace=cr-at-eol
-*.csv -text whitespace=cr-at-eol
-*.xml -text whitespace=cr-at-eol
-*.log -text whitespace=cr-at-eol
-*.gz -text
-*.png -text

@@ -1,8 +1,0 @@
-{
-  "completed_timing_runs": 45,
-  "completed_profiler_runs": 15,
-  "healthy_parity": true,
-  "device": "cuda",
-  "source_commit": "af078425b31dedad0c3287d091ed4fefaadc5050",
-  "official_standard_workload": true
-}

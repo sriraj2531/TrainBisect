@@ -1,4 +1,5 @@
 import ast
+from base64 import b64decode
 import json
 from hashlib import sha256
 from pathlib import Path
@@ -34,18 +35,26 @@ def test_candidate_pack_is_reproducible_and_uses_only_allowed_inputs(tmp_path):
         build_source_archive(root, archive)
 
 
-@pytest.mark.parametrize("day", [10, 11])
-def test_cuda_handoff_notebook_contains_clean_executable_cells(day):
-    path = Path(__file__).resolve().parents[1] / f"notebooks/day{day}_cuda_replay.ipynb"
-    notebook = json.loads(path.read_text(encoding="utf-8"))
+NOTEBOOKS = Path(__file__).resolve().parents[1] / "notebooks"
+
+
+def test_final_cuda_notebook_contains_clean_executable_cells():
+    notebook = json.loads((NOTEBOOKS / "final_gpu_benchmark.ipynb").read_bytes())
     assert notebook["nbformat"] == 4
     code = [cell for cell in notebook["cells"] if cell["cell_type"] == "code"]
+    assert code
     for cell in code:
         assert cell["execution_count"] is None and cell["outputs"] == []
-        source = "".join(cell["source"])
-        compile(source, f"{path.name}:{cell['id']}", "exec")
-        for node in ast.walk(ast.parse(source)):
-            if isinstance(node, ast.Assign) and any(
-                isinstance(target, ast.Name) and target.id == "diagnosis_program" for target in node.targets
-            ):
-                compile(ast.literal_eval(node.value), f"{path.name}:diagnosis_program", "exec")
+        compile("".join(cell["source"]), cell["id"], "exec")
+
+
+def test_final_cuda_notebook_embeds_the_checksummed_offline_source():
+    notebook = json.loads((NOTEBOOKS / "final_gpu_benchmark.ipynb").read_bytes())
+    cells = {cell["id"]: "".join(cell["source"]) for cell in notebook["cells"]}
+    expected = next(node.value for node in ast.parse(cells["settings"]).body
+                    if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+                    and node.targets[0].id == "SOURCE_SHA256")
+    embedded, = ast.parse(cells["embedded-source"]).body
+    offline = (NOTEBOOKS / "trainbisect_final_source.zip").read_bytes()
+    assert sha256(offline).hexdigest() == ast.literal_eval(expected)
+    assert b64decode(ast.literal_eval(embedded.value), validate=True) == offline

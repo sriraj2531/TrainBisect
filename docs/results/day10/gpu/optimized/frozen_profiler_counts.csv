@@ -1,7 +1,0 @@
-architecture,mode,steps_profiled,trace,aten_item_calls,aten_scalar_dense_calls,reduction_calls,monitor_forward_hook_invocations,monitor_backward_hooks_registered,cuda_kernel_events,cuda_runtime_sync_events,gpu_to_cpu_copy_events
-mlp,pytorch,4,mlp-pytorch.json.gz,0,0,12,0,0,104,2,0
-mlp,frozen_v3,4,mlp-frozen_v3.json.gz,320,320,272,28,0,1064,348,342
-cnn,pytorch,4,cnn-pytorch.json.gz,0,0,12,0,0,140,2,0
-cnn,frozen_v3,4,cnn-frozen_v3.json.gz,344,344,288,32,0,1160,372,366
-resnet18,pytorch,4,resnet18-pytorch.json.gz,0,0,8,0,0,1768,2,0
-resnet18,frozen_v3,4,resnet18-frozen_v3.json.gz,2960,2960,2476,244,0,10448,3276,3270

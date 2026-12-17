@@ -1,3 +1,0 @@
-# Store the byte-exact copies covered by the original CPU run checksums.
-*.json -text whitespace=cr-at-eol
-*.csv -text whitespace=cr-at-eol

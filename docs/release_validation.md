@@ -32,4 +32,4 @@ The Kaggle archive verified all 40 results checksums and matched the pinned sour
 
 Use V3 as the stable default and Balanced as the recommended general-purpose opt-in. Lite offers lower-cost monitoring with sparse diagnosis evidence. Full collects the most detail. The repository currently has no top-level license file. The choice of license remains a project decision before public distribution.
 
-[Final benchmark assessment](final_optimization_report.md) · [GPU verification](results/final/gpu/README.md) · [Monitoring modes](monitoring_modes.md) · [Pull request summary](final_pull_request.md)
+[Final benchmark assessment](final_optimization_report.md) · [GPU verification](results/final/gpu/README.md) · [Monitoring modes](monitoring_modes.md)

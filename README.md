@@ -1,6 +1,7 @@
-﻿# TrainBisect
+# TrainBisect
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![PyPI version](https://img.shields.io/pypi/v/trainbisect.svg)](https://pypi.org/project/trainbisect/)
 
 TrainBisect helps PyTorch users investigate failed or unstable training runs. It observes each training attempt and uses checkpoints and deterministic replay to find the first reproducible stopping step. Ordinary loss monitoring shows when a curve changed. TrainBisect adds gradient, numerical and sample evidence, then replays the affected interval to help explain the change.
 
@@ -18,14 +19,14 @@ Use it to investigate non-finite losses, unstable gradients, suspect batches, or
 
 ## Install and run the demo
 
-Requires Python 3.11+ and PyTorch 2.1+. Install from a checkout and run the offline demo with a fresh output directory.
+Requires Python 3.11+ and PyTorch 2.1+. Install the published release from PyPI and run the offline demo with a fresh output directory.
 
-The release targets PyPI as `trainbisect==0.3.0`. Publication and public-install verification are tracked in the [release validation record](docs/release_validation.md). Once published, install with `python -m pip install trainbisect==0.3.0`, or `python -m pip install "trainbisect[serve]==0.3.0"` for the backend. The dashboard source is available from this repository.
+Version `0.3.0` is published on [PyPI](https://pypi.org/project/trainbisect/0.3.0/). Fresh-environment verification covered Python imports, the CLI, CPU training, all three preset replays and all seven backend benchmark resources. Install `"trainbisect[serve]==0.3.0"` for the backend. The dashboard source is available from this repository. See the [release validation record](docs/release_validation.md).
 
 [GitHub v0.3.0 release](https://github.com/sriraj2531/TrainBisect/releases/tag/v0.3.0) · [PyPI project](https://pypi.org/project/trainbisect/) · [Technical report (PDF)](docs/TrainBisect_Technical_Report.pdf) · [Report source](docs/TrainBisect_Technical_Report.md)
 
 ```sh
-python -m pip install .
+python -m pip install trainbisect==0.3.0
 trainbisect demo --output runs/demo
 trainbisect report runs/demo --format html --output runs/demo/report.html
 ```
@@ -101,7 +102,7 @@ python -m examples.monitoring_presets --mode balanced --device cuda --output run
 ## Run the dashboard
 
 ```sh
-python -m pip install -e ".[serve]"
+python -m pip install "trainbisect[serve]==0.3.0"
 trainbisect serve --runs-dir runs
 ```
 
